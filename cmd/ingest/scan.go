@@ -9,12 +9,19 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
 
 const search = "https://address.bg/rent/sofia/l4451?estateTypes=16,6,1,13,20,28,29,26,22,19,21,25"
-const version = "address-v1"
+
+type portal struct{ key, search, version string }
+
+var address = portal{"address", search, "address-v1"}
+var bulgarian = portal{"bgproperties", "https://www.bulgarianproperties.com/Shops_in_the_town_of_Sofia/index.html", "bgproperties-v1"}
+var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian}
+var bgURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z_]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z_]+_for_rent_in_Sofia\.html$`)
 
 type manifest struct {
 	Version  string    `json:"version"`
@@ -26,6 +33,8 @@ type manifest struct {
 }
 
 type observation struct {
+	AreaMax     string    `json:"area_max_sqm,omitempty"`
+	PriceFrom   bool      `json:"price_from,omitempty"`
 	ID          int64     `json:"offer_id"`
 	URL         string    `json:"url"`
 	Kind        string    `json:"property_type"`
@@ -56,10 +65,26 @@ func validAmount(s string) bool { return money.MatchString(s) && s != "0.00" }
 func validLabel(s string) bool {
 	return strings.TrimSpace(s) != "" && len(s) <= 640 && !strings.ContainsRune(s, 0)
 }
-func (o observation) valid(t time.Time) bool {
-	if o.ID <= 0 || !o.Scraped.Equal(t) || !listingURL.MatchString(o.URL) || !validLabel(o.Kind) ||
+func (o observation) valid(t time.Time, p portal) bool {
+	if p == bulgarian {
+		match := bgURL.FindStringSubmatch(o.URL)
+		if len(match) != 2 || match[1] != strconv.FormatInt(o.ID, 10) || (o.VAT != "unknown" && o.VAT != "excluded" && o.VAT != "included") || (o.PriceFrom && o.Price == nil) || o.Geo == "search_api" {
+			return false
+		}
+		if o.AreaMax != "" {
+			lo, _ := strconv.ParseFloat(o.Area, 64)
+			hi, _ := strconv.ParseFloat(o.AreaMax, 64)
+			if !validAmount(o.AreaMax) || hi <= lo {
+				return false
+			}
+		}
+	} else if !listingURL.MatchString(o.URL) || o.AreaMax != "" || o.PriceFrom || o.VAT != "unknown" {
+		return false
+	}
+
+	if o.ID <= 0 || !o.Scraped.Equal(t) || !validLabel(o.Kind) ||
 		(o.District != nil && !validLabel(*o.District)) || !validAmount(o.Area) || (o.Price != nil && !validAmount(*o.Price)) ||
-		o.Transaction != "rent" || o.Period != "month" || o.Currency != "EUR" || o.VAT != "unknown" {
+		o.Transaction != "rent" || o.Period != "month" || o.Currency != "EUR" {
 		return false
 	}
 	if o.Lat == nil || o.Lng == nil {
@@ -90,16 +115,16 @@ func decode(line []byte, target any) bool {
 
 func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 
-func parse(r io.Reader) (*scan, error) {
+func (p portal) parse(r io.Reader) (*scan, error) {
 	lines := bufio.NewScanner(r)
 	var s scan
-	if !lines.Scan() || !decode(lines.Bytes(), &s.manifest) || s.Version != version || s.Search != search ||
+	if !lines.Scan() || !decode(lines.Bytes(), &s.manifest) || s.Version != p.version || s.Search != p.search ||
 		s.Observed.IsZero() || s.Observed.Nanosecond()%1000 != 0 || s.Observed.After(time.Now().Add(time.Minute)) || s.Last != len(s.Pages) || s.Last < 1 || s.Last > 100 || s.Total < 1 || s.Total > 2000 {
 		return nil, errors.New("invalid scan manifest")
 	}
 	total := 0
 	for _, n := range s.Pages {
-		if n < 1 {
+		if n < 0 || (n == 0 && p != bulgarian) {
 			return nil, errors.New("empty page")
 		}
 		total += int(n)
@@ -110,7 +135,7 @@ func parse(r io.Reader) (*scan, error) {
 	seen := map[int64]bool{}
 	for lines.Scan() {
 		var o observation
-		if len(s.Rows) >= total || !decodeObservation(lines.Bytes(), &o) || !o.valid(s.Observed) || seen[o.ID] {
+		if len(s.Rows) >= total || !decodeObservation(lines.Bytes(), &o) || !o.valid(s.Observed, p) || seen[o.ID] {
 			return nil, fmt.Errorf("invalid or duplicate observation on line %d", len(s.Rows)+2)
 		}
 		seen[o.ID] = true

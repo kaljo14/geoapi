@@ -34,8 +34,8 @@ func summary(s *scan) counts {
 }
 
 // A session lock covers collection too. A disconnected worker releases it automatically.
-func process(ctx context.Context, db *pgx.Conn, mode string, apply bool, load func() (*scan, error)) (result counts, err error) {
-	scope := digest([]byte(search))
+func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bool, load func() (*scan, error)) (result counts, err error) {
+	scope := digest([]byte(p.search))
 	var locked bool
 	if err = db.QueryRow(ctx, "SELECT pg_try_advisory_lock(hashtextextended($1,0))", scope).Scan(&locked); err != nil {
 		return
@@ -47,13 +47,13 @@ func process(ctx context.Context, db *pgx.Conn, mode string, apply bool, load fu
 	var run string
 	if apply {
 		_, err = db.Exec(ctx, `UPDATE ingestion_runs SET status='failed',ended_at=now(),error_code='worker_lost'
- WHERE source='address' AND scope_hash=$1 AND status='running'`, scope)
+ WHERE source=$2 AND scope_hash=$1 AND status='running'`, scope, p.key)
 		if err != nil {
 			return
 		}
 		err = db.QueryRow(ctx, `INSERT INTO ingestion_runs(source,scope_hash,mode,parser_version,status)
  SELECT source,$1,$2,parser_version,'running' FROM sources
- WHERE source='address' AND allowed_scope=$3 AND parser_version=$4 RETURNING id::text`, scope, mode, search, version).Scan(&run)
+ WHERE source=$5 AND allowed_scope=$3 AND parser_version=$4 RETURNING id::text`, scope, mode, p.search, p.version, p.key).Scan(&run)
 		if err != nil {
 			return
 		}
@@ -91,7 +91,7 @@ func process(ctx context.Context, db *pgx.Conn, mode string, apply bool, load fu
 	err = tx.QueryRow(ctx, `SELECT last_successful_cursor,coalesce((counts->>'total')::int,0),coalesce(content_hash,'')
  FROM sources s LEFT JOIN ingestion_runs r ON r.source=s.source AND r.scope_hash=$1
  AND r.observed_at=s.last_successful_cursor AND r.status='complete'
- WHERE s.source='address' AND s.allowed_scope=$2 AND s.parser_version=$3`, scope, search, version).Scan(&cursor, &previous, &hash)
+ WHERE s.source=$4 AND s.allowed_scope=$2 AND s.parser_version=$3`, scope, p.search, p.version, p.key).Scan(&cursor, &previous, &hash)
 	if err != nil {
 		return
 	}
@@ -105,12 +105,12 @@ func process(ctx context.Context, db *pgx.Conn, mode string, apply bool, load fu
 			result.Status = "count_drop"
 			return result, errors.New("over 30% count drop requires review")
 		}
-		if err = project(ctx, tx, s, run, &result); err != nil {
+		if err = project(ctx, tx, s, run, &result, p.key); err != nil {
 			return
 		}
 		result.Status = "complete"
 		if apply {
-			_, err = tx.Exec(ctx, "UPDATE sources SET last_successful_cursor=$1 WHERE source='address'", s.Observed)
+			_, err = tx.Exec(ctx, "UPDATE sources SET last_successful_cursor=$1 WHERE source=$2", s.Observed, p.key)
 			if err != nil {
 				return
 			}
@@ -144,9 +144,9 @@ func event(ctx context.Context, tx pgx.Tx, id int64, run, kind string, old, next
 	return err
 }
 
-func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts) error {
+func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, source string) error {
 	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields,b.content_hash,o.lifecycle,o.missing_count,o.missing_since
- FROM offers o JOIN offer_observations b ON b.id=o.current_observation WHERE o.source='address'`)
+ FROM offers o JOIN offer_observations b ON b.id=o.current_observation WHERE o.source=$1`, source)
 	if err != nil {
 		return err
 	}
@@ -207,15 +207,15 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts) err
 		}
 		var obs int64
 		err = tx.QueryRow(ctx, `INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
- VALUES ($1,'address',$2,$3,$4,$5,$6,$7,$8) RETURNING id`, run, key, s.Observed, o.URL, data, hash, o.Geo, quality).Scan(&obs)
+ VALUES ($1,$9,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, run, key, s.Observed, o.URL, data, hash, o.Geo, quality, source).Scan(&obs)
 		if err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO offers(source,external_id,first_seen,last_seen,last_changed,last_complete_run,lifecycle,current_observation,location)
- VALUES ('address',$1,$2,$2,$2,$3,'active',$4,ST_SetSRID(ST_MakePoint($5::float8,$6::float8),4326))
+ VALUES ($8,$1,$2,$2,$2,$3,'active',$4,ST_SetSRID(ST_MakePoint($5::float8,$6::float8),4326))
  ON CONFLICT(source,external_id) DO UPDATE SET last_seen=$2,last_complete_run=$3,current_observation=$4,
  location=excluded.location,lifecycle='active',missing_count=0,missing_since=NULL,
- last_changed=CASE WHEN $7 THEN excluded.last_changed ELSE offers.last_changed END`, key, s.Observed, run, obs, o.Lng, o.Lat, len(changes) > 0)
+ last_changed=CASE WHEN $7 THEN excluded.last_changed ELSE offers.last_changed END`, key, s.Observed, run, obs, o.Lng, o.Lat, len(changes) > 0, source)
 		if err != nil {
 			return fmt.Errorf("publish offer: %w", err)
 		}
@@ -239,7 +239,7 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts) err
 		}
 		_, err = tx.Exec(ctx, `UPDATE offers SET missing_count=missing_count+1,missing_since=coalesce(missing_since,$2),
  last_complete_run=$3,lifecycle=CASE WHEN $4 THEN 'withdrawn' ELSE lifecycle END,
- last_changed=CASE WHEN $4 THEN $2 ELSE last_changed END WHERE source='address' AND external_id=$1`, key, s.Observed, run, withdraw)
+ last_changed=CASE WHEN $4 THEN $2 ELSE last_changed END WHERE source=$5 AND external_id=$1`, key, s.Observed, run, withdraw, source)
 		if err != nil {
 			return err
 		}

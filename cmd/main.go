@@ -83,7 +83,8 @@ func main() {
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil && os.Getenv("LOCAL_MAP") == "1" {
-		r.Get("/api/local/address-offers", handler.AddressOffers(pool, logger))
+		r.Get("/api/local/address-offers", handler.RentalOffers(pool, logger, true))
+		r.Get("/api/local/rental-offers", handler.RentalOffers(pool, logger, false))
 	}
 	r.Get("/api/bgproperties-locations", h.ListBgPropertiesLocations)
 

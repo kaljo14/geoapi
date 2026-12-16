@@ -2,7 +2,7 @@
 # From the backend root. One disposable PostGIS instance per test run.
 set -eu
 python=${PYTHON:-"$PWD/scraper/.venv/bin/python"}
-"$python" -B -m unittest discover -s scraper -p test_address.py
+"$python" -B -m unittest discover -s scraper -p 'test_*.py'
 container=$(docker run -d --platform linux/amd64 -p 127.0.0.1::5432 \
   -e POSTGRES_DB=ingest_disposable -e POSTGRES_HOST_AUTH_METHOD=trust postgis/postgis:16-3.4)
 trap 'docker rm -fv "$container" >/dev/null' EXIT

@@ -1,4 +1,4 @@
-// Command ingest collects Address.bg listings or replays complete local scans.
+// Command ingest collects Sofia rentals or replays complete local scans.
 package main
 
 import (
@@ -20,9 +20,18 @@ import (
 func main() {
 	root, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if len(os.Args) == 2 && os.Args[1] == "schedule-local" && os.Getenv("LOCAL_MAP") == "1" {
+	if (len(os.Args) == 2 || len(os.Args) == 3) && os.Args[1] == "schedule-local" && os.Getenv("LOCAL_MAP") == "1" {
+		source := "address"
+		if len(os.Args) == 3 {
+			source = os.Args[2]
+		}
+		if _, ok := portals[source]; !ok {
+			fmt.Fprintln(os.Stderr, "unknown portal")
+			os.Exit(1)
+		}
+		fmt.Println("Scheduling", source)
 		schedule(root, 30*time.Minute, func(ctx context.Context) error {
-			return run(ctx, []string{"collect", "--local-compose", "--live", "--apply"})
+			return run(ctx, []string{"collect", "--source", source, "--local-compose", "--live", "--apply"})
 		})
 		return
 	}
@@ -45,12 +54,12 @@ func schedule(ctx context.Context, interval time.Duration, collect func(context.
 		err := collect(scan)
 		cancel()
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "Address.bg scan failed:", err)
+			fmt.Fprintln(os.Stderr, "rental scan failed:", err)
 		}
 		if ctx.Err() != nil {
 			return
 		}
-		fmt.Println("Next Address.bg scan", started.Add(interval).UTC().Format(time.RFC3339))
+		fmt.Println("Next rental scan", started.Add(interval).UTC().Format(time.RFC3339))
 		select {
 		case <-ctx.Done():
 			return
@@ -67,7 +76,7 @@ func run(ctx context.Context, args []string) error {
 	f := flag.NewFlagSet(mode, flag.ContinueOnError)
 	source := f.String("source", "address", "listing portal")
 	file := f.String("file", "", "complete JSONL scan for replay")
-	live := f.Bool("live", false, "fetch Address.bg after checking permission")
+	live := f.Bool("live", false, "fetch portal after checking permission")
 	local := f.Bool("local-compose", false, "collect into the local map Compose database")
 	port := f.Uint("disposable-port", 0, "local ingest_disposable PostGIS port")
 	apply := f.Bool("apply", false, "publish into the selected local database")
@@ -76,7 +85,8 @@ func run(ctx context.Context, args []string) error {
 	if err := f.Parse(args[1:]); err != nil {
 		return err
 	}
-	if f.NArg() != 0 || *source != "address" || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
+	p, ok := portals[*source]
+	if f.NArg() != 0 || !ok || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
 		(mode == "collect" && (!*live || *file != "")) || (mode == "replay" && (*live || *file == "")) {
 		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a local target and excludes --dry-run")
 	}
@@ -87,15 +97,15 @@ func run(ctx context.Context, args []string) error {
 				return nil, err
 			}
 			defer r.Close()
-			return parse(r)
+			return p.parse(r)
 		}
-		cmd := exec.CommandContext(ctx, *python, "-B", "scraper/scrape_address.py", "--live")
+		cmd := exec.CommandContext(ctx, *python, "-B", "scraper/scrape_"+p.key+".py", "--live")
 		cmd.Stderr = os.Stderr
 		b, err := cmd.Output()
 		if err != nil {
 			return nil, fmt.Errorf("collector failed: %w", err)
 		}
-		return parse(bytes.NewReader(b))
+		return p.parse(bytes.NewReader(b))
 	}
 	var result counts
 	if *port == 0 && !*local {
@@ -116,7 +126,7 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		defer db.Close(context.Background())
-		result, err = process(ctx, db, mode, *apply, load)
+		result, err = p.process(ctx, db, mode, *apply, load)
 		if err != nil {
 			return err
 		}

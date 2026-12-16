@@ -164,15 +164,16 @@ def retry_delay(header, attempt):
 
 
 class Reader:
-    def __init__(self, client, sleep=time.sleep):
+    def __init__(self, client, sleep=time.sleep, *, root=ROOT, encoding="utf-8"):
+        self.root, self.encoding = root, encoding
         self.client, self.sleep = client, sleep
         self.rules = RobotFileParser()
         self.interval = 2
-        self.rules.parse(self.fetch(ROOT + "/robots.txt", robots=True).splitlines())
+        self.rules.parse(self.fetch(self.root + "/robots.txt", robots=True).splitlines())
         self.interval = max(self.interval, self.rules.crawl_delay(AGENT) or 0)
 
     def fetch(self, url, robots=False):
-        if not url.startswith(ROOT + "/") or (not robots and not self.rules.can_fetch(AGENT, url)):
+        if not url.startswith(self.root + "/") or (not robots and not self.rules.can_fetch(AGENT, url)):
             raise ValueError("access denied by policy")
         for attempt in range(3):
             if not robots or attempt:
@@ -195,7 +196,7 @@ class Reader:
                             body.extend(chunk)
                             if len(body) > 8_000_000:
                                 raise ValueError("page too large")
-                        return body.decode("utf-8")
+                        return body.decode("utf-8" if robots else self.encoding)
             except httpx.TransportError:
                 pass
             if attempt < 2:

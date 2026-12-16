@@ -1,8 +1,21 @@
-# GeoPulse · Address.bg rental collection
+# GeoPulse · Sofia rental collection
 
 Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for the database tests.
 
-## Collect directly from the site
+## BulgarianProperties
+
+Use the [Sofia shop catalogue](https://www.bulgarianproperties.com/Shops_in_the_town_of_Sofia/index.html) with the authorized local setup. Check the [terms](https://www.bulgarianproperties.com/terms_of_use.htm) and [robots rules](https://www.bulgarianproperties.com/robots.txt) before enabling another deployment. This scope includes offices and restaurants listed under shops. It does not cover every commercial listing on the portal. The collector avoids the legacy search query, checks the entire mixed catalogue for missing or duplicate cards and visits only monthly rental details. No photographs, agent data or descriptions are saved.
+
+```sh
+go run ./cmd/ingest replay --source bgproperties --file testdata/bgproperties.jsonl --dry-run
+go run ./cmd/ingest collect --source bgproperties --live --dry-run --python scraper/.venv/bin/python
+```
+
+The Python entry requires explicit live mode and emits a complete scan to stdout. Only the shared Go writer publishes. The old truncate-and-reload path has been removed. Source-specific locks, cursors and offer keys keep this scan independent of Address.bg. The portal ID must match the canonical URL. Keep the original URL with each observation. The parser reads the current discounted price, handles undisclosed prices and records starting rents, area ranges and VAT. No unit price is calculated from a range.
+
+Migration 47 freezes the older BulgarianProperties data and adds source-aware rent history. The local API exposes both portals at `/api/local/rental-offers` and retains `/api/local/address-offers` for Address.bg. Run `sh test/address-ingest.sh` to exercise both adapters, migrations and source isolation with synthetic fixtures.
+
+## Collect Address.bg directly from the site
 
 The collector starts at the [Sofia rental search](https://address.bg/rent/sofia/l4451?estateTypes=16,6,1,13,20,28,29,26,22,19,21,25). No partner credentials, integration or input file are needed. Check [terms of use](https://address.bg/terms-of-use), [robots rules](https://address.bg/robots.txt) and permission for the intended use and retention before a live run. The collector was tested against the live public HTML on 2026-12-16. The local map Compose service schedules collection.
 

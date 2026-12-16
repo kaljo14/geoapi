@@ -23,7 +23,7 @@ func fixture(t *testing.T, name string) []byte {
 
 func TestValidation(t *testing.T) {
 	data := fixture(t, "baseline")
-	s, err := parse(bytes.NewReader(data))
+	s, err := address.parse(bytes.NewReader(data))
 	require.NoError(t, err)
 	require.Equal(t, 1, summary(s).Unplaced)
 	for _, pair := range [][2]string{
@@ -31,10 +31,10 @@ func TestValidation(t *testing.T) {
 		{"104,", "101,"}, {"EUR", "USD"}, {"month", "year"}, {"64.25", "0.00"}, {`"price_eur": null,`, ""},
 		{countsPattern, "[2, 1]"},
 	} {
-		_, err = parse(bytes.NewReader(bytes.Replace(data, []byte(pair[0]), []byte(pair[1]), 1)))
+		_, err = address.parse(bytes.NewReader(bytes.Replace(data, []byte(pair[0]), []byte(pair[1]), 1)))
 		require.Error(t, err, pair[0])
 	}
-	_, err = parse(bytes.NewReader(data[:len(data)-10]))
+	_, err = address.parse(bytes.NewReader(data[:len(data)-10]))
 	require.Error(t, err)
 	for _, args := range [][]string{{"collect"}, {"replay", "--live"}, {"replay", "--file", "x", "--apply"}} {
 		require.Error(t, run(context.Background(), args))
@@ -72,11 +72,11 @@ func TestPublication(t *testing.T) {
 	}
 	migrate("000045_offer_ingestion", "up")
 	load := func(data []byte) func() (*scan, error) {
-		return func() (*scan, error) { return parse(bytes.NewReader(data)) }
+		return func() (*scan, error) { return address.parse(bytes.NewReader(data)) }
 	}
 	publish := func(data []byte) counts {
 		t.Helper()
-		c, e := process(ctx, db, "replay", true, load(data))
+		c, e := address.process(ctx, db, "replay", true, load(data))
 		require.NoError(t, e)
 		return c
 	}
@@ -89,7 +89,7 @@ func TestPublication(t *testing.T) {
 		first, err = cmd.Output()
 		require.NoError(t, err)
 	}
-	preview, err := process(ctx, db, "replay", false, load(first))
+	preview, err := address.process(ctx, db, "replay", false, load(first))
 	require.NoError(t, err)
 	require.Equal(t, 4, preview.New)
 	check("NOT EXISTS(SELECT FROM ingestion_runs)")
@@ -108,8 +108,8 @@ func TestPublication(t *testing.T) {
 	other, err := connect(ctx, uint(port))
 	require.NoError(t, err)
 	defer other.Close(ctx)
-	_, err = process(ctx, db, "collect", false, func() (*scan, error) {
-		_, e := process(ctx, other, "replay", true, load(next))
+	_, err = address.process(ctx, db, "collect", false, func() (*scan, error) {
+		_, e := address.process(ctx, other, "replay", true, load(next))
 		require.ErrorContains(t, e, "source busy")
 		return load(next)()
 	})
@@ -119,13 +119,13 @@ func TestPublication(t *testing.T) {
 	sql(`CREATE FUNCTION refuse_publish() RETURNS trigger LANGUAGE plpgsql AS $$
  BEGIN RAISE EXCEPTION 'injected failure'; END $$;
  CREATE TRIGGER reject_cursor BEFORE UPDATE ON sources FOR EACH ROW EXECUTE FUNCTION refuse_publish()`)
-	_, err = process(ctx, db, "replay", true, load(next))
+	_, err = address.process(ctx, db, "replay", true, load(next))
 	require.ErrorContains(t, err, "injected failure")
 	check("(SELECT count(*)=4 FROM offer_observations) AND (SELECT count(*)=4 FROM offer_events)")
 	check("(SELECT last_successful_cursor='2026-04-03T10:00:00Z' FROM sources)")
 	sql("DROP TRIGGER reject_cursor ON sources")
 	require.Equal(t, 1, publish(next).Changed)
-	_, err = process(ctx, db, "replay", true, load(fixture(t, "broken")))
+	_, err = address.process(ctx, db, "replay", true, load(fixture(t, "broken")))
 	require.Error(t, err)
 	require.Equal(t, "superseded", publish(first).Status)
 	check("(SELECT count(*)=2 FROM ingestion_runs WHERE status='failed')")
@@ -137,7 +137,7 @@ func TestPublication(t *testing.T) {
 
 	// Model further complete scans at known source times.
 	later := func(hours, n int) (counts, error) {
-		return process(ctx, db, "replay", true, func() (*scan, error) {
+		return address.process(ctx, db, "replay", true, func() (*scan, error) {
 			s, e := load(next)()
 			if e != nil {
 				return nil, e
@@ -167,6 +167,36 @@ func TestPublication(t *testing.T) {
 	check("(SELECT count(*)=7 FROM offer_events)")
 	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[1000,880.75,900]::numeric[] FROM address_rent_history WHERE offer_id=101)")
 	check("(SELECT count(*)=7 FROM address_rent_history)")
+	sql(`CREATE TABLE bgproperties_locations AS SELECT offer_id AS property_id, url, property_type, neighborhood, area_sqm, price_eur, floor, scraped_at FROM adres_locations WHERE false;
+ INSERT INTO bgproperties_locations(property_id,url,area_sqm,price_eur,scraped_at)
+ VALUES (101,'https://www.bulgarianproperties.com/Shops_in_Bulgaria/AD101BG_Shop_for_rent_in_Sofia.html',45.50,800,'2026-03-01T10:00:00Z')`)
+	migrate("000047_bgproperties_ingestion", "up")
+	bg, err := os.ReadFile("../../testdata/bgproperties.jsonl")
+	require.NoError(t, err)
+	_, err = address.parse(bytes.NewReader(bg))
+	require.Error(t, err)
+	importBG := func(data []byte) (counts, error) {
+		return bulgarian.process(ctx, db, "replay", true, func() (*scan, error) { return bulgarian.parse(bytes.NewReader(data)) })
+	}
+	countsBG, err := importBG(bg)
+	require.NoError(t, err)
+	require.Equal(t, 3, countsBG.New)
+	require.Equal(t, 2, countsBG.Unplaced)
+	countsBG, err = importBG(bg)
+	require.NoError(t, err)
+	require.Equal(t, "superseded", countsBG.Status)
+	_, err = importBG(bytes.ReplaceAll(bg, []byte("AD101"), []byte("AD666")))
+	require.Error(t, err)
+	update := bytes.ReplaceAll(bg, []byte("2026-04-04"), []byte("2026-04-05"))
+	countsBG, err = importBG(bytes.ReplaceAll(update, []byte("1200.00"), []byte("1100.00")))
+	require.NoError(t, err)
+	require.Equal(t, 1, countsBG.Changed)
+	check("(SELECT count(*)=2 FROM offers WHERE external_id='101')")
+	check("(SELECT count(*)=4 AND max(missing_count)=0 FROM offers WHERE source='address')")
+	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[800,1200,1100]::numeric[] FROM rental_history WHERE source='bgproperties' AND offer_id=101)")
+	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
+	check("(SELECT bool_and(price_per_sqm IS NULL) FROM rental_history WHERE source='bgproperties' AND offer_id=102)")
+	migrate("000047_bgproperties_ingestion", "down")
 	migrate("000046_address_price_history", "down")
 	check("(SELECT count(*)=2 FROM adres_locations)")
 	migrate("000045_offer_ingestion", "down")
