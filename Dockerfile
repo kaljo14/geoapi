@@ -5,6 +5,15 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 go build -o /geopulse ./cmd/
 
+FROM build AS collector-build
+RUN CGO_ENABLED=0 go build -o /ingest ./cmd/ingest
+
+FROM alpine:3.22 AS local-collector
+RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
+WORKDIR /app
+COPY --from=collector-build /ingest /ingest
+ENTRYPOINT ["/ingest", "collect", "--source", "address", "--live", "--local-compose"]
+
 FROM alpine:3.20
 RUN apk add --no-cache ca-certificates
 COPY --from=build /geopulse /geopulse

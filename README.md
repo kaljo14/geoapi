@@ -1,0 +1,71 @@
+# GeoPulse · Address.bg rental collection
+
+Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for the database tests.
+
+## Collect directly from the site
+
+The collector starts at the [Sofia rental search](https://address.bg/rent/sofia/l4451?estateTypes=16,6,1,13,20,28,29,26,22,19,21,25). No partner credentials, integration or input file are needed. Check [terms of use](https://address.bg/terms-of-use), [robots rules](https://address.bg/robots.txt) and permission for the intended use and retention before a live run. The collector was tested against the live public HTML on 2026-12-16. The local map Compose service schedules collection.
+
+```sh
+python3 -m venv scraper/.venv
+scraper/.venv/bin/python -m pip install -r scraper/requirements.txt
+go run ./cmd/ingest collect --source address --live --dry-run --python scraper/.venv/bin/python
+```
+
+The command prints counts. Without a database, `compared=false` means no previous state was consulted. The Python entry point `scraper/.venv/bin/python -B scraper/scrape_address.py --live` emits the complete normalized scan to stdout instead. It no longer writes CSV, calls a geocoder or upserts the legacy table. Avoid saving real scans in Git.
+
+The collector uses one worker with at least two seconds between requests. It checks robots rules, retries transient failures up to twice and stops on redirects, access denial or challenge pages. It reads the HTML-encoded `:offers-object` JSON and checks each page against the advertised page number, final page and total. Limits are 100 pages, 2,000 offers and 8 MB per response. A changed schema, repeated ID, failed detail request or incomplete scan aborts publication.
+
+The collector requires active rentals (operation 2) in Sofia (location 4451) with EUR currency. Rent defaults to monthly when the source omits the period. Explicit conflicting units fail validation. Hidden prices remain unknown. VAT remains unknown. Only listings without search coordinates trigger detail requests for map pins and floor. All portal pins are marked approximate. A recognized page without coordinates keeps the offer in `unplaced_offers`. Raw HTML, descriptions and agent contacts are excluded.
+
+## Live verification on 2026-12-16
+
+The search reported 50 rentals over three pages (20, 20, 10). All 50 listing URLs matched links in the search HTML. The returned categories included 23 shops, 15 offices, seven workshops or warehouses, three office buildings or shopping centers and two land plots. The existing estate type filter includes land.
+
+The CLI published 50 distinct IDs and 29 valid points into a disposable PostGIS instance. The other 21 detail pages provided no map pin, so the offers remained searchable in the unplaced view. All 50 initial events were suppressed. A background JavaScript detection script on ordinary pages is compatible with collection. Explicit challenge responses still stop the scan. Live offer 483405 confirmed the nested floor markup for ground level. These counts describe the test run and can change on subsequent scans.
+
+## Verify offline
+
+```sh
+go run ./cmd/ingest replay --file testdata/address/baseline.jsonl --dry-run
+sh test/address-ingest.sh
+go test ./...
+```
+
+The script uses the virtual environment above or an absolute interpreter path in `PYTHON`. It runs Python tests, starts an isolated PostGIS container, runs Go tests with the simulated portal and migration 000045 in a temporary schema, checks rollback and removes the container. No portal requests occur. The versioned JSONL fixtures contain a header with scope, observation time, page sizes, last page and total, followed by one row per source ID. Amounts use decimal strings. The old unversioned snapshots lack completion evidence and are excluded.
+
+Verified results with synthetic pages and PostGIS 16
+
+| Input | Result |
+| --- | --- |
+| Two search pages, two detail pages | Four offers, three pins, one unplaced and four suppressed new events |
+| Same snapshot twice | Second run superseded, no extra observations or events |
+| Changed rent | One price event from EUR 880.75 to EUR 900.00, original first-seen time retained |
+| Invalid final row or injected failure before commit | Failed run, unchanged offers, events and cursor |
+| Older replay, concurrent worker or 50% drop | Superseded, busy or rejected respectively |
+| Three or more consecutive complete misses spanning 24 hours, then return | One withdrawal and one relisting |
+
+## Publish to the persistent local map
+
+With the sibling my-map Compose stack running, use `docker compose run --rm --build --no-deps address-collector --apply` from my-map. This explicit live-only target connects to the private Compose database and is unavailable for replay. The guest UI reads `/api/local/address-offers` when LOCAL_MAP is enabled. Legacy reads are unchanged. The local address-scheduler service runs `/ingest schedule-local` at startup and every 30 minutes. Migration 46 freezes the legacy baseline. The history view combines it with change events and their observations. All successful scans remain in offer_observations. Matching uses Address.bg ID only. No production scheduler is installed.
+
+## Inspect a disposable publication
+
+Use a fresh disposable container. The CLI ignores DATABASE_URL and requires a loopback port, database name and matching database comment. Use a separate instance for live versus synthetic scans to keep their histories independent.
+
+```sh
+db=$(docker run -d --platform linux/amd64 -p 127.0.0.1::5432 \
+  -e POSTGRES_DB=ingest_disposable -e POSTGRES_HOST_AUTH_METHOD=trust postgis/postgis:16-3.4)
+port=$(docker port "$db" 5432/tcp | cut -d: -f2)
+until docker exec "$db" pg_isready -h 127.0.0.1 -U postgres -d ingest_disposable; do sleep 1; done
+docker exec -i "$db" psql -U postgres -d ingest_disposable -v ON_ERROR_STOP=1 \
+  -c "COMMENT ON DATABASE ingest_disposable IS 'geopulse-disposable'" -f - < migrations/000045_offer_ingestion.up.sql
+go run ./cmd/ingest replay --file testdata/address/baseline.jsonl --disposable-port "$port" --apply
+go run ./cmd/ingest replay --file testdata/address/changed.jsonl --disposable-port "$port" --dry-run
+docker exec "$db" psql -U postgres -d ingest_disposable -c 'SELECT external_id, fields FROM unplaced_offers'
+docker rm -fv "$db"
+```
+
+For permitted live collection, use the same setup and substitute `go run ./cmd/ingest collect --live --python scraper/.venv/bin/python --disposable-port "$port" --apply` for the replay commands. Omit `--apply` to preview a diff. Disposable replay has no scheduler. Events stay suppressed. The serving API and legacy tables remain unchanged.
+
+A session advisory lock covers the full scan. A subsequent writer marks interrupted runs failed after acquiring the lock. Complete scans advance the observation clock atomically with history, events and current offers. A drop over 30% from the last complete scan stops publication for review. The portal ID determines identity even when a URL is reused. Replay retains the scan clock and never advances state with older data.

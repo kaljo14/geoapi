@@ -27,3 +27,10 @@ backups/
 # JetBrains / VS Code
 .idea/
 *.iml
+
+# Local collector artifacts
+scraper/.venv/
+scraper/__pycache__/
+scraper/*.jsonl
+scraper/*.csv
+scraper/*.log
