@@ -6,3 +6,7 @@ scraper
 mcp-server
 *.log
 *.dump
+!scraper/
+scraper/*
+!scraper/scrape_address.py
+!scraper/scrape_bgproperties.py

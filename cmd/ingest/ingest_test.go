@@ -216,3 +216,10 @@ func TestScheduleContinuesAfterFailure(t *testing.T) {
 	})
 	require.Equal(t, 2, calls)
 }
+
+func TestShadowRejectsWriteTargets(t *testing.T) {
+	t.Setenv("SHADOW_DATABASE_URL", "unused")
+	for _, flag := range []string{"--apply", "--local-compose", "--disposable-port=1234"} {
+		require.ErrorContains(t, run(context.Background(), []string{"collect", "--live", "--shadow", flag}), "shadow comparison")
+	}
+}

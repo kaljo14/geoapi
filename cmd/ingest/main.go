@@ -77,6 +77,7 @@ func run(ctx context.Context, args []string) error {
 	source := f.String("source", "address", "listing portal")
 	file := f.String("file", "", "complete JSONL scan for replay")
 	live := f.Bool("live", false, "fetch portal after checking permission")
+	shadow := f.Bool("shadow", false, "compare live results to the map using a read-only database role")
 	local := f.Bool("local-compose", false, "collect into the local map Compose database")
 	port := f.Uint("disposable-port", 0, "local ingest_disposable PostGIS port")
 	apply := f.Bool("apply", false, "publish into the selected local database")
@@ -86,6 +87,9 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	p, ok := portals[*source]
+	if *shadow && (*apply || *local || *port != 0 || mode != "collect" || os.Getenv("SHADOW_DATABASE_URL") == "") {
+		return errors.New("shadow comparison requires a dedicated database and excludes all write targets")
+	}
 	if f.NArg() != 0 || !ok || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
 		(mode == "collect" && (!*live || *file != "")) || (mode == "replay" && (*live || *file == "")) {
 		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a local target and excludes --dry-run")
@@ -108,7 +112,7 @@ func run(ctx context.Context, args []string) error {
 		return p.parse(bytes.NewReader(b))
 	}
 	var result counts
-	if *port == 0 && !*local {
+	if *port == 0 && !*local && !*shadow {
 		s, err := load()
 		if err != nil {
 			return err
@@ -117,7 +121,16 @@ func run(ctx context.Context, args []string) error {
 	} else {
 		var db *pgx.Conn
 		var err error
-		if *local {
+		if *shadow {
+			db, err = pgx.Connect(ctx, os.Getenv("SHADOW_DATABASE_URL"))
+			if err != nil {
+				return errors.New("shadow database unavailable")
+			}
+			if _, err = db.Exec(ctx, "SET default_transaction_read_only = on"); err != nil {
+				db.Close(ctx)
+				return err
+			}
+		} else if *local {
 			db, err = pgx.Connect(ctx, "postgres://postgres@database:5432/geopulse?sslmode=disable")
 		} else {
 			db, err = connect(ctx, *port)
