@@ -1,0 +1,218 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"os"
+	"os/exec"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neofyis/geopulse/migrations"
+	"github.com/stretchr/testify/require"
+)
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile("../../testdata/address/" + name + ".jsonl")
+	require.NoError(t, err)
+	return data
+}
+
+func TestValidation(t *testing.T) {
+	data := fixture(t, "baseline")
+	s, err := address.parse(bytes.NewReader(data))
+	require.NoError(t, err)
+	require.Equal(t, 1, summary(s).Unplaced)
+	for _, pair := range [][2]string{
+		{"address-v1", "address-v2"}, {"l4451", "l4452"}, {"42.69", "23.3"}, {"address.bg/sofia", "evil.test/sofia"},
+		{"104,", "101,"}, {"EUR", "USD"}, {"month", "year"}, {"64.25", "0.00"}, {`"price_eur": null,`, ""},
+		{countsPattern, "[2, 1]"},
+	} {
+		_, err = address.parse(bytes.NewReader(bytes.Replace(data, []byte(pair[0]), []byte(pair[1]), 1)))
+		require.Error(t, err, pair[0])
+	}
+	_, err = address.parse(bytes.NewReader(data[:len(data)-10]))
+	require.Error(t, err)
+	for _, args := range [][]string{{"collect"}, {"replay", "--live"}, {"replay", "--file", "x", "--apply"}} {
+		require.Error(t, run(context.Background(), args))
+	}
+}
+
+const countsPattern = "[2, 2]"
+
+func TestPublication(t *testing.T) {
+	raw := os.Getenv("INGEST_TEST_PORT")
+	if raw == "" {
+		t.Skip("set INGEST_TEST_PORT for marked disposable PostGIS")
+	}
+	port, err := strconv.ParseUint(raw, 10, 16)
+	require.NoError(t, err)
+	ctx := t.Context()
+	db, err := connect(ctx, uint(port))
+	require.NoError(t, err)
+	defer db.Close(ctx)
+	sql := func(q string) { t.Helper(); _, err := db.Exec(ctx, q); require.NoError(t, err) }
+	check := func(q string) {
+		t.Helper()
+		var ok bool
+		require.NoError(t, db.QueryRow(ctx, "SELECT "+q).Scan(&ok))
+		require.True(t, ok, q)
+	}
+	schema := fmt.Sprintf("test_ingest_%d", time.Now().UnixNano())
+	sql("CREATE SCHEMA " + schema)
+	defer db.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+	sql("SET search_path=" + schema + ",public")
+	migrate := func(name, direction string) {
+		b, e := migrations.FS.ReadFile(name + "." + direction + ".sql")
+		require.NoError(t, e)
+		sql(string(b))
+	}
+	migrate("000045_offer_ingestion", "up")
+	load := func(data []byte) func() (*scan, error) {
+		return func() (*scan, error) { return address.parse(bytes.NewReader(data)) }
+	}
+	publish := func(data []byte) counts {
+		t.Helper()
+		c, e := address.process(ctx, db, "replay", true, load(data))
+		require.NoError(t, e)
+		return c
+	}
+	first := fixture(t, "baseline")
+	next := fixture(t, "changed")
+	// Exercise the HTTP simulator through the Python-to-Go boundary when configured.
+	if python := os.Getenv("INGEST_TEST_PYTHON"); python != "" {
+		cmd := exec.CommandContext(ctx, python, "-B", "-c", "from test_address import *; a.emit(simulate(pages(), []))")
+		cmd.Dir = "../../scraper"
+		first, err = cmd.Output()
+		require.NoError(t, err)
+	}
+	preview, err := address.process(ctx, db, "replay", false, load(first))
+	require.NoError(t, err)
+	require.Equal(t, 4, preview.New)
+	check("NOT EXISTS(SELECT FROM ingestion_runs)")
+	require.Equal(t, 4, publish(first).New)
+	sql(`CREATE TABLE adres_locations (offer_id bigint, url text, property_type text, neighborhood text,
+ area_sqm numeric, price_eur numeric, floor int, scraped_at timestamptz);
+ INSERT INTO adres_locations(offer_id,area_sqm,price_eur,scraped_at) VALUES
+ (101,70,1000,'2026-03-01T10:00:00Z'),(999,20,500,'2026-03-01T10:00:00Z')`)
+	migrate("000046_address_price_history", "up")
+	check("(SELECT count(*)=6 FROM address_rent_history)")
+	check("(SELECT count(*)=1 FROM address_rent_history WHERE offer_id=999 AND baseline)")
+	require.Equal(t, "superseded", publish(first).Status)
+	check("(SELECT count(*)=4 FROM offer_events)")
+	check("(SELECT count(*)=1 AND min(external_id)='103' FROM unplaced_offers)")
+	check("(SELECT ST_X(location)=23.32 AND ST_Y(location)=42.70 AND ST_SRID(location)=4326 FROM offers WHERE external_id='102')")
+	other, err := connect(ctx, uint(port))
+	require.NoError(t, err)
+	defer other.Close(ctx)
+	_, err = address.process(ctx, db, "collect", false, func() (*scan, error) {
+		_, e := address.process(ctx, other, "replay", true, load(next))
+		require.ErrorContains(t, e, "source busy")
+		return load(next)()
+	})
+	require.NoError(t, err)
+
+	// Fail after observations, projection and events have been written.
+	sql(`CREATE FUNCTION refuse_publish() RETURNS trigger LANGUAGE plpgsql AS $$
+ BEGIN RAISE EXCEPTION 'injected failure'; END $$;
+ CREATE TRIGGER reject_cursor BEFORE UPDATE ON sources FOR EACH ROW EXECUTE FUNCTION refuse_publish()`)
+	_, err = address.process(ctx, db, "replay", true, load(next))
+	require.ErrorContains(t, err, "injected failure")
+	check("(SELECT count(*)=4 FROM offer_observations) AND (SELECT count(*)=4 FROM offer_events)")
+	check("(SELECT last_successful_cursor='2026-04-03T10:00:00Z' FROM sources)")
+	sql("DROP TRIGGER reject_cursor ON sources")
+	require.Equal(t, 1, publish(next).Changed)
+	_, err = address.process(ctx, db, "replay", true, load(fixture(t, "broken")))
+	require.Error(t, err)
+	require.Equal(t, "superseded", publish(first).Status)
+	check("(SELECT count(*)=2 FROM ingestion_runs WHERE status='failed')")
+	check("(SELECT count(*)=2 FROM ingestion_runs WHERE status='complete')")
+	check("(SELECT count(*)=5 AND bool_and(delivery_state='suppressed') FROM offer_events)")
+	check(`(SELECT old_values->>'price_eur'='880.75' AND new_values->>'price_eur'='900.00' FROM offer_events WHERE transition='price_changed')`)
+	check("(SELECT count(*)=4 AND bool_and(first_seen='2026-04-03T10:00:00Z' AND last_seen='2026-04-04T10:00:00Z') FROM offers)")
+	check("(SELECT last_successful_cursor='2026-04-04T10:00:00Z' FROM sources)")
+
+	// Model further complete scans at known source times.
+	later := func(hours, n int) (counts, error) {
+		return address.process(ctx, db, "replay", true, func() (*scan, error) {
+			s, e := load(next)()
+			if e != nil {
+				return nil, e
+			}
+			s.Observed = s.Observed.Add(time.Duration(hours) * time.Hour)
+			s.Rows = s.Rows[:n]
+			s.Total = n
+			s.Pages = []int32{int32(n)}
+			s.Last = 1
+			return s, nil
+		})
+	}
+	_, err = later(1, 2)
+	require.ErrorContains(t, err, "count drop")
+	check("(SELECT max(missing_count)=0 FROM offers)")
+	for _, hour := range []int{2, 3, 4} {
+		c, e := later(hour, 3)
+		require.NoError(t, e)
+		require.Zero(t, c.Withdrawn)
+	}
+	c, err := later(26, 3)
+	require.NoError(t, err)
+	require.Equal(t, 1, c.Withdrawn)
+	c, err = later(27, 4)
+	require.NoError(t, err)
+	require.Equal(t, 1, c.Relisted)
+	check("(SELECT count(*)=7 FROM offer_events)")
+	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[1000,880.75,900]::numeric[] FROM address_rent_history WHERE offer_id=101)")
+	check("(SELECT count(*)=7 FROM address_rent_history)")
+	sql(`CREATE TABLE bgproperties_locations AS SELECT offer_id AS property_id, url, property_type, neighborhood, area_sqm, price_eur, floor, scraped_at FROM adres_locations WHERE false;
+ INSERT INTO bgproperties_locations(property_id,url,area_sqm,price_eur,scraped_at)
+ VALUES (101,'https://www.bulgarianproperties.com/Shops_in_Bulgaria/AD101BG_Shop_for_rent_in_Sofia.html',45.50,800,'2026-03-01T10:00:00Z')`)
+	migrate("000047_bgproperties_ingestion", "up")
+	bg, err := os.ReadFile("../../testdata/bgproperties.jsonl")
+	require.NoError(t, err)
+	_, err = address.parse(bytes.NewReader(bg))
+	require.Error(t, err)
+	importBG := func(data []byte) (counts, error) {
+		return bulgarian.process(ctx, db, "replay", true, func() (*scan, error) { return bulgarian.parse(bytes.NewReader(data)) })
+	}
+	countsBG, err := importBG(bg)
+	require.NoError(t, err)
+	require.Equal(t, 3, countsBG.New)
+	require.Equal(t, 2, countsBG.Unplaced)
+	countsBG, err = importBG(bg)
+	require.NoError(t, err)
+	require.Equal(t, "superseded", countsBG.Status)
+	_, err = importBG(bytes.ReplaceAll(bg, []byte("AD101"), []byte("AD666")))
+	require.Error(t, err)
+	update := bytes.ReplaceAll(bg, []byte("2026-04-04"), []byte("2026-04-05"))
+	countsBG, err = importBG(bytes.ReplaceAll(update, []byte("1200.00"), []byte("1100.00")))
+	require.NoError(t, err)
+	require.Equal(t, 1, countsBG.Changed)
+	check("(SELECT count(*)=2 FROM offers WHERE external_id='101')")
+	check("(SELECT count(*)=4 AND max(missing_count)=0 FROM offers WHERE source='address')")
+	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[800,1200,1100]::numeric[] FROM rental_history WHERE source='bgproperties' AND offer_id=101)")
+	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
+	check("(SELECT bool_and(price_per_sqm IS NULL) FROM rental_history WHERE source='bgproperties' AND offer_id=102)")
+	migrate("000047_bgproperties_ingestion", "down")
+	migrate("000046_address_price_history", "down")
+	check("(SELECT count(*)=2 FROM adres_locations)")
+	migrate("000045_offer_ingestion", "down")
+}
+
+func TestScheduleContinuesAfterFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	calls := 0
+	schedule(ctx, 20*time.Millisecond, func(scan context.Context) error {
+		calls++
+		if calls == 1 {
+			return fmt.Errorf("simulated failure")
+		}
+		cancel()
+		return nil
+	})
+	require.Equal(t, 2, calls)
+}

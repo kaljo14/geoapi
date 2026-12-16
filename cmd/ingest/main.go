@@ -1,0 +1,154 @@
+// Command ingest collects Sofia rentals or replays complete local scans.
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+func main() {
+	root, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if (len(os.Args) == 2 || len(os.Args) == 3) && os.Args[1] == "schedule-local" && os.Getenv("LOCAL_MAP") == "1" {
+		source := "address"
+		if len(os.Args) == 3 {
+			source = os.Args[2]
+		}
+		if _, ok := portals[source]; !ok {
+			fmt.Fprintln(os.Stderr, "unknown portal")
+			os.Exit(1)
+		}
+		fmt.Println("Scheduling", source)
+		schedule(root, 30*time.Minute, func(ctx context.Context) error {
+			return run(ctx, []string{"collect", "--source", source, "--local-compose", "--live", "--apply"})
+		})
+		return
+	}
+	ctx, cancel := context.WithTimeout(root, 30*time.Minute)
+	defer cancel()
+	if err := run(ctx, os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
+
+// Start immediately, then keep a fixed start-to-start interval. Each scan owns
+// its connection and advisory lock. A failed scan leaves the next tick intact.
+func schedule(ctx context.Context, interval time.Duration, collect func(context.Context) error) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for ctx.Err() == nil {
+		started := time.Now()
+		scan, cancel := context.WithTimeout(ctx, interval*9/10)
+		err := collect(scan)
+		cancel()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "rental scan failed:", err)
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		fmt.Println("Next rental scan", started.Add(interval).UTC().Format(time.RFC3339))
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+func run(ctx context.Context, args []string) error {
+	if len(args) == 0 || (args[0] != "collect" && args[0] != "replay") {
+		return errors.New("usage: ingest collect --live | replay --file PATH")
+	}
+	mode := args[0]
+	f := flag.NewFlagSet(mode, flag.ContinueOnError)
+	source := f.String("source", "address", "listing portal")
+	file := f.String("file", "", "complete JSONL scan for replay")
+	live := f.Bool("live", false, "fetch portal after checking permission")
+	local := f.Bool("local-compose", false, "collect into the local map Compose database")
+	port := f.Uint("disposable-port", 0, "local ingest_disposable PostGIS port")
+	apply := f.Bool("apply", false, "publish into the selected local database")
+	dry := f.Bool("dry-run", false, "validate only (default)")
+	python := f.String("python", "python3", "Python interpreter with scraper requirements")
+	if err := f.Parse(args[1:]); err != nil {
+		return err
+	}
+	p, ok := portals[*source]
+	if f.NArg() != 0 || !ok || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
+		(mode == "collect" && (!*live || *file != "")) || (mode == "replay" && (*live || *file == "")) {
+		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a local target and excludes --dry-run")
+	}
+	load := func() (*scan, error) {
+		if mode == "replay" {
+			r, err := os.Open(*file)
+			if err != nil {
+				return nil, err
+			}
+			defer r.Close()
+			return p.parse(r)
+		}
+		cmd := exec.CommandContext(ctx, *python, "-B", "scraper/scrape_"+p.key+".py", "--live")
+		cmd.Stderr = os.Stderr
+		b, err := cmd.Output()
+		if err != nil {
+			return nil, fmt.Errorf("collector failed: %w", err)
+		}
+		return p.parse(bytes.NewReader(b))
+	}
+	var result counts
+	if *port == 0 && !*local {
+		s, err := load()
+		if err != nil {
+			return err
+		}
+		result = summary(s)
+	} else {
+		var db *pgx.Conn
+		var err error
+		if *local {
+			db, err = pgx.Connect(ctx, "postgres://postgres@database:5432/geopulse?sslmode=disable")
+		} else {
+			db, err = connect(ctx, *port)
+		}
+		if err != nil {
+			return err
+		}
+		defer db.Close(context.Background())
+		result, err = p.process(ctx, db, mode, *apply, load)
+		if err != nil {
+			return err
+		}
+	}
+	return json.NewEncoder(os.Stdout).Encode(result)
+}
+
+func connect(ctx context.Context, port uint) (*pgx.Conn, error) {
+	cfg, err := pgx.ParseConfig(fmt.Sprintf("postgres://postgres@127.0.0.1:%d/ingest_disposable?sslmode=disable", port))
+	if err != nil {
+		return nil, err
+	}
+	cfg.Fallbacks = nil
+	cfg.RuntimeParams = map[string]string{"search_path": "public", "timezone": "UTC"}
+	db, err := pgx.ConnectConfig(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	var ok bool
+	if err = db.QueryRow(ctx, "SELECT current_database()='ingest_disposable' AND shobj_description(oid,'pg_database')='geopulse-disposable' FROM pg_database WHERE datname=current_database()").Scan(&ok); err != nil || !ok {
+		db.Close(ctx)
+		return nil, errors.New("expected marked disposable database")
+	}
+	return db, nil
+}
