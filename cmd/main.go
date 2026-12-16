@@ -82,6 +82,9 @@ func main() {
 	r.Post("/api/places/import", h.ImportPlaces)
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
+	if pool != nil {
+		r.Get("/api/rental-offers", handler.RentalOffers(pool, logger, false))
+	}
 	if pool != nil && os.Getenv("LOCAL_MAP") == "1" {
 		r.Get("/api/local/address-offers", handler.RentalOffers(pool, logger, true))
 		r.Get("/api/local/rental-offers", handler.RentalOffers(pool, logger, false))
