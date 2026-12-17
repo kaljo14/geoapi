@@ -84,6 +84,16 @@ def enrich(row, html):
     soup = check_page(html, row["url"])
     if not soup.h1:
         raise ValueError("unrecognized detail")
+    # Detail characteristics are separate from suggested listings and nearby cards.
+    if row.get("floor") is None:
+        levels = [text(c.select_one(".value")) for c in soup.select(".characteristic")
+                  if c.select_one(".label") and text(c.select_one(".label")).lower() == "floor"
+                  and c.select_one(".value")]
+        if len(levels) == 1:
+            level = re.fullmatch(r"(ground\s*floor|basement|-?\d{1,3})(?: of \d+)?", levels[0].lower())
+            if level:
+                row["floor"] = (0 if level[1].startswith("ground") else
+                                -1 if level[1] == "basement" else int(level[1]))
     maps = soup.select('[data-src^="https://www.google.com/maps?q="], iframe[src^="https://www.google.com/maps?q="]')
     if maps:
         if len(maps) != 1:

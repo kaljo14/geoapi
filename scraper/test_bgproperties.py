@@ -81,3 +81,11 @@ class BulgarianPropertiesTests(unittest.TestCase):
         pages[url] = pages[bg.SEARCH]
         with self.assertRaises(ValueError):
             bg.collect(pages.__getitem__, TIME)
+
+class DetailFloorTests(unittest.TestCase):
+    def test_floor_from_property_only(self):
+        url = bg.ROOT + path(101)
+        row = dict(url=url, floor=None)
+        html = site()[url] + '<div class="characteristic"><span class="label">Floor</span><span class="value">Groundfloor of 9</span></div><div>Floor: 7</div>'
+        bg.enrich(row, html)
+        self.assertEqual(row["floor"], 0)

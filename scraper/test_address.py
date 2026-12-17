@@ -107,3 +107,16 @@ class CollectorTests(unittest.TestCase):
         delays = []
         simulate(site, delays)
         self.assertIn(9, delays)
+
+class PinnedFloorTests(unittest.TestCase):
+    def test_optional_details_keep_pin_and_cache_floor(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            cache = Path(directory)
+            row = a.adapt(item(101), TIME)
+            def fetch(url):
+                return '<map-offer :lat="42.70" :lng="23.32"></map-offer><dt>Етаж</dt><dd>Партер</dd>'
+            enriched = a.enrich_floor(row, item(101), fetch, cache)
+            self.assertEqual((enriched.lat, enriched.lng, enriched.floor), (42.69, 23.31, 0))
+            self.assertEqual(a.enrich_floor(row, item(101), self.fail, cache), enriched)
+            self.assertEqual(a.enrich_floor(row, dict(item(101), updated_at="new"), lambda _: "", cache), row)

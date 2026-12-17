@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read Address.bg public pages and emit a complete v1 scan as JSON Lines."""
 import argparse
+import hashlib
+from pathlib import Path
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
@@ -204,7 +206,26 @@ class Reader:
         raise ValueError("fetch retries exhausted")
 
 
-def collect(fetch, observed):
+def enrich_floor(row, item, fetch, cache):
+    # Search pins carry no floor. Keep the search record on optional detail
+    # failure, and never replace its original coordinates with a second pin.
+    identity = json.dumps([row.url, row.offer_id, row.area_sqm, row.property_type,
+                           row.neighborhood, row.lat, row.lng, item.get("updated_at")])
+    path = cache / hashlib.sha256(identity.encode()).hexdigest()
+    try:
+        if path.is_file() and time.time() - path.stat().st_mtime < 86400:
+            return adapt(item, row.scraped_at, (None, None, json.loads(path.read_text())))
+        detail = detail_page(fetch(row.url), row.url)
+        if detail[2] is not None and not -100 <= detail[2] <= 500:
+            return row
+        cache.mkdir(exist_ok=True, mode=0o700)
+        path.write_text(json.dumps(detail[2]))
+        return adapt(item, row.scraped_at, detail)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError, httpx.HTTPError):
+        return row
+
+
+def collect(fetch, observed, floor_cache=None):
     offers = {}
     coverage = []
     page = 1
@@ -229,6 +250,8 @@ def collect(fetch, observed):
     for item, row in offers.values():
         if row.lat is None:
             row = adapt(item, observed, detail_page(fetch(row.url), row.url))
+        elif floor_cache is not None:
+            row = enrich_floor(row, item, fetch, floor_cache)
         records.append(asdict(row))
     return [dict(version=VERSION, search=SEARCH, pages=coverage, last_page=last,
                  total=total, observed_at=observed), *records]
@@ -247,7 +270,7 @@ if __name__ == "__main__":
     try:
         with httpx.Client(headers={"User-Agent": AGENT, "Accept-Language": "bg"},
                           timeout=20, follow_redirects=False, trust_env=False) as client:
-            emit(collect(Reader(client).fetch, datetime.now(timezone.utc).isoformat()))
+            emit(collect(Reader(client).fetch, datetime.now(timezone.utc).isoformat(), Path("/tmp/geopulse-address-floors")))
     except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, httpx.HTTPError) as exc:
         # Do not log a value copied from a page, including failed number conversions.
         reason = str(exc) if type(exc) is ValueError and re.fullmatch(r"[a-zA-Z0-9 -]{1,60}", str(exc)) else "invalid response"

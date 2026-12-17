@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"os"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
@@ -11,6 +12,12 @@ import (
 func RentalOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body []byte
+		join := ""
+		extra := ""
+		if !addressOnly && os.Getenv("CADASTRE_ENABLED") == "1" && r.URL.Query().Get("cadastre") == "1" {
+			join = " LEFT JOIN rental_map rm ON rm.source=i.source AND rm.external_id=i.offer_id::text AND i.lifecycle='active' "
+			extra = " || jsonb_build_object('resolution',rm.resolution)"
+		}
 		err := pool.QueryRow(r.Context(), `
  WITH inventory AS (
     SELECT o.source,(b.fields->>'area_max_sqm')::numeric AS area_max_sqm,
@@ -33,8 +40,8 @@ func RentalOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly bool) http
  ), cards AS (
     SELECT i.*, to_jsonb(i) || jsonb_build_object(
         'price_per_sqm',CASE WHEN NOT i.price_from AND i.area_max_sqm IS NULL THEN round(i.price_eur/nullif(i.area_sqm,0),2) END,
-        'history',coalesce(h.points,'[]'::jsonb)) AS card
-    FROM inventory i LEFT JOIN history h USING(source,offer_id)
+        'history',coalesce(h.points,'[]'::jsonb)) `+extra+` AS card
+    FROM inventory i LEFT JOIN history h USING(source,offer_id) `+join+`
  )
  SELECT json_build_object(
     'observed_at',(SELECT max(last_successful_cursor) FROM sources WHERE NOT $1 OR source='address'),

@@ -84,6 +84,14 @@ func main() {
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil {
 		r.Get("/api/rental-offers", handler.RentalOffers(pool, logger, false))
+		if os.Getenv("CADASTRE_ENABLED") == "1" {
+			handler.RegisterCadastre(r, pool, logger)
+			if os.Getenv("LOCAL_MAP") == "1" && os.Getenv("LOCAL_RENTAL_REVIEW") == "1" {
+				if err := handler.RegisterLocalReviews(r, pool, logger); err != nil {
+					logger.Fatal("start local reviews", zap.Error(err))
+				}
+			}
+		}
 	}
 	if pool != nil && os.Getenv("LOCAL_MAP") == "1" {
 		r.Get("/api/local/address-offers", handler.RentalOffers(pool, logger, true))
