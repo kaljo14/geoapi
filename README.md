@@ -82,3 +82,12 @@ docker rm -fv "$db"
 For permitted live collection, use the same setup and substitute `go run ./cmd/ingest collect --live --python scraper/.venv/bin/python --disposable-port "$port" --apply` for the replay commands. Omit `--apply` to preview a diff. Disposable replay has no scheduler. Events stay suppressed. The serving API and legacy tables remain unchanged.
 
 A session advisory lock covers the full scan. A subsequent writer marks interrupted runs failed after acquiring the lock. Complete scans advance the observation clock atomically with history, events and current offers. A drop over 30% from the last complete scan stops publication for review. The portal ID determines identity even when a URL is reused. Replay retains the scan clock and never advances state with older data.
+
+### Home2U Sofia rentals
+
+The local Home2U scheduler checks the English shop and office rental catalogues every 30 minutes.
+Run a read-only validation with `go run ./cmd/ingest collect --source home2u --live` after installing the scraper requirements.
+The English card post ID identifies each listing. Neighborhood-only offers appear in Browse rentals → No pin.
+Empty, malformed, duplicated or paginated catalogues stop publication. Review pagination before either catalogue reaches 16 cards.
+The shared ingestion guard rejects drops over 30%. Withdrawal requires at least three complete misses spanning 24 hours.
+A returning listing is relisted with its history intact.

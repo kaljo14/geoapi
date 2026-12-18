@@ -20,7 +20,9 @@ type portal struct{ key, search, version string }
 
 var address = portal{"address", search, "address-v1"}
 var bulgarian = portal{"bgproperties", "https://www.bulgarianproperties.com/Shops_in_the_town_of_Sofia/index.html", "bgproperties-v1"}
-var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian}
+var home2u = portal{"home2u", "https://home2u.bg/en/shops-for-rent-in-sofia/", "home2u-v1"}
+var homeURL = regexp.MustCompile(`^https://home2u\.bg/en/property/[a-z0-9-]+/$`)
+var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian, home2u.key: home2u}
 var bgURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z_]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z_]+_for_rent_in_Sofia\.html$`)
 
 type manifest struct {
@@ -66,7 +68,11 @@ func validLabel(s string) bool {
 	return strings.TrimSpace(s) != "" && len(s) <= 640 && !strings.ContainsRune(s, 0)
 }
 func (o observation) valid(t time.Time, p portal) bool {
-	if p == bulgarian {
+	if p == home2u {
+		if !homeURL.MatchString(o.URL) || o.Geo != "none" || o.Price == nil || o.District == nil || o.VAT != "unknown" || o.PriceFrom || o.AreaMax != "" {
+			return false
+		}
+	} else if p == bulgarian {
 		match := bgURL.FindStringSubmatch(o.URL)
 		if len(match) != 2 || match[1] != strconv.FormatInt(o.ID, 10) || (o.VAT != "unknown" && o.VAT != "excluded" && o.VAT != "included") || (o.PriceFrom && o.Price == nil) || o.Geo == "search_api" {
 			return false
@@ -129,7 +135,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 		}
 		total += int(n)
 	}
-	if total != s.Total {
+	if total != s.Total || (p == home2u && s.Last != 2) {
 		return nil, errors.New("page count mismatch")
 	}
 	seen := map[int64]bool{}
@@ -137,6 +143,15 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 		var o observation
 		if len(s.Rows) >= total || !decodeObservation(lines.Bytes(), &o) || !o.valid(s.Observed, p) || seen[o.ID] {
 			return nil, fmt.Errorf("invalid or duplicate observation on line %d", len(s.Rows)+2)
+		}
+		if p == home2u {
+			kind := "Магазин"
+			if len(s.Rows) >= int(s.Pages[0]) {
+				kind = "Офис"
+			}
+			if o.Kind != kind {
+				return nil, errors.New("wrong Home2U category")
+			}
 		}
 		seen[o.ID] = true
 		o.Scraped = time.Time{} // exclude the crawl clock from business hashes
