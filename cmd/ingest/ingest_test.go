@@ -273,3 +273,22 @@ func TestSaleCadence(t *testing.T) {
 	require.Equal(t, weekend, nextSaleScan(weekend.Add(-time.Second)))
 	require.Equal(t, weekend.Add(3*time.Hour), nextSaleScan(weekend))
 }
+
+func TestPublicationWindows(t *testing.T) {
+	friday := time.Date(2026, 12, 18, 9, 0, 0, 0, time.FixedZone("EET", 7200))
+	for _, p := range portals {
+		require.True(t, p.publicationAllowed(friday))
+		for _, offset := range []time.Duration{-time.Minute, 9 * time.Hour, 24 * time.Hour} {
+			require.Equal(t, p.sale(), p.publicationAllowed(friday.Add(offset)), p.key)
+		}
+	}
+}
+
+func TestSalePublisherRequiresLiveTarget(t *testing.T) {
+	t.Setenv("RENTAL_PUBLISH_URL", "")
+	args := []string{"collect", "--publish", "--live", "--apply", "--source", "address_sale"}
+	require.ErrorContains(t, run(t.Context(), args), "publication requires")
+	t.Setenv("RENTAL_PUBLISH_URL", "unused")
+	require.ErrorContains(t, run(t.Context(), append(args, "--local-compose")), "publication requires")
+	require.ErrorContains(t, run(t.Context(), []string{"replay", "--source", "home2u_sale", "--publish", "--apply", "--file", "unused"}), "publication requires")
+}

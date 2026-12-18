@@ -95,6 +95,12 @@ func schedule(ctx context.Context, next func(time.Time) time.Time, collect func(
 	}
 }
 
+// Sales run around the clock. Rental publication remains limited to Sofia business hours.
+func (p portal) publicationAllowed(sofia time.Time) bool {
+	return p.sale() || (sofia.Weekday() >= time.Monday && sofia.Weekday() <= time.Friday &&
+		sofia.Hour() >= 9 && sofia.Hour() < 18)
+}
+
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 || (args[0] != "collect" && args[0] != "replay") {
 		return errors.New("usage: ingest collect --live | replay --file PATH")
@@ -115,7 +121,7 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	p, ok := portals[*source]
-	if *publish && (p.sale() || *shadow || *local || *port != 0 || !*apply || *dry || mode != "collect" || !*live || os.Getenv("RENTAL_PUBLISH_URL") == "") {
+	if *publish && (*shadow || *local || *port != 0 || !*apply || *dry || mode != "collect" || !*live || os.Getenv("RENTAL_PUBLISH_URL") == "") {
 		return errors.New("publication requires a dedicated live target and explicit apply")
 	}
 	if *shadow && (*apply || *local || *port != 0 || mode != "collect" || os.Getenv("SHADOW_DATABASE_URL") == "") {
@@ -167,7 +173,7 @@ func run(ctx context.Context, args []string) error {
 				return e
 			}
 			now := time.Now().In(loc)
-			if now.Weekday() == time.Saturday || now.Weekday() == time.Sunday || now.Hour() < 9 || now.Hour() >= 18 {
+			if !p.publicationAllowed(now) {
 				return errors.New("outside Sofia business hours")
 			}
 			db, err = pgx.Connect(ctx, os.Getenv("RENTAL_PUBLISH_URL"))
@@ -177,7 +183,7 @@ func run(ctx context.Context, args []string) error {
 			var allowed bool
 			if err = db.QueryRow(ctx, "SELECT current_user='rental_publisher' AND current_database()='geopulse'").Scan(&allowed); err != nil || !allowed {
 				_ = db.Close(ctx)
-				return errors.New("unexpected rental publication target")
+				return errors.New("unexpected listing publication target")
 			}
 		} else if *shadow {
 			db, err = pgx.Connect(ctx, os.Getenv("SHADOW_DATABASE_URL"))

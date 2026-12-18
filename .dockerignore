@@ -11,3 +11,4 @@ scraper/*
 !scraper/scrape_address.py
 !scraper/scrape_bgproperties.py
 !scraper/scrape_home2u.py
+!scraper/scrape_sales.py

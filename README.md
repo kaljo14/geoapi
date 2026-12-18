@@ -4,7 +4,7 @@ Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for th
 
 ## Sofia apartments for sale
 
-Migration 53 registers independent sale sources with their own locks, cursors, IDs and history. The local Compose stack in `../my-map-retail` runs each source every three hours, including weekends, at 00:20, 03:20, …, 21:20 UTC. A sleeping host skips missed slots. The local API serves `/api/sale-offers` and `/api/local/sale-offers`. Prices are total EUR asking prices. The portal clock marks the start of the last successful scan. A failed scan leaves the previous inventory intact.
+Migration 53 registers independent sale sources with their own locks, cursors, IDs and history. The production apartment-sales CronJob and the local Compose stack in `../my-map-retail` run each source every three hours, including weekends, at 00:20, 03:20, …, 21:20 UTC. A sleeping host skips missed slots. The local API serves `/api/sale-offers` and `/api/local/sale-offers`. Prices are total EUR asking prices. The portal clock marks the start of the last successful scan. A failed scan leaves the previous inventory intact.
 
 - Address.bg checks the Sofia apartment search in price order, excludes inactive cards and uses approximate search pins. Every page must be present. The site can reorder listings during a long scan. At most 1% movement in the total and 1% identical cross-page repeats are allowed. Conflicting repeats, repeated pages and duplicates on the same page fail the scan.
 - BulgarianProperties covers Sofia apartments, studios and penthouses. It also includes multi-unit apartment offers, with starting prices and ranges marked. Only catalogue map pins with matching IDs inside Sofia are used.

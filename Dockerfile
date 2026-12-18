@@ -15,7 +15,7 @@ COPY --from=collector-build /ingest /ingest
 ENTRYPOINT ["/ingest", "collect", "--source", "address", "--live", "--local-compose"]
 
 FROM local-collector AS rental-shadow
-COPY scraper/scrape_address.py scraper/scrape_bgproperties.py scraper/scrape_home2u.py ./scraper/
+COPY scraper/scrape_address.py scraper/scrape_bgproperties.py scraper/scrape_home2u.py scraper/scrape_sales.py ./scraper/
 USER 65532:65532
 ENTRYPOINT ["/ingest", "collect", "--live", "--shadow"]
 
