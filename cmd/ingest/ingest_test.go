@@ -206,7 +206,7 @@ func TestScheduleContinuesAfterFailure(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 	defer cancel()
 	calls := 0
-	schedule(ctx, 20*time.Millisecond, func(scan context.Context) error {
+	schedule(ctx, func(now time.Time) time.Time { return now.Add(20 * time.Millisecond) }, func(scan context.Context) error {
 		calls++
 		if calls == 1 {
 			return fmt.Errorf("simulated failure")
@@ -221,5 +221,23 @@ func TestShadowRejectsWriteTargets(t *testing.T) {
 	t.Setenv("SHADOW_DATABASE_URL", "unused")
 	for _, flag := range []string{"--apply", "--local-compose", "--disposable-port=1234"} {
 		require.ErrorContains(t, run(context.Background(), []string{"collect", "--live", "--shadow", flag}), "shadow comparison")
+	}
+}
+
+func TestNextSofiaScan(t *testing.T) {
+	loc, err := time.LoadLocation("Europe/Sofia")
+	require.NoError(t, err)
+	for input, want := range map[string]string{
+		"2026-12-18T08:59:59": "2026-12-18T09:00:00+02:00",
+		"2026-12-18T09:00:00": "2026-12-18T12:00:00+02:00",
+		"2026-12-18T12:30:00": "2026-12-18T15:00:00+02:00",
+		"2026-12-18T15:00:00": "2026-12-21T09:00:00+02:00",
+		"2026-12-21T18:00:00": "2026-12-22T09:00:00+02:00",
+		"2026-03-27T23:00:00": "2026-03-30T09:00:00+03:00",
+		"2026-10-24T11:00:00": "2026-10-26T09:00:00+02:00",
+	} {
+		now, err := time.ParseInLocation("2006-01-02T15:04:05", input, loc)
+		require.NoError(t, err)
+		require.Equal(t, want, nextScan(now).Format(time.RFC3339), input)
 	}
 }

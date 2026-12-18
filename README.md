@@ -60,7 +60,7 @@ Verified results with synthetic pages and PostGIS 16
 
 ## Publish to the persistent local map
 
-With the sibling my-map Compose stack running, use `docker compose run --rm --build --no-deps address-collector --apply` from my-map. This explicit live-only target connects to the private Compose database and is unavailable for replay. The guest UI reads `/api/local/address-offers` when LOCAL_MAP is enabled. Legacy reads are unchanged. The local address-scheduler service runs `/ingest schedule-local` at startup and every 30 minutes. Migration 46 freezes the legacy baseline. The history view combines it with change events and their observations. All successful scans remain in offer_observations. Matching uses Address.bg ID only. No production scheduler is installed.
+With the sibling my-map Compose stack running, use `docker compose run --rm --build --no-deps address-collector --apply` from my-map. This explicit live-only target connects to the private Compose database and is unavailable for replay. The guest UI reads `/api/local/address-offers` when LOCAL_MAP is enabled. Legacy reads are unchanged. The local address-scheduler service runs `/ingest schedule-local` at 09:00, 12:00 and 15:00 Europe/Sofia, Monday to Friday. Migration 46 freezes the legacy baseline. The history view combines it with change events and their observations. All successful scans remain in offer_observations. Matching uses Address.bg ID only. No production scheduler is installed.
 
 ## Inspect a disposable publication
 
@@ -85,7 +85,7 @@ A session advisory lock covers the full scan. A subsequent writer marks interrup
 
 ### Home2U Sofia rentals
 
-The local Home2U scheduler checks the English shop and office rental catalogues every 30 minutes.
+The local Home2U scheduler checks the English shop and office rental catalogues at 09:00, 12:00 and 15:00 Europe/Sofia, Monday to Friday.
 Run a read-only validation with `go run ./cmd/ingest collect --source home2u --live` after installing the scraper requirements.
 The English card post ID identifies each listing. Neighborhood-only offers appear in Browse rentals → No pin.
 Empty, malformed, duplicated or paginated catalogues stop publication. Review pagination before either catalogue reaches 16 cards.

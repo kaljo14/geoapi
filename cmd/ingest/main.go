@@ -13,6 +13,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -30,7 +31,12 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Println("Scheduling", source)
-		schedule(root, 30*time.Minute, func(ctx context.Context) error {
+		sofia, err := time.LoadLocation("Europe/Sofia")
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		schedule(root, func(now time.Time) time.Time { return nextScan(now.In(sofia)) }, func(ctx context.Context) error {
 			return run(ctx, []string{"collect", "--source", source, "--local-compose", "--live", "--apply"})
 		})
 		return
@@ -43,27 +49,39 @@ func main() {
 	}
 }
 
-// Start immediately, then keep a fixed start-to-start interval. Each scan owns
-// its connection and advisory lock. A failed scan leaves the next tick intact.
-func schedule(ctx context.Context, interval time.Duration, collect func(context.Context) error) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
+// Use local calendar days so weekend clock changes preserve Sofia working hours.
+func nextScan(now time.Time) time.Time {
+	for day := now; ; day = day.AddDate(0, 0, 1) {
+		if day.Weekday() == time.Saturday || day.Weekday() == time.Sunday {
+			continue
+		}
+		for _, hour := range []int{9, 12, 15} {
+			slot := time.Date(day.Year(), day.Month(), day.Day(), hour, 0, 0, 0, day.Location())
+			if slot.After(now) {
+				return slot
+			}
+		}
+	}
+}
+
+func schedule(ctx context.Context, next func(time.Time) time.Time, collect func(context.Context) error) {
 	for ctx.Err() == nil {
-		started := time.Now()
-		scan, cancel := context.WithTimeout(ctx, interval*9/10)
+		slot := next(time.Now())
+		fmt.Println("Next rental scan", slot.Format(time.RFC3339))
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Until(slot)):
+		}
+		// Never replay stale slots when the host resumes from sleep.
+		if late := time.Since(slot); late < 0 || late >= 5*time.Minute {
+			continue
+		}
+		scan, cancel := context.WithTimeout(ctx, 27*time.Minute)
 		err := collect(scan)
 		cancel()
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "rental scan failed:", err)
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		fmt.Println("Next rental scan", started.Add(interval).UTC().Format(time.RFC3339))
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
 		}
 	}
 }
