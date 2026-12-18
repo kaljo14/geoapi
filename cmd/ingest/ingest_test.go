@@ -241,3 +241,12 @@ func TestNextSofiaScan(t *testing.T) {
 		require.Equal(t, want, nextScan(now).Format(time.RFC3339), input)
 	}
 }
+
+func TestPublisherRejectsOtherTargets(t *testing.T) {
+	t.Setenv("RENTAL_PUBLISH_URL", "unused")
+	for _, flag := range []string{"--local-compose", "--dry-run", "--shadow", "--disposable-port=1234"} {
+		require.ErrorContains(t, run(t.Context(), []string{"collect", "--publish", "--apply", "--live", flag}), "publication requires")
+	}
+	require.ErrorContains(t, run(t.Context(), []string{"replay", "--publish", "--apply", "--file", "unused"}), "publication requires")
+	require.ErrorContains(t, run(t.Context(), []string{"collect", "--publish", "--live"}), "publication requires")
+}

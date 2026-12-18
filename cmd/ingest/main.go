@@ -96,21 +96,25 @@ func run(ctx context.Context, args []string) error {
 	file := f.String("file", "", "complete JSONL scan for replay")
 	live := f.Bool("live", false, "fetch portal after checking permission")
 	shadow := f.Bool("shadow", false, "compare live results to the map using a read-only database role")
+	publish := f.Bool("publish", false, "publish a scheduled live scan with the rental publisher role")
 	local := f.Bool("local-compose", false, "collect into the local map Compose database")
 	port := f.Uint("disposable-port", 0, "local ingest_disposable PostGIS port")
-	apply := f.Bool("apply", false, "publish into the selected local database")
+	apply := f.Bool("apply", false, "publish into the selected database")
 	dry := f.Bool("dry-run", false, "validate only (default)")
 	python := f.String("python", "python3", "Python interpreter with scraper requirements")
 	if err := f.Parse(args[1:]); err != nil {
 		return err
 	}
 	p, ok := portals[*source]
+	if *publish && (*shadow || *local || *port != 0 || !*apply || *dry || mode != "collect" || !*live || os.Getenv("RENTAL_PUBLISH_URL") == "") {
+		return errors.New("publication requires a dedicated live target and explicit apply")
+	}
 	if *shadow && (*apply || *local || *port != 0 || mode != "collect" || os.Getenv("SHADOW_DATABASE_URL") == "") {
 		return errors.New("shadow comparison requires a dedicated database and excludes all write targets")
 	}
-	if f.NArg() != 0 || !ok || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
+	if f.NArg() != 0 || !ok || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local && !*publish))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
 		(mode == "collect" && (!*live || *file != "")) || (mode == "replay" && (*live || *file == "")) {
-		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a local target and excludes --dry-run")
+		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a dedicated target and excludes --dry-run")
 	}
 	load := func() (*scan, error) {
 		if mode == "replay" {
@@ -130,7 +134,7 @@ func run(ctx context.Context, args []string) error {
 		return p.parse(bytes.NewReader(b))
 	}
 	var result counts
-	if *port == 0 && !*local && !*shadow {
+	if *port == 0 && !*local && !*shadow && !*publish {
 		s, err := load()
 		if err != nil {
 			return err
@@ -139,7 +143,25 @@ func run(ctx context.Context, args []string) error {
 	} else {
 		var db *pgx.Conn
 		var err error
-		if *shadow {
+		if *publish {
+			loc, e := time.LoadLocation("Europe/Sofia")
+			if e != nil {
+				return e
+			}
+			now := time.Now().In(loc)
+			if now.Weekday() == time.Saturday || now.Weekday() == time.Sunday || now.Hour() < 9 || now.Hour() >= 18 {
+				return errors.New("outside Sofia business hours")
+			}
+			db, err = pgx.Connect(ctx, os.Getenv("RENTAL_PUBLISH_URL"))
+			if err != nil {
+				return errors.New("publisher database unavailable")
+			}
+			var allowed bool
+			if err = db.QueryRow(ctx, "SELECT current_user='rental_publisher' AND current_database()='geopulse'").Scan(&allowed); err != nil || !allowed {
+				_ = db.Close(ctx)
+				return errors.New("unexpected rental publication target")
+			}
+		} else if *shadow {
 			db, err = pgx.Connect(ctx, os.Getenv("SHADOW_DATABASE_URL"))
 			if err != nil {
 				return errors.New("shadow database unavailable")
