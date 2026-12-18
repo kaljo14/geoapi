@@ -21,8 +21,16 @@ type portal struct{ key, search, version string }
 var address = portal{"address", search, "address-v1"}
 var bulgarian = portal{"bgproperties", "https://www.bulgarianproperties.com/Shops_in_the_town_of_Sofia/index.html", "bgproperties-v1"}
 var home2u = portal{"home2u", "https://home2u.bg/en/shops-for-rent-in-sofia/", "home2u-v1"}
+var homeSaleURL = regexp.MustCompile(`^https://home2u\.bg/en/property/(?:[a-z0-9-]|%[89a-fA-F][0-9a-fA-F])+/$`)
 var homeURL = regexp.MustCompile(`^https://home2u\.bg/en/property/[a-z0-9-]+/$`)
-var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian, home2u.key: home2u}
+var addressSale = portal{"address_sale", "https://address.bg/sale/sofia/l4451?estateTypes=2,3,4,5,12,17,18", "address_sale-v1"}
+var bgSale = portal{"bgproperties_sale", "https://www.bulgarianproperties.com/Apartments_in_the_town_of_Sofia/index.html", "bgproperties_sale-v1"}
+var homeSale = portal{"home2u_sale", "https://home2u.bg/en/studio-apartments-in-sofia/", "home2u_sale-v1"}
+var bgSaleURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z0-9_()-]+_for_sale_in_Sofia\.html$`)
+
+func (p portal) sale() bool { return strings.HasSuffix(p.key, "_sale") }
+
+var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian, home2u.key: home2u, addressSale.key: addressSale, bgSale.key: bgSale, homeSale.key: homeSale}
 var bgURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z_]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z_]+_for_rent_in_Sofia\.html$`)
 
 type manifest struct {
@@ -68,12 +76,24 @@ func validLabel(s string) bool {
 	return strings.TrimSpace(s) != "" && len(s) <= 640 && !strings.ContainsRune(s, 0)
 }
 func (o observation) valid(t time.Time, p portal) bool {
-	if p == home2u {
-		if !homeURL.MatchString(o.URL) || o.Geo != "none" || o.Price == nil || o.District == nil || o.VAT != "unknown" || o.PriceFrom || o.AreaMax != "" {
+	transaction, period := "rent", "month"
+	if p.sale() {
+		transaction, period = "sale", "total"
+	}
+	if p == home2u || p == homeSale {
+		pattern := homeURL
+		if p == homeSale {
+			pattern = homeSaleURL
+		}
+		if !pattern.MatchString(o.URL) || o.Geo != "none" || o.Price == nil || (p == home2u && o.District == nil) || o.VAT != "unknown" || o.PriceFrom || o.AreaMax != "" {
 			return false
 		}
-	} else if p == bulgarian {
-		match := bgURL.FindStringSubmatch(o.URL)
+	} else if p == bulgarian || p == bgSale {
+		pattern := bgURL
+		if p == bgSale {
+			pattern = bgSaleURL
+		}
+		match := pattern.FindStringSubmatch(o.URL)
 		if len(match) != 2 || match[1] != strconv.FormatInt(o.ID, 10) || (o.VAT != "unknown" && o.VAT != "excluded" && o.VAT != "included") || (o.PriceFrom && o.Price == nil) || o.Geo == "search_api" {
 			return false
 		}
@@ -89,8 +109,8 @@ func (o observation) valid(t time.Time, p portal) bool {
 	}
 
 	if o.ID <= 0 || !o.Scraped.Equal(t) || !validLabel(o.Kind) ||
-		(o.District != nil && !validLabel(*o.District)) || !validAmount(o.Area) || (o.Price != nil && !validAmount(*o.Price)) ||
-		o.Transaction != "rent" || o.Period != "month" || o.Currency != "EUR" {
+		(o.District != nil && !validLabel(*o.District)) || (!validAmount(o.Area) && !((p == bgSale || p == homeSale) && o.Area == "" && o.AreaMax == "")) || (o.Price != nil && !validAmount(*o.Price)) ||
+		o.Transaction != transaction || o.Period != period || o.Currency != "EUR" {
 		return false
 	}
 	if o.Lat == nil || o.Lng == nil {
@@ -105,7 +125,7 @@ func decodeObservation(line []byte, o *observation) bool {
 	if !decode(line, o) || json.Unmarshal(line, &fields) != nil {
 		return false
 	}
-	for _, key := range []string{"price_eur", "floor", "neighborhood", "lat", "lng"} {
+	for _, key := range []string{"area_sqm", "price_eur", "floor", "neighborhood", "lat", "lng"} {
 		if fields[key] == nil {
 			return false
 		}
@@ -124,18 +144,22 @@ func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 func (p portal) parse(r io.Reader) (*scan, error) {
 	lines := bufio.NewScanner(r)
 	var s scan
+	maxPages, maxOffers := 100, 2000
+	if p.sale() {
+		maxPages, maxOffers = 500, 10000
+	}
 	if !lines.Scan() || !decode(lines.Bytes(), &s.manifest) || s.Version != p.version || s.Search != p.search ||
-		s.Observed.IsZero() || s.Observed.Nanosecond()%1000 != 0 || s.Observed.After(time.Now().Add(time.Minute)) || s.Last != len(s.Pages) || s.Last < 1 || s.Last > 100 || s.Total < 1 || s.Total > 2000 {
+		s.Observed.IsZero() || s.Observed.Nanosecond()%1000 != 0 || s.Observed.After(time.Now().Add(time.Minute)) || s.Last != len(s.Pages) || s.Last < 1 || s.Last > maxPages || s.Total < 1 || s.Total > maxOffers {
 		return nil, errors.New("invalid scan manifest")
 	}
 	total := 0
 	for _, n := range s.Pages {
-		if n < 0 || (n == 0 && p != bulgarian) {
+		if n < 0 || (n == 0 && p != bulgarian && !p.sale()) {
 			return nil, errors.New("empty page")
 		}
 		total += int(n)
 	}
-	if total != s.Total || (p == home2u && s.Last != 2) {
+	if total != s.Total || (p == home2u && s.Last != 2) || (p == homeSale && s.Last < 4) {
 		return nil, errors.New("page count mismatch")
 	}
 	seen := map[int64]bool{}

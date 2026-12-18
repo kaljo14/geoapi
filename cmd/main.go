@@ -83,6 +83,7 @@ func main() {
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil {
+		r.Get("/api/sale-offers", handler.SaleOffers(pool, logger))
 		r.Get("/api/rental-offers", handler.RentalOffers(pool, logger, false))
 		if os.Getenv("CADASTRE_ENABLED") == "1" {
 			handler.RegisterCadastre(r, pool, logger)
@@ -95,6 +96,7 @@ func main() {
 	}
 	if pool != nil && os.Getenv("LOCAL_MAP") == "1" {
 		r.Get("/api/local/address-offers", handler.RentalOffers(pool, logger, true))
+		r.Get("/api/local/sale-offers", handler.SaleOffers(pool, logger))
 		r.Get("/api/local/rental-offers", handler.RentalOffers(pool, logger, false))
 	}
 	r.Get("/api/bgproperties-locations", h.ListBgPropertiesLocations)

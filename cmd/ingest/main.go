@@ -1,4 +1,4 @@
-// Command ingest collects Sofia rentals or replays complete local scans.
+// Command ingest collects Sofia listings or replays complete local scans.
 package main
 
 import (
@@ -36,17 +36,26 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		schedule(root, func(now time.Time) time.Time { return nextScan(now.In(sofia)) }, func(ctx context.Context) error {
+		next := nextScan
+		if portals[source].sale() {
+			next = nextSaleScan
+		}
+		schedule(root, func(now time.Time) time.Time { return next(now.In(sofia)) }, func(ctx context.Context) error {
 			return run(ctx, []string{"collect", "--source", source, "--local-compose", "--live", "--apply"})
 		})
 		return
 	}
-	ctx, cancel := context.WithTimeout(root, 30*time.Minute)
+	ctx, cancel := context.WithTimeout(root, 90*time.Minute)
 	defer cancel()
 	if err := run(ctx, os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+// Offset sale requests from weekday listing scans. Use elapsed hours across DST.
+func nextSaleScan(now time.Time) time.Time {
+	return now.Add(-20 * time.Minute).Truncate(3 * time.Hour).Add(3*time.Hour + 20*time.Minute)
 }
 
 // Use local calendar days so weekend clock changes preserve Sofia working hours.
@@ -67,7 +76,7 @@ func nextScan(now time.Time) time.Time {
 func schedule(ctx context.Context, next func(time.Time) time.Time, collect func(context.Context) error) {
 	for ctx.Err() == nil {
 		slot := next(time.Now())
-		fmt.Println("Next rental scan", slot.Format(time.RFC3339))
+		fmt.Println("Next listing scan", slot.Format(time.RFC3339))
 		select {
 		case <-ctx.Done():
 			return
@@ -77,11 +86,11 @@ func schedule(ctx context.Context, next func(time.Time) time.Time, collect func(
 		if late := time.Since(slot); late < 0 || late >= 5*time.Minute {
 			continue
 		}
-		scan, cancel := context.WithTimeout(ctx, 27*time.Minute)
+		scan, cancel := context.WithTimeout(ctx, 90*time.Minute)
 		err := collect(scan)
 		cancel()
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "rental scan failed:", err)
+			fmt.Fprintln(os.Stderr, "listing scan failed:", err)
 		}
 	}
 }
@@ -106,7 +115,7 @@ func run(ctx context.Context, args []string) error {
 		return err
 	}
 	p, ok := portals[*source]
-	if *publish && (*shadow || *local || *port != 0 || !*apply || *dry || mode != "collect" || !*live || os.Getenv("RENTAL_PUBLISH_URL") == "") {
+	if *publish && (p.sale() || *shadow || *local || *port != 0 || !*apply || *dry || mode != "collect" || !*live || os.Getenv("RENTAL_PUBLISH_URL") == "") {
 		return errors.New("publication requires a dedicated live target and explicit apply")
 	}
 	if *shadow && (*apply || *local || *port != 0 || mode != "collect" || os.Getenv("SHADOW_DATABASE_URL") == "") {
@@ -115,6 +124,11 @@ func run(ctx context.Context, args []string) error {
 	if f.NArg() != 0 || !ok || *port > 65535 || (*apply && (*dry || (*port == 0 && !*local && !*publish))) || (*local && (*port != 0 || mode != "collect" || os.Getenv("LOCAL_MAP") != "1")) ||
 		(mode == "collect" && (!*live || *file != "")) || (mode == "replay" && (*live || *file == "")) {
 		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a dedicated target and excludes --dry-run")
+	}
+	if !p.sale() {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, 27*time.Minute)
+		defer cancel()
 	}
 	load := func() (*scan, error) {
 		if mode == "replay" {
@@ -125,7 +139,11 @@ func run(ctx context.Context, args []string) error {
 			defer r.Close()
 			return p.parse(r)
 		}
-		cmd := exec.CommandContext(ctx, *python, "-B", "scraper/scrape_"+p.key+".py", "--live")
+		args := []string{"-B", "scraper/scrape_" + p.key + ".py", "--live"}
+		if p.sale() {
+			args = []string{"-B", "scraper/scrape_sales.py", "--live", p.key}
+		}
+		cmd := exec.CommandContext(ctx, *python, args...)
 		cmd.Stderr = os.Stderr
 		b, err := cmd.Output()
 		if err != nil {

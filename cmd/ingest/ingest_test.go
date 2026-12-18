@@ -196,6 +196,23 @@ func TestPublication(t *testing.T) {
 	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[800,1200,1100]::numeric[] FROM rental_history WHERE source='bgproperties' AND offer_id=101)")
 	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
 	check("(SELECT bool_and(price_per_sqm IS NULL) FROM rental_history WHERE source='bgproperties' AND offer_id=102)")
+	migrate("000053_apartment_sales", "up")
+	for _, price := range []string{"220000.00", "205000.00"} {
+		day := "06"
+		if price == "205000.00" {
+			day = "07"
+		}
+		sale := fmt.Sprintf(`{"version":"address_sale-v1","search":"%s","pages":[1],"last_page":1,"total":1,"observed_at":"2026-04-%sT10:00:00Z"}
+{"offer_id":101,"url":"https://address.bg/test-offer101","property_type":"Двустаен апартамент","neighborhood":null,"area_sqm":"80.00","price_eur":"%s","lat":null,"lng":null,"geo_source":"none","floor":null,"scraped_at":"2026-04-%sT10:00:00Z","transaction":"sale","period":"total","currency":"EUR","vat":"unknown"}`, addressSale.search, day, price, day)
+		_, err = addressSale.process(ctx, db, "replay", true, func() (*scan, error) { return addressSale.parse(bytes.NewBufferString(sale)) })
+		require.NoError(t, err)
+		_, err = addressSale.parse(bytes.NewReader(bytes.ReplaceAll([]byte(sale), []byte(`"period":"total"`), []byte(`"period":"month"`))))
+		require.Error(t, err)
+	}
+	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[220000,205000]::numeric[] FROM sale_history WHERE offer_id=101)")
+	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
+	check("(SELECT count(*)=3 FROM offers WHERE external_id='101')")
+	migrate("000053_apartment_sales", "down")
 	migrate("000047_bgproperties_ingestion", "down")
 	migrate("000046_address_price_history", "down")
 	check("(SELECT count(*)=2 FROM adres_locations)")
@@ -249,4 +266,10 @@ func TestPublisherRejectsOtherTargets(t *testing.T) {
 	}
 	require.ErrorContains(t, run(t.Context(), []string{"replay", "--publish", "--apply", "--file", "unused"}), "publication requires")
 	require.ErrorContains(t, run(t.Context(), []string{"collect", "--publish", "--live"}), "publication requires")
+}
+
+func TestSaleCadence(t *testing.T) {
+	weekend := time.Date(2026, 12, 19, 3, 20, 0, 0, time.UTC)
+	require.Equal(t, weekend, nextSaleScan(weekend.Add(-time.Second)))
+	require.Equal(t, weekend.Add(3*time.Hour), nextSaleScan(weekend))
 }

@@ -24,22 +24,32 @@ def parse(html, category, kind, observed):
     cards = soup.select(".js-properties-listing .card-property")
     if not cards or soup.select_one(".js-pagination-link") or len(cards) >= 16:
         raise ValueError("empty or potentially paginated Home2U inventory")
+    yield from parse_cards(cards, kind, observed)
+
+
+def parse_cards(cards, kind, observed, *, sale=False):
     for card in cards:
         url = card.select_one(".card-property__gallery a")["href"]
-        if not re.fullmatch(re.escape(BASE) + r"property/[a-z0-9-]+/", url):
+        if sale and url.startswith(BASE + "project/"):
+            continue  # Projects recur in several apartment categories.
+        slug = r"(?:[a-z0-9-]|%[89a-fA-F][0-9a-fA-F])+" if sale else r"[a-z0-9-]+"
+        if not re.fullmatch(re.escape(BASE) + "property/" + slug + "/", url):
             raise ValueError("unexpected listing URL")
-        district, city = text(card.select_one(".card-property__body-meta")).rsplit(" | ", 1)
+        location = text(card.select_one(".card-property__body-meta"))
+        district, city = (None, "Sofia") if sale and location == "Sofia" else location.rsplit(" | ", 1)
+        if sale and district == "Sofia":
+            district, city = city, district
         price = re.fullmatch(r"€\s*([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)", text(card.select_one(".card-property__body-price strong")))
         details = text(card.select_one(".card-property__body-details"))
         area = re.search(r"Area ([0-9]+(?:\.\d+)?) m\s*2", details)
         floor = re.search(r"Floor (Ground floor|-?\d+)", details)
-        if city != "Sofia" or not price or not area:
+        if city != "Sofia" or not price or (not area and not sale):
             raise ValueError("incomplete or out-of-scope Home2U card")
         yield dict(offer_id=int(card.select_one(".js-follow")["data-post-id"]), url=url,
-                   property_type=kind, neighborhood=district, area_sqm=f"{Decimal(area[1]):.2f}",
+                   property_type=kind, neighborhood=district, area_sqm=f"{Decimal(area[1]):.2f}" if area else "",
                    price_eur=f"{int(price[1].replace(',', ''))}.00",
                    floor=None if not floor else 0 if floor[1] == "Ground floor" else int(floor[1]),
-                   lat=None, lng=None, geo_source="none", transaction="rent", period="month",
+                   lat=None, lng=None, geo_source="none", transaction="sale" if sale else "rent", period="total" if sale else "month",
                    currency="EUR", vat="unknown", scraped_at=observed)
 
 

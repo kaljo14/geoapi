@@ -81,19 +81,25 @@ def listing_url(raw):
     return ROOT + url.path
 
 
-def adapt(item, observed, detail=None):
+def adapt(item, observed, detail=None, *, sale=False):
     """Pure conversion. Reject a bad row instead of silently shrinking a scan."""
     key = item["id"]
     if type(key) is not int or not 0 < key < 2**63:
         raise ValueError("invalid offer ID")
     quarter = ((item.get("quarter") or {}).get("translated") or {}).get("name")
-    if item["operation_id"] != 2 or item["location_id"] != 4451 or item["is_active"] != 1:
+    if item["operation_id"] != (1 if sale else 2) or item["location_id"] != 4451 or item["is_active"] != 1:
         raise ValueError("unexpected listing scope")
     if item["price_hidden"] not in (0, 1):
         raise ValueError("unknown price visibility")
-    if item["currency"] not in ("EUR", "€") or item.get("period", "month") != "month":
-        raise ValueError("unexpected rent units")
-    lat, lng = coordinates(item.get("latitude"), item.get("longitude"))
+    if item["currency"] not in ("EUR", "€") or (item.get("period") is not None if sale else item.get("period", "month") != "month"):
+        raise ValueError("unexpected price units")
+    try:
+        lat, lng = coordinates(item.get("latitude"), item.get("longitude"))
+    except (ValueError, TypeError):
+        if not sale:
+            raise
+        # The portal's city ID is authoritative. Never place an invalid or partial pin.
+        lat, lng = None, None
     source = "search_api" if lat is not None else "none"
     floor = None
     if detail is not None:
@@ -103,8 +109,8 @@ def adapt(item, observed, detail=None):
             source = "listing_page"
     return Observation(key, listing_url(item["url"]), label(item["estateTypeLabel"]),
                        label(quarter) if quarter else None, amount(item["square"]),
-                       None if item["price_hidden"] or item["price"] is None else amount(item["price"]),
-                       lat, lng, source, floor, observed)
+                       None if item["price_hidden"] or item["price"] is None or (sale and item["price"] == 0) else amount(item["price"]),
+                       lat, lng, source, floor, observed, transaction="sale" if sale else "rent", period="total" if sale else "month")
 
 
 def document(html):
@@ -117,7 +123,7 @@ def document(html):
     return soup
 
 
-def search_page(html, page):
+def search_page(html, page, *, max_pages=MAX_PAGES, max_offers=MAX_OFFERS):
     nodes = document(html).find_all(attrs={":offers-object": True})
     if len(nodes) != 1:
         raise ValueError("missing or ambiguous search data")
@@ -125,8 +131,8 @@ def search_page(html, page):
     current, last, total = (payload[k] for k in ("current_page", "last_page", "total"))
     rows = payload["data"]
     if (any(type(x) is not int for x in (current, last, total))
-            or current != page or not page <= last <= MAX_PAGES
-            or not isinstance(rows, list) or not 0 < len(rows) <= total <= MAX_OFFERS):
+            or current != page or not page <= last <= max_pages
+            or not isinstance(rows, list) or not 0 < len(rows) <= total <= max_offers):
         raise ValueError("invalid page coverage")
     return last, total, rows
 
@@ -171,10 +177,15 @@ class Reader:
         self.client, self.sleep = client, sleep
         self.rules = RobotFileParser()
         self.interval = 2
-        self.rules.parse(self.fetch(self.root + "/robots.txt", robots=True).splitlines())
+        rules = self.fetch(self.root + "/robots.txt", robots=True)
+        # RobotFileParser uses first match. Honor Home2U's more specific public pagination rule.
+        if root == "https://home2u.bg":
+            rules = rules.replace("Disallow: /wp-admin/\nAllow: /wp-admin/admin-ajax.php\n",
+                                  "Allow: /wp-admin/admin-ajax.php\nDisallow: /wp-admin/\n")
+        self.rules.parse(rules.splitlines())
         self.interval = max(self.interval, self.rules.crawl_delay(AGENT) or 0)
 
-    def fetch(self, url, robots=False):
+    def fetch(self, url, robots=False, *, content_type="text/html"):
         if not url.startswith(self.root + "/") or (not robots and not self.rules.can_fetch(AGENT, url)):
             raise ValueError("access denied by policy")
         for attempt in range(3):
@@ -190,7 +201,7 @@ class Reader:
                     else:
                         if response.status_code != 200:
                             raise ValueError(f"HTTP {response.status_code}")
-                        mime = "text/plain" if robots else "text/html"
+                        mime = "text/plain" if robots else content_type
                         if response.headers.get("content-type", "").split(";")[0].lower() != mime:
                             raise ValueError("unexpected content type")
                         body = bytearray()

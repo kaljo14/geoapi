@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read Sofia's public shop catalogue and publish only monthly rentals to stdout."""
 import argparse
+import json
 from dataclasses import asdict
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -38,9 +39,13 @@ def check_page(html, url):
     return soup
 
 
-def parse_rent(card, observed):
+SALE_PATH = re.compile(r"/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9]\d*)BG_[A-Za-z0-9_()-]+_for_sale_in_Sofia\.html")
+APARTMENT = re.compile(r"(?:(?:[0-9]+-bedroom |large )?apartments?(?: \(various types\))?|studio|(?:two-level )?penthouse)", re.I)
+
+
+def parse_rent(card, observed, *, sale=False):
     url = urljoin(ROOT, card.select_one("a.title")["href"])
-    match = CARD_PATH.fullmatch(url.removeprefix(ROOT))
+    match = (SALE_PATH if sale else CARD_PATH).fullmatch(url.removeprefix(ROOT))
     if not url.startswith(ROOT + "/") or not match or match[1] != card["data-preference-prop-id"]:
         raise ValueError("unexpected offer identity")
     location = re.fullmatch(r"Sofia(?:\s*,\s*Quarter (.+))?", text(card.select_one("span.location")))
@@ -49,10 +54,14 @@ def parse_rent(card, observed):
     kind = label(text(card.select_one(".type")).removeprefix("Type of property: "))
     size = text(card.select_one(".size"))
     area = re.search(r"Area:\s*(" + NUMBER + r")(?:\s*[-–]\s*(" + NUMBER + r"))?\s*m\s*[2²]", size)
-    if not area:
+    if not area and (not sale or size):
         raise ValueError("unknown area")
-    lower = decimal(area[1])
-    upper = decimal(area[2]) if area[2] else None
+    lower = decimal(area[1]) if area else ""
+    upper = decimal(area[2]) if area and area[2] else None
+    if sale and upper:
+        lower, upper = sorted((lower, upper), key=Decimal)
+        if lower == upper:
+            upper = None
     if upper and Decimal(upper) <= Decimal(lower):
         raise ValueError("invalid area range")
     floor = None
@@ -65,14 +74,17 @@ def parse_rent(card, observed):
 
     prices = card.select_one(".property-prices")
     raw = text(prices.select_one(".new-price") or prices.select_one(".regular-price"))
-    pricing = re.fullmatch(r"(from )?(?:€\s*(" + NUMBER + r")|(" + NUMBER + r")\s*€|on request)\s*/month", raw, re.I)
+    suffix = "" if sale else r"\s*/month"
+    pricing = re.fullmatch(r"(from )?(?:€\s*(" + NUMBER + r")|(" + NUMBER + r")\s*€|on request)" + suffix, raw, re.I)
     if not pricing:
-        raise ValueError("unexpected rent units")
+        raise ValueError("unexpected price units")
     price = decimal(pricing[2] or pricing[3]) if pricing[2] or pricing[3] else None
     note = text(prices).lower()
     vat = "excluded" if "without vat" in note else "included" if "with vat" in note else "unknown"
     row = asdict(Observation(int(match[1]), url, kind, label(location[1]) if location[1] else None,
                             lower, price, None, None, "none", floor, observed, vat=vat))
+    if sale:
+        row.update(transaction="sale", period="total")
     if upper:
         row["area_max_sqm"] = upper
     if pricing[1]:
@@ -105,12 +117,30 @@ def enrich(row, html):
         row["geo_source"] = "listing_page"
 
 
-def collect(fetch, observed):
+def catalogue_pins(html):
+    # The first page carries the shared map for the catalogue. Pair by portal ID only.
+    match = re.search(r"res_text_ajax\s*=\s*(\[\s*\[.*?\]\s*\])\s*;", html, re.S)
+    if not match:
+        return {}
+    pins = {}
+    for lat, lng, key, _, link, *_ in json.loads(match[1]):
+        if link != ROOT + "/" + key or key in pins:
+            raise ValueError("ambiguous catalogue pin")
+        if 42.45 <= float(lat) <= 42.95 and 23 <= float(lng) <= 23.65:
+            pins[key] = coordinates(lat, lng)
+    return pins
+
+
+def collect(fetch, observed, *, sale=False):
+    catalog = CATALOG.replace("Shops", "Apartments") if sale else CATALOG
     seen = set()
     rows, counts = [], []
     for page in range(MAX_PAGES):
-        url = CATALOG + (str(page) if page else "") + ".html"
-        soup = check_page(fetch(url), url)
+        url = catalog + (str(page) if page else "") + ".html"
+        html = fetch(url)
+        soup = check_page(html, url)
+        if sale and not page:
+            pins = catalogue_pins(html)
         coverage = re.search(r"(\d+) from (\d+) results", text(soup.select_one(".button-wrapper")))
         if not coverage:
             raise ValueError("unknown catalogue size")
@@ -127,18 +157,27 @@ def collect(fetch, observed):
                 raise ValueError("duplicate or invalid card")
             seen.add(key)
             status = text(card.select_one(".top-labels .standard-label"))
-            if status == "For rent":
+            if sale and status == "For sale":
+                kind = text(card.select_one(".type")).removeprefix("Type of property: ")
+                if APARTMENT.fullmatch(kind) and text(card.select_one("span.location")).startswith("Sofia"):
+                    row = parse_rent(card, observed, sale=True)
+                    if key in pins:
+                        row["lat"], row["lng"] = pins[key]
+                        row["geo_source"] = "listing_page"
+                    rows.append(row)
+            elif not sale and status == "For rent":
                 rows.append(parse_rent(card, observed))
-            elif status != "For sale":
+            elif status not in ("For rent", "For sale"):
                 raise ValueError("unknown listing status")
         counts.append(len(rows) - start)
         if len(seen) == total:
             break
     if len(seen) != total or not rows:
         raise ValueError("incomplete or empty scan")
-    for row in rows:
-        enrich(row, fetch(row["url"]))
-    return [dict(version=VERSION, search=SEARCH, pages=counts, last_page=len(counts),
+    if not sale:
+        for row in rows:
+            enrich(row, fetch(row["url"]))
+    return [dict(version="bgproperties_sale-v1" if sale else VERSION, search=catalog + ".html", pages=counts, last_page=len(counts),
                  total=len(rows), observed_at=observed), *rows]
 
 
