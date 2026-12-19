@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -35,6 +36,7 @@ func TestCoverSources(t *testing.T) {
 		{address, addressSale, "https://address.bg/storage/uploads/offers/101/101/370x200/1.jpg"},
 		{bulgarian, bgSale, "https://static.bulgarianproperties.com/property-images/medium1/123.jpg"},
 		{home2u, homeSale, "https://home2u.skyholding.media/2026/08/photo-1024x768.webp"},
+		{imot, imotSale, "https://imotstatic1.focus.bg/imot/photosimotbg/1/764/1r179743250986764_a.jpg"},
 	} {
 		require.Equal(t, tc.url, tc.rent.cover(tc.url))
 		require.Equal(t, tc.url, tc.sale.cover(tc.url))
@@ -223,6 +225,21 @@ func TestPublication(t *testing.T) {
 	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
 	check("(SELECT bool_and(price_per_sqm IS NULL) FROM rental_history WHERE source='bgproperties' AND offer_id=102)")
 	migrate("000053_apartment_sales", "up")
+	migrate("000054_imoti", "up")
+	migrate("000055_imot", "up")
+	for _, p := range []portal{imoti, imotiSale} {
+		path, kind, transaction, period, history := "наеми/офис", "Офис", "rent", "month", "rental_history"
+		if p.sale() {
+			path, kind, transaction, period, history = "продажби/мезонет", "Мезонет", "sale", "total", "sale_history"
+		}
+		data := fmt.Sprintf(`{"version":"%s","search":"%s","pages":[0,1],"last_page":2,"total":1,"observed_at":"2026-04-06T10:00:00Z"}
+{"offer_id":901,"url":"https://imoti.bg/%s/софия/център-901.htm","property_type":"%s","neighborhood":"Център","area_sqm":"85.00","price_eur":"150000.00","lat":null,"lng":null,"geo_source":"none","floor":2,"scraped_at":"2026-04-06T10:00:00Z","transaction":"%s","period":"%s","currency":"EUR","vat":"unknown"}`, p.version, p.search, path, kind, transaction, period)
+		_, err = p.process(ctx, db, "replay", true, func() (*scan, error) { return p.parse(bytes.NewBufferString(data)) })
+		require.NoError(t, err)
+		check("(SELECT count(*)=1 FROM " + history + " WHERE source='" + p.key + "' AND offer_id=901)")
+		_, err = p.parse(bytes.NewBufferString(strings.Replace(data, "901.htm", "902.htm", 1)))
+		require.Error(t, err)
+	}
 	for _, price := range []string{"220000.00", "205000.00"} {
 		day := "06"
 		if price == "205000.00" {
@@ -272,6 +289,53 @@ func TestPublication(t *testing.T) {
 		}
 		require.Equal(t, map[int]string{api.id: api.photo}, photos)
 	}
+	sql("UPDATE offers SET property_group='00000000-0000-0000-0000-000000000001' WHERE source IN ('address_sale','imoti_sale')")
+	res := httptest.NewRecorder()
+	handler.SaleOffers(pool, zap.NewNop())(res, httptest.NewRequest("GET", "/api/sale-offers?activity=1", nil))
+	require.Equal(t, 200, res.Code)
+	var grouped struct {
+		Offers []struct {
+			Other []struct{ Source string } `json:"other_listings"`
+		}
+	}
+	require.NoError(t, json.Unmarshal(res.Body.Bytes(), &grouped))
+	require.Len(t, grouped.Offers, 1)
+	require.Len(t, grouped.Offers[0].Other, 1)
+	require.Equal(t, "imoti", grouped.Offers[0].Other[0].Source)
+	for _, p := range []portal{imot, imotSale} {
+		suffix, transaction, period, history := "2d179743250986764-dava-pod-naem-ofis", "rent", "month", "rental_history"
+		if p.sale() {
+			suffix, transaction, period, history = "1r179743250986764-prodava-partsel", "sale", "total", "sale_history"
+		}
+		data := fmt.Sprintf(`{"version":"%s","search":"%s","pages":[1],"last_page":1,"total":1,"observed_at":"2026-04-06T10:00:00Z"}
+{"offer_id":179743250986764,"url":"https://www.imot.bg/obiava-%s-grad-sofiya-moderno-predgradie","property_type":"Property","neighborhood":"Модерно предградие","area_sqm":"286.00","price_eur":"49990.00","lat":null,"lng":null,"geo_source":"none","floor":null,"scraped_at":"2026-04-06T10:00:00Z","transaction":"%s","period":"%s","currency":"EUR","vat":"excluded"}`, p.version, p.search, suffix, transaction, period)
+		link := "https://www.imot.bg/obiava-" + strings.Replace(suffix, "764", "765", 1) + "-grad-sofiya-moderno-predgradie"
+		data = strings.Replace(data, `"offer_id":`, `"reposts":["`+link+`"],"offer_id":`, 1)
+		_, err = p.parse(bytes.NewBufferString(strings.Replace(data, link, "https://evil.test/repost", 1)))
+		require.Error(t, err)
+		usd := strings.Replace(data, `"currency":"EUR"`, `"currency":"USD","price_usd":"140000.00"`, 1)
+		_, err = p.parse(bytes.NewBufferString(usd))
+		require.Error(t, err)
+		usd = strings.Replace(usd, `"price_eur":"49990.00"`, `"price_eur":null`, 1)
+		_, err = p.parse(bytes.NewBufferString(usd))
+		require.NoError(t, err)
+		_, err = p.process(ctx, db, "replay", true, func() (*scan, error) { return p.parse(bytes.NewBufferString(data)) })
+		require.NoError(t, err)
+		check("(SELECT count(*)=1 FROM " + history + " WHERE source='" + p.key + "' AND offer_id=179743250986764)")
+		nextData := strings.ReplaceAll(data, "2026-04-06", "2026-04-07")
+		_, err = p.process(ctx, db, "replay", true, func() (*scan, error) { return p.parse(bytes.NewBufferString(nextData)) })
+		require.NoError(t, err)
+		check("(SELECT count(*)=1 FROM offer_observations WHERE source='" + p.key + "')")
+		check("(SELECT last_seen='2026-04-07T10:00:00Z' FROM offers WHERE source='" + p.key + "')")
+		for _, bad := range []string{"www.imoti.bg/obiava-", "www.imot.bg/obiava-0"} {
+			_, err = p.parse(bytes.NewBufferString(strings.Replace(data, "www.imot.bg/obiava-", bad, 1)))
+			require.Error(t, err)
+		}
+		_, err = p.parse(bytes.NewBufferString(strings.Replace(data, "179743250986764", "179743250986765", 1)))
+		require.Error(t, err)
+	}
+	migrate("000055_imot", "down")
+	migrate("000054_imoti", "down")
 	migrate("000053_apartment_sales", "down")
 	migrate("000047_bgproperties_ingestion", "down")
 	migrate("000046_address_price_history", "down")

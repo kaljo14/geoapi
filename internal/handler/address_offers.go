@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 )
@@ -41,14 +42,15 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
                 ) ORDER BY run.observed_at DESC, e.id DESC)
                 FROM offer_events e JOIN ingestion_runs run ON run.id=e.run_id
                 JOIN offer_observations b ON b.id=e.observation_id
-                WHERE b.source=ANY($2) AND run.status='complete' AND run.mode='collect'
+                WHERE b.source=ANY($2) AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=b.source AND g.external_id=b.external_id AND g.rank>1)
+                  AND run.status='complete' AND run.mode='collect'
             ),'[]'::json),`
 		}
 		status := `'scan_status',(SELECT json_object_agg(split_part(source,'_',1),status)
                        FROM (SELECT DISTINCT ON (source) source,status FROM ingestion_runs
                              WHERE source=ANY($2) ORDER BY source,started_at DESC) latest),`
 
-		sources := []string{"address", "bgproperties", "home2u"}
+		sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
 		if sale {
 			// Do not turn a map pin correction into a second asking price.
 			history = `(SELECT source, offer_id, observed_at, price_eur, area_sqm, area_max_sqm, price_from, vat, url, price_per_sqm, baseline
@@ -56,31 +58,66 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
                     OVER (PARTITION BY source,offer_id ORDER BY observed_at) AS previous
                     FROM sale_history) samples
               WHERE ROW(price_eur,area_sqm,area_max_sqm,price_from,vat,url) IS DISTINCT FROM previous)`
-			sources = []string{"address_sale", "bgproperties_sale", "home2u_sale"}
+			sources = []string{"address_sale", "bgproperties_sale", "home2u_sale", "imoti_sale", "imot_sale"}
 		}
 		if !sale && !addressOnly && os.Getenv("CADASTRE_ENABLED") == "1" && r.URL.Query().Get("cadastre") == "1" {
 			join = " LEFT JOIN rental_map rm ON rm.source=i.source AND rm.external_id=i.offer_id::text AND i.lifecycle='active' "
 			extra = " || jsonb_build_object('resolution',rm.resolution)"
 		}
-		err := pool.QueryRow(r.Context(), `
- WITH inventory AS (
+		ctx := r.Context()
+		err := pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+			// Parallel joins on the citywide inventory can exceed Docker's
+			// shared memory limit. Keep the setting local to this snapshot.
+			if _, err := tx.Exec(ctx, "SET LOCAL max_parallel_workers_per_gather=0"); err != nil {
+				return err
+			}
+			return tx.QueryRow(ctx, `
+ WITH grouped AS (
+    -- Only reviewed identities share a property_group. Keep the best active
+    -- listing and expose the other links without combining price histories.
+    SELECT o.source,o.external_id,o.property_group,b.canonical_url,
+           row_number() OVER (PARTITION BY o.property_group ORDER BY
+               o.missing_count, o.location IS NULL, b.fields->>'price_eur' IS NULL,
+               o.source,o.external_id) AS rank
+    FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+    WHERE o.property_group IS NOT NULL AND o.lifecycle='active'
+      AND o.source=ANY($2) AND (NOT $1 OR o.source='address')
+ ), inventory AS (
     SELECT o.source,(b.fields->>'area_max_sqm')::numeric AS area_max_sqm,
            coalesce((b.fields->>'price_from')::boolean,false) AS price_from,b.fields->>'vat' AS vat,
-           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
+           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'reposts' AS reposts, (b.fields->>'price_usd')::numeric AS price_usd,
            b.fields->>'property_type' AS property_type, b.fields->>'neighborhood' AS neighborhood,
            nullif(b.fields->>'area_sqm','')::numeric AS area_sqm, (b.fields->>'price_eur')::numeric AS price_eur,
            (b.fields->>'floor')::int AS floor, ST_Y(o.location) AS lat, ST_X(o.location) AS lng,
-           b.geo_source, o.last_seen AS scraped_at, o.missing_count, o.lifecycle
+           b.geo_source, o.last_seen AS scraped_at, o.missing_count, o.lifecycle,
+           (SELECT jsonb_agg(jsonb_build_object('source',split_part(alt.source,'_',1),
+                     'url',alt.canonical_url,'offer_id',alt.external_id::bigint) ORDER BY alt.rank)
+            FROM grouped alt WHERE alt.property_group=o.property_group AND alt.rank>1
+              AND o.lifecycle='active') AS other_listings
     FROM offers o JOIN offer_observations b ON b.id=o.current_observation
     WHERE o.source=ANY($2) AND (NOT $1 OR o.source='address')
+    AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
     UNION ALL
-    SELECT a.source,NULL,false,'unknown',a.offer_id, a.url, NULL::text, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
-           a.floor, NULL, NULL, NULL, a.scraped_at, 0, 'historical'
+    SELECT a.source,NULL,false,'unknown',a.offer_id, a.url, NULL::text, NULL::jsonb, NULL::numeric, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
+           a.floor, NULL, NULL, NULL, a.scraped_at, 0, 'historical',NULL::jsonb
     FROM rental_baselines a
     WHERE a.source=ANY($2) AND (NOT $1 OR a.source='address') AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.source=a.source AND o.external_id=a.offer_id::text)
+ ), imot_prices AS (
+    -- Imot.bg publishes some USD asks. Keep currency changes in the timeline.
+    SELECT b.source,b.external_id::bigint AS offer_id,b.observed_at,
+           (b.fields->>'price_eur')::numeric AS price_eur,(b.fields->>'price_usd')::numeric AS price_usd,
+           nullif(b.fields->>'area_sqm','')::numeric AS area_sqm,b.canonical_url AS url,b.fields->>'vat' AS vat
+    FROM offer_events e JOIN offer_observations b ON b.id=e.observation_id
+    WHERE b.source=ANY($2) AND b.source IN ('imot','imot_sale')
+      AND e.transition IN ('new','price_changed','terms_changed','relisted')
+    GROUP BY b.id
  ), history AS (
     SELECT h.source,h.offer_id, jsonb_agg(to_jsonb(h)-'offer_id'-'source' ORDER BY observed_at DESC, baseline) AS points
-    FROM `+history+` h GROUP BY h.source,h.offer_id
+    FROM `+history+` h WHERE h.source NOT IN ('imot','imot_sale') GROUP BY h.source,h.offer_id
+    UNION ALL
+    SELECT source,offer_id,jsonb_agg((to_jsonb(p)-'offer_id'-'source') || jsonb_build_object(
+        'price_per_sqm',round(price_eur/nullif(area_sqm,0),2),'baseline',false,'price_from',false)
+        ORDER BY observed_at DESC) FROM imot_prices p GROUP BY source,offer_id
  ), cards AS (
     SELECT i.*, to_jsonb(i) || jsonb_build_object('source',split_part(i.source,'_',1),
         'price_per_sqm',CASE WHEN NOT i.price_from AND i.area_max_sqm IS NULL THEN round(i.price_eur/nullif(i.area_sqm,0),2) END,
@@ -96,6 +133,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
     'archive',coalesce(jsonb_agg(card ORDER BY scraped_at DESC,offer_id)
         FILTER (WHERE lifecycle<>'active'),'[]'::jsonb)
  ) FROM cards`, addressOnly, sources).Scan(&body)
+		})
 		if err != nil {
 			logger.Error("read local listings", zap.Error(err))
 			http.Error(w, "Listings unavailable", http.StatusServiceUnavailable)

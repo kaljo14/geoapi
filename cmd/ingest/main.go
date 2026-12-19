@@ -131,7 +131,7 @@ func run(ctx context.Context, args []string) error {
 		(mode == "collect" && (!*live || *file != "")) || (mode == "replay" && (*live || *file == "")) {
 		return errors.New("invalid options: collect requires --live, replay requires --file, --apply requires a dedicated target and excludes --dry-run")
 	}
-	if !p.sale() {
+	if !p.sale() && p != imot {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, 27*time.Minute)
 		defer cancel()
@@ -146,7 +146,11 @@ func run(ctx context.Context, args []string) error {
 			return p.parse(r)
 		}
 		args := []string{"-B", "scraper/scrape_" + p.key + ".py", "--live"}
-		if p.sale() {
+		if p == imotSale {
+			args = []string{"-B", "scraper/scrape_imot.py", "--live", "--sale"}
+		} else if p == imotiSale {
+			args = []string{"-B", "scraper/scrape_imoti.py", "--live", "--sale"}
+		} else if p.sale() {
 			args = []string{"-B", "scraper/scrape_sales.py", "--live", p.key}
 		}
 		cmd := exec.CommandContext(ctx, *python, args...)
