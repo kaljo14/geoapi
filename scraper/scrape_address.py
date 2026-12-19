@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from email.utils import parsedate_to_datetime
 import json
+import os
 import random
 import re
 import sys
@@ -244,7 +245,7 @@ def enrich_floor(row, item, fetch, cache):
         detail = detail_page(fetch(row.url), row.url)
         if detail[2] is not None and not -100 <= detail[2] <= 500:
             return row
-        cache.mkdir(exist_ok=True, mode=0o700)
+        cache.mkdir(parents=True, exist_ok=True, mode=0o700)
         path.write_text(json.dumps(detail[2]))
         return adapt(item, row.scraped_at, detail)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError, httpx.HTTPError):
@@ -296,7 +297,9 @@ if __name__ == "__main__":
     try:
         with httpx.Client(headers={"User-Agent": AGENT, "Accept-Language": "bg"},
                           timeout=20, follow_redirects=False, trust_env=False) as client:
-            emit(collect(Reader(client).fetch, datetime.now(timezone.utc).isoformat(), Path("/tmp/geopulse-address-floors")))
+            home = os.environ.get("HOME")
+            cache = Path(home) / ".cache" / "geopulse-address-floors" if home and Path(home).is_absolute() else None
+            emit(collect(Reader(client).fetch, datetime.now(timezone.utc).isoformat(), cache))
     except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, httpx.HTTPError) as exc:
         # Do not log a value copied from a page, including failed number conversions.
         reason = str(exc) if type(exc) is ValueError and re.fullmatch(r"[a-zA-Z0-9 -]{1,60}", str(exc)) else "invalid response"

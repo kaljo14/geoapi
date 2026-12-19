@@ -2,7 +2,7 @@ import "@typespec/http";
 
 using TypeSpec.Http;
 
-@service({
+@service(#{
   title: "Geopulse",
 })
 @server("http://localhost:8080", "Local development server")
@@ -321,7 +321,7 @@ interface SofiaPlan {
   @route("/context")
   @summary("Location context")
   @doc("Returns zoning, income, metro catchment, and pedestrian data for a given lat/lng point.")
-  context(
+  `context`(
     @query lat: float64,
     @query lng: float64,
   ): LocationContext | {

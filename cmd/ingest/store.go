@@ -44,7 +44,10 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 	if !locked {
 		return result, errors.New("source busy")
 	}
-	defer db.Exec(context.Background(), "SELECT pg_advisory_unlock(hashtextextended($1,0))", scope)
+	defer func() {
+		_, unlockErr := db.Exec(context.Background(), "SELECT pg_advisory_unlock(hashtextextended($1,0))", scope)
+		err = errors.Join(err, unlockErr)
+	}()
 	var run string
 	if apply {
 		_, err = db.Exec(ctx, `UPDATE ingestion_runs SET status='failed',ended_at=now(),error_code='worker_lost'
@@ -85,7 +88,11 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 	if err != nil {
 		return
 	}
-	defer tx.Rollback(context.Background())
+	defer func() {
+		if rollbackErr := tx.Rollback(context.Background()); !errors.Is(rollbackErr, pgx.ErrTxClosed) {
+			err = errors.Join(err, rollbackErr)
+		}
+	}()
 	var cursor *time.Time
 	var previous int
 	var hash string

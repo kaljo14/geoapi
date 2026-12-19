@@ -79,7 +79,7 @@ func TestPublication(t *testing.T) {
 	ctx := t.Context()
 	db, err := connect(ctx, uint(port))
 	require.NoError(t, err)
-	defer db.Close(ctx)
+	defer func() { require.NoError(t, db.Close(ctx)) }()
 	sql := func(q string) { t.Helper(); _, err := db.Exec(ctx, q); require.NoError(t, err) }
 	check := func(q string) {
 		t.Helper()
@@ -89,7 +89,7 @@ func TestPublication(t *testing.T) {
 	}
 	schema := fmt.Sprintf("test_ingest_%d", time.Now().UnixNano())
 	sql("CREATE SCHEMA " + schema)
-	defer db.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
+	defer sql("DROP SCHEMA " + schema + " CASCADE")
 	sql("SET search_path=" + schema + ",public")
 	migrate := func(name, direction string) {
 		b, e := migrations.FS.ReadFile(name + "." + direction + ".sql")
@@ -135,7 +135,7 @@ func TestPublication(t *testing.T) {
 	check("(SELECT ST_X(location)=23.32 AND ST_Y(location)=42.70 AND ST_SRID(location)=4326 FROM offers WHERE external_id='102')")
 	other, err := connect(ctx, uint(port))
 	require.NoError(t, err)
-	defer other.Close(ctx)
+	defer func() { require.NoError(t, other.Close(ctx)) }()
 	_, err = address.process(ctx, db, "collect", false, func() (*scan, error) {
 		_, e := address.process(ctx, other, "replay", true, load(next))
 		require.ErrorContains(t, e, "source busy")
@@ -415,4 +415,8 @@ func TestSalePublisherRequiresLiveTarget(t *testing.T) {
 	t.Setenv("RENTAL_PUBLISH_URL", "unused")
 	require.ErrorContains(t, run(t.Context(), append(args, "--local-compose")), "publication requires")
 	require.ErrorContains(t, run(t.Context(), []string{"replay", "--source", "home2u_sale", "--publish", "--apply", "--file", "unused"}), "publication requires")
+}
+
+func TestCollectorRejectsCustomExecutable(t *testing.T) {
+	require.ErrorContains(t, run(t.Context(), []string{"collect", "--live", "--python", "/bin/sh"}), "use python3")
 }

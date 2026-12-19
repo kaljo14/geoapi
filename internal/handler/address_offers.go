@@ -141,6 +141,8 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
-		w.Write(body)
+		if _, err := w.Write(body); err != nil {
+			logger.Warn("write listings", zap.Error(err))
+		}
 	}
 }

@@ -159,8 +159,9 @@ func (o observation) valid(t time.Time, p portal) bool {
 		}
 		currency = "USD"
 	}
+	areaOptional := (p == bgSale || p == homeSale || p == imot || p == imotSale) && o.Area == "" && o.AreaMax == ""
 	if o.ID <= 0 || !o.Scraped.Equal(t) || !validLabel(o.Kind) ||
-		(o.District != nil && !validLabel(*o.District)) || (!validAmount(o.Area) && !((p == bgSale || p == homeSale || p == imot || p == imotSale) && o.Area == "" && o.AreaMax == "")) || (o.Price != nil && !validAmount(*o.Price)) ||
+		(o.District != nil && !validLabel(*o.District)) || (!areaOptional && !validAmount(o.Area)) || (o.Price != nil && !validAmount(*o.Price)) ||
 		o.Transaction != transaction || o.Period != period || o.Currency != currency {
 		return false
 	}

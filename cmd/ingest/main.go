@@ -16,6 +16,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/neofyis/geopulse/internal/cliinput"
 )
 
 func main() {
@@ -138,22 +139,35 @@ func run(ctx context.Context, args []string) error {
 	}
 	load := func() (*scan, error) {
 		if mode == "replay" {
-			r, err := os.Open(*file)
+			r, err := cliinput.Open(*file)
 			if err != nil {
 				return nil, err
 			}
-			defer r.Close()
-			return p.parse(r)
+			s, parseErr := p.parse(r)
+			return s, errors.Join(parseErr, r.Close())
 		}
-		args := []string{"-B", "scraper/scrape_" + p.key + ".py", "--live"}
-		if p == imotSale {
-			args = []string{"-B", "scraper/scrape_imot.py", "--live", "--sale"}
-		} else if p == imotiSale {
-			args = []string{"-B", "scraper/scrape_imoti.py", "--live", "--sale"}
-		} else if p.sale() {
-			args = []string{"-B", "scraper/scrape_sales.py", "--live", p.key}
+		var cmd *exec.Cmd
+		switch *python {
+		case "python3":
+			cmd = exec.CommandContext(ctx, "python3", "-B")
+		case "scraper/.venv/bin/python":
+			cmd = exec.CommandContext(ctx, "scraper/.venv/bin/python", "-B")
+		default:
+			return nil, errors.New("use python3 or scraper/.venv/bin/python")
 		}
-		cmd := exec.CommandContext(ctx, *python, args...)
+		// Only fixed portal commands can run, even when the source comes from a scheduler.
+		switch p {
+		case address, bulgarian, home2u, imot, imoti:
+			cmd.Args = append(cmd.Args, "scraper/scrape_"+p.key+".py", "--live")
+		case imotSale:
+			cmd.Args = append(cmd.Args, "scraper/scrape_imot.py", "--live", "--sale")
+		case imotiSale:
+			cmd.Args = append(cmd.Args, "scraper/scrape_imoti.py", "--live", "--sale")
+		case addressSale, bgSale, homeSale:
+			cmd.Args = append(cmd.Args, "scraper/scrape_sales.py", "--live", p.key)
+		default:
+			return nil, errors.New("unsupported portal")
+		}
 		cmd.Stderr = os.Stderr
 		b, err := cmd.Output()
 		if err != nil {
@@ -195,7 +209,7 @@ func run(ctx context.Context, args []string) error {
 				return errors.New("shadow database unavailable")
 			}
 			if _, err = db.Exec(ctx, "SET default_transaction_read_only = on"); err != nil {
-				db.Close(ctx)
+				_ = db.Close(ctx)
 				return err
 			}
 		} else if *local {
@@ -206,7 +220,7 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		defer db.Close(context.Background())
+		defer func() { _ = db.Close(context.Background()) }()
 		result, err = p.process(ctx, db, mode, *apply, load)
 		if err != nil {
 			return err
@@ -228,7 +242,7 @@ func connect(ctx context.Context, port uint) (*pgx.Conn, error) {
 	}
 	var ok bool
 	if err = db.QueryRow(ctx, "SELECT current_database()='ingest_disposable' AND shobj_description(oid,'pg_database')='geopulse-disposable' FROM pg_database WHERE datname=current_database()").Scan(&ok); err != nil || !ok {
-		db.Close(ctx)
+		_ = db.Close(ctx)
 		return nil, errors.New("expected marked disposable database")
 	}
 	return db, nil

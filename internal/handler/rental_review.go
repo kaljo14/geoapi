@@ -25,7 +25,17 @@ func RegisterLocalReviews(r chi.Router, pool *pgxpool.Pool, log *zap.Logger) err
 		return err
 	}
 	token := hex.EncodeToString(raw[:])
-	if err := os.WriteFile("/tmp/rental-review.key", []byte(token+"\n"), 0600); err != nil {
+	// Atomically replace the local CLI key without following a pre-existing symlink.
+	key, err := os.CreateTemp("/tmp", "rental-review-*")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.Remove(key.Name()) }()
+	_, writeErr := key.WriteString(token + "\n")
+	if err := errors.Join(writeErr, key.Close()); err != nil {
+		return err
+	}
+	if err := os.Rename(key.Name(), "/tmp/rental-review.key"); err != nil {
 		return err
 	}
 	r.Post("/api/cadastre/reviews", reviewHandler(pool, log, token))
@@ -56,7 +66,7 @@ func reviewHandler(pool *pgxpool.Pool, log *zap.Logger, token string) http.Handl
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if token == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
-			http.Error(w, "Reviewer key required", 403)
+			http.Error(w, "Reviewer key required", http.StatusForbidden)
 			return
 		}
 		var q reviewRequest
@@ -65,7 +75,7 @@ func reviewHandler(pool *pgxpool.Pool, log *zap.Logger, token string) http.Handl
 		if dec.Decode(&q) != nil || (q.Action != "confirm" && q.Action != "reject" && q.Action != "clear") ||
 			(q.Action == "clear") != (q.Building == "") || (q.Unit != "" && q.Action != "confirm") ||
 			len([]rune(strings.TrimSpace(q.Reason))) < 5 || len([]rune(q.Reason)) > 800 {
-			http.Error(w, "Invalid decision or evidence", 400)
+			http.Error(w, "Invalid decision or evidence", http.StatusBadRequest)
 			return
 		}
 		ctx := r.Context()
@@ -82,12 +92,12 @@ func reviewHandler(pool *pgxpool.Pool, log *zap.Logger, token string) http.Handl
 		})
 		var pe *pgconn.PgError
 		if errors.Is(err, pgx.ErrNoRows) || (errors.As(err, &pe) && strings.HasPrefix(pe.Code, "23")) {
-			http.Error(w, "Offer, review or property changed. Refresh and retry.", 409)
+			http.Error(w, "Offer, review or property changed. Refresh and retry.", http.StatusConflict)
 			return
 		}
 		if err != nil {
 			log.Error("rental review", zap.Error(err))
-			http.Error(w, "Could not save review", 503)
+			http.Error(w, "Could not save review", http.StatusServiceUnavailable)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)

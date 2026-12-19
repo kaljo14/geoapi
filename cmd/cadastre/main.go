@@ -7,12 +7,14 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/neofyis/geopulse/internal/cliinput"
 )
 
 func main() {
@@ -52,7 +54,12 @@ func run(version, input, source, date string, activate, review bool) error {
 		if err != nil {
 			return errors.New("provide an effective date in YYYY-MM-DD format")
 		}
-		data, err = os.ReadFile(input)
+		file, err := cliinput.Open(input)
+		if err != nil {
+			return err
+		}
+		data, err = io.ReadAll(file)
+		err = errors.Join(err, file.Close())
 		if err != nil {
 			return err
 		}
@@ -74,7 +81,7 @@ func run(version, input, source, date string, activate, review bool) error {
 	if err != nil {
 		return errors.New("connect to cadastre database failed")
 	}
-	defer conn.Close(ctx)
+	defer func() { _ = conn.Close(ctx) }()
 	if review {
 		return writeReview(ctx, conn, os.Stdout)
 	}
