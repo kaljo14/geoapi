@@ -2,6 +2,12 @@
 
 Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for the database tests.
 
+## Listing cover photos
+
+Each offer in `offers` and `archive` from `/api/rental-offers` and `/api/sale-offers` includes `image_url`, an HTTPS property photo URL or `null`. The same field is available on the local routes. The collectors take one cover from each portal’s catalogue. Images remain on the portal’s servers and may expire. Clients should hide missing or failed images.
+
+The next successful scan supplies covers for active listings. Existing snapshots need no migration. Photo changes do not create market events or history entries. Rebuild the ingestion jobs with the updated parsers because earlier ingestion binaries reject unknown fields.
+
 ## Sofia apartments for sale
 
 Migration 53 registers independent sale sources with their own locks, cursors, IDs and history. The production apartment-sales CronJob and the local Compose stack in `../my-map-retail` run each source every three hours, including weekends, at 00:20, 03:20, …, 21:20 UTC. A sleeping host skips missed slots. The local API serves `/api/sale-offers` and `/api/local/sale-offers`. Prices are total EUR asking prices. The portal clock marks the start of the last successful scan. A failed scan leaves the previous inventory intact.

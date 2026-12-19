@@ -42,7 +42,28 @@ type manifest struct {
 	Observed time.Time `json:"observed_at"`
 }
 
+// Only accept property photos from the corresponding portal, never its agent avatars.
+var coverPaths = map[string]*regexp.Regexp{
+	"address":      regexp.MustCompile(`^https://address\.bg/storage/uploads/offers/`),
+	"bgproperties": regexp.MustCompile(`^https://static\.bulgarianproperties\.com/property-images/`),
+	"home2u":       regexp.MustCompile(`^https://home2u\.skyholding\.media/[0-9]{4}/[0-9]{2}/`),
+}
+
+var coverFile = regexp.MustCompile(`(?i)^[a-z0-9_/%().+-]+\.(jpe?g|webp|png|avif)$`)
+
+func (p portal) cover(raw string) string {
+	if raw == "" || len(raw) > 2048 || strings.Contains(raw, "..") {
+		return ""
+	}
+	prefix := coverPaths[strings.TrimSuffix(p.key, "_sale")].FindString(raw)
+	if prefix == "" || !coverFile.MatchString(raw[len(prefix):]) {
+		return ""
+	}
+	return raw
+}
+
 type observation struct {
+	ImageURL    string    `json:"image_url,omitempty"`
 	AreaMax     string    `json:"area_max_sqm,omitempty"`
 	PriceFrom   bool      `json:"price_from,omitempty"`
 	ID          int64     `json:"offer_id"`
@@ -178,6 +199,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 			}
 		}
 		seen[o.ID] = true
+		o.ImageURL = p.cover(o.ImageURL)
 		o.Scraped = time.Time{} // exclude the crawl clock from business hashes
 		s.Rows = append(s.Rows, o)
 	}

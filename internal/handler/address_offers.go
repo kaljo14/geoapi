@@ -66,7 +66,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
  WITH inventory AS (
     SELECT o.source,(b.fields->>'area_max_sqm')::numeric AS area_max_sqm,
            coalesce((b.fields->>'price_from')::boolean,false) AS price_from,b.fields->>'vat' AS vat,
-           o.external_id::bigint AS offer_id, b.canonical_url AS url,
+           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
            b.fields->>'property_type' AS property_type, b.fields->>'neighborhood' AS neighborhood,
            nullif(b.fields->>'area_sqm','')::numeric AS area_sqm, (b.fields->>'price_eur')::numeric AS price_eur,
            (b.fields->>'floor')::int AS floor, ST_Y(o.location) AS lat, ST_X(o.location) AS lng,
@@ -74,7 +74,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
     FROM offers o JOIN offer_observations b ON b.id=o.current_observation
     WHERE o.source=ANY($2) AND (NOT $1 OR o.source='address')
     UNION ALL
-    SELECT a.source,NULL,false,'unknown',a.offer_id, a.url, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
+    SELECT a.source,NULL,false,'unknown',a.offer_id, a.url, NULL::text, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
            a.floor, NULL, NULL, NULL, a.scraped_at, 0, 'historical'
     FROM rental_baselines a
     WHERE a.source=ANY($2) AND (NOT $1 OR a.source='address') AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.source=a.source AND o.external_id=a.offer_id::text)

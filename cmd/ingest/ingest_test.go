@@ -3,15 +3,21 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"strconv"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/neofyis/geopulse/internal/handler"
 	"github.com/neofyis/geopulse/migrations"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
 )
 
 func fixture(t *testing.T, name string) []byte {
@@ -19,6 +25,24 @@ func fixture(t *testing.T, name string) []byte {
 	data, err := os.ReadFile("../../testdata/address/" + name + ".jsonl")
 	require.NoError(t, err)
 	return data
+}
+
+func TestCoverSources(t *testing.T) {
+	for _, tc := range []struct {
+		rent, sale portal
+		url        string
+	}{
+		{address, addressSale, "https://address.bg/storage/uploads/offers/101/101/370x200/1.jpg"},
+		{bulgarian, bgSale, "https://static.bulgarianproperties.com/property-images/medium1/123.jpg"},
+		{home2u, homeSale, "https://home2u.skyholding.media/2026/08/photo-1024x768.webp"},
+	} {
+		require.Equal(t, tc.url, tc.rent.cover(tc.url))
+		require.Equal(t, tc.url, tc.sale.cover(tc.url))
+		for _, invalid := range []string{"https://example.com/image.jpg", tc.url + "/../a.jpg", tc.url + ".html", tc.url + "?x=1"} {
+			require.Empty(t, tc.rent.cover(invalid))
+		}
+	}
+	require.Empty(t, address.cover("https://home2u.skyholding.media/2026/08/photo.jpg"))
 }
 
 func TestValidation(t *testing.T) {
@@ -81,7 +105,9 @@ func TestPublication(t *testing.T) {
 		return c
 	}
 	first := fixture(t, "baseline")
-	next := fixture(t, "changed")
+	// Offer 102 gains a photo only. Only 101 should generate a change.
+	const cover = "https://address.bg/storage/uploads/offers/102/102/370x200/1.jpg"
+	next := bytes.Replace(fixture(t, "changed"), []byte(`"offer_id": 102,`), []byte(`"offer_id": 102, "image_url":"`+cover+`",`), 1)
 	// Exercise the HTTP simulator through the Python-to-Go boundary when configured.
 	if python := os.Getenv("INGEST_TEST_PYTHON"); python != "" {
 		cmd := exec.CommandContext(ctx, python, "-B", "-c", "from test_address import *; a.emit(simulate(pages(), []))")
@@ -203,7 +229,7 @@ func TestPublication(t *testing.T) {
 			day = "07"
 		}
 		sale := fmt.Sprintf(`{"version":"address_sale-v1","search":"%s","pages":[1],"last_page":1,"total":1,"observed_at":"2026-04-%sT10:00:00Z"}
-{"offer_id":101,"url":"https://address.bg/test-offer101","property_type":"Двустаен апартамент","neighborhood":null,"area_sqm":"80.00","price_eur":"%s","lat":null,"lng":null,"geo_source":"none","floor":null,"scraped_at":"2026-04-%sT10:00:00Z","transaction":"sale","period":"total","currency":"EUR","vat":"unknown"}`, addressSale.search, day, price, day)
+{"offer_id":101,"image_url":"https://address.bg/storage/uploads/offers/101/101/370x200/1.jpg","url":"https://address.bg/test-offer101","property_type":"Двустаен апартамент","neighborhood":null,"area_sqm":"80.00","price_eur":"%s","lat":null,"lng":null,"geo_source":"none","floor":null,"scraped_at":"2026-04-%sT10:00:00Z","transaction":"sale","period":"total","currency":"EUR","vat":"unknown"}`, addressSale.search, day, price, day)
 		_, err = addressSale.process(ctx, db, "replay", true, func() (*scan, error) { return addressSale.parse(bytes.NewBufferString(sale)) })
 		require.NoError(t, err)
 		_, err = addressSale.parse(bytes.NewReader(bytes.ReplaceAll([]byte(sale), []byte(`"period":"total"`), []byte(`"period":"month"`))))
@@ -212,6 +238,40 @@ func TestPublication(t *testing.T) {
 	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[220000,205000]::numeric[] FROM sale_history WHERE offer_id=101)")
 	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
 	check("(SELECT count(*)=3 FROM offers WHERE external_id='101')")
+	cfg, err := pgxpool.ParseConfig(db.Config().ConnString())
+	require.NoError(t, err)
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema + ",public"
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	require.NoError(t, err)
+	defer pool.Close()
+	for _, api := range []struct {
+		path  string
+		id    int
+		photo string
+		serve http.HandlerFunc
+	}{
+		{"/api/rental-offers", 102, cover, handler.RentalOffers(pool, zap.NewNop(), false)},
+		{"/api/sale-offers", 101, "https://address.bg/storage/uploads/offers/101/101/370x200/1.jpg", handler.SaleOffers(pool, zap.NewNop())},
+	} {
+		res := httptest.NewRecorder()
+		api.serve(res, httptest.NewRequest("GET", api.path+"?activity=1", nil))
+		require.Equal(t, 200, res.Code)
+		var body struct {
+			Offers []struct {
+				Source string
+				ID     int    `json:"offer_id"`
+				Image  string `json:"image_url"`
+			}
+		}
+		require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
+		photos := map[int]string{}
+		for _, offer := range body.Offers {
+			if offer.Source == "address" && offer.Image != "" {
+				photos[offer.ID] = offer.Image
+			}
+		}
+		require.Equal(t, map[int]string{api.id: api.photo}, photos)
+	}
 	migrate("000053_apartment_sales", "down")
 	migrate("000047_bgproperties_ingestion", "down")
 	migrate("000046_address_price_history", "down")

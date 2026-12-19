@@ -145,7 +145,7 @@ func event(ctx context.Context, tx pgx.Tx, id int64, run, kind string, old, next
 }
 
 func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, source string) error {
-	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields,b.content_hash,o.lifecycle,o.missing_count,o.missing_since
+	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields - 'image_url',b.content_hash,o.lifecycle,o.missing_count,o.missing_since
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation WHERE o.source=$1`, source)
 	if err != nil {
 		return err
@@ -168,7 +168,13 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		key := strconv.FormatInt(o.ID, 10)
 		prev, found := prior[key]
 		delete(prior, key)
-		data, _ := json.Marshal(o)
+		// Store the cover on the observation, outside business hashes and event snapshots.
+		fields, _ := json.Marshal(o)
+		data := fields
+		if o.ImageURL != "" {
+			o.ImageURL = ""
+			data, _ = json.Marshal(o)
+		}
 		hash := digest(data)
 		var changes []string
 		if !found {
@@ -207,7 +213,7 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		}
 		var obs int64
 		err = tx.QueryRow(ctx, `INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
- VALUES ($1,$9,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, run, key, s.Observed, o.URL, data, hash, o.Geo, quality, source).Scan(&obs)
+ VALUES ($1,$9,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, run, key, s.Observed, o.URL, fields, hash, o.Geo, quality, source).Scan(&obs)
 		if err != nil {
 			return err
 		}

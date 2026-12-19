@@ -66,7 +66,7 @@ def address_sales(fetch, observed):
                 continue
             seen[key] = row
             if row:
-                rows.append(row)
+                rows.append(address.with_cover(row.copy(), item.get("imageUrl370")))
         if len(seen) == previous_size:
             raise ValueError("repeated Address page")
         counts.append(len(rows) - start)
