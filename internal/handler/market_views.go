@@ -111,9 +111,10 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 
 	invalid := errors.New("invalid parameters")
 	limit := 50
-	if view == "summary" {
+	switch view {
+	case "summary":
 		limit = 8
-	} else if view == "viewport" {
+	case "viewport":
 		limit = 250
 	}
 	if raw := q.Get("limit"); raw != "" {
