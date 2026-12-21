@@ -8,6 +8,10 @@ const marketBase = `WITH grouped AS (
      o.missing_count, o.location IS NULL, b.fields->>'price_eur' IS NULL, o.source,o.external_id) AS rank
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation
  WHERE o.property_group IS NOT NULL AND o.lifecycle='active' AND o.source=ANY(@sources)
+), winners AS NOT MATERIALIZED (
+ SELECT o.* FROM offers o
+ WHERE o.source=ANY(@sources)
+   AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
 ), listings AS NOT MATERIALIZED (
  SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
     b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
@@ -18,9 +22,7 @@ const marketBase = `WITH grouped AS (
     coalesce((b.fields->>'price_from')::boolean,false) AS price_from, b.fields->>'vat' AS vat,
     (b.fields->>'price_eur')::numeric AS price_eur, (b.fields->>'price_usd')::numeric AS price_usd,
     (b.fields->>'floor')::int AS floor
- FROM offers o JOIN offer_observations b ON b.id=o.current_observation
- WHERE o.source=ANY(@sources)
-   AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
+ FROM winners o JOIN offer_observations b ON b.id=o.current_observation
  /* rental archive */
 ), categorized AS NOT MATERIALIZED (
  SELECT l.*, CASE property_type
@@ -77,6 +79,10 @@ const marketRentalArchive = `UNION ALL (
    AND NOT EXISTS (SELECT FROM offers o WHERE o.source=a.source AND o.external_id=a.offer_id::text)
  ORDER BY a.source,a.offer_id,a.scraped_at DESC NULLS LAST,a.url)`
 
+const marketLocationFilters = `(@source::text='' OR l.source=@source)
+   AND (@location::text='' OR (l.location IS NOT NULL)=(@location='mapped'))
+   AND (@polygon::text IS NULL OR ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(@polygon::text)),l.location))`
+
 const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_group'-'category') ||
   jsonb_build_object('source',split_part(p.source,'_',1), 'offer_id',p.external_id::bigint,
    'lat',ST_Y(p.location), 'lng',ST_X(p.location), 'scraped_at',p.last_seen, 'history','[]'::jsonb,
@@ -88,7 +94,7 @@ const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_
      WHERE g.property_group=p.property_group AND g.rank>1 AND p.lifecycle='active'))`
 
 const marketEvents = `, event_changes AS NOT MATERIALIZED (
- SELECT e.id, run.observed_at AS at, l.source, l.external_id, l.neighborhood, e.transition AS kind,
+ SELECT e.id, run.observed_at AS at, l.source, l.external_id, e.transition AS kind,
     e.old_values AS before, e.new_values AS after,
     CASE WHEN e.transition='price_changed'
       AND (e.old_values->>'price_eur')::numeric>0 AND (e.new_values->>'price_eur')::numeric>0
@@ -138,6 +144,11 @@ const marketMeta = `, meta AS (
  WHERE s.source=ANY(@sources)
 )`
 
+const marketSummaryStats = `, active_totals AS (
+ SELECT count(*) AS total,count(*) FILTER (WHERE location IS NULL) AS unplaced
+ FROM filtered WHERE lifecycle='active'
+)`
+
 const marketEventResult = `
  SELECT to_jsonb(meta)||jsonb_build_object(
    'offers',coalesce((SELECT jsonb_agg(card) FROM cards),'[]'::jsonb),
@@ -147,19 +158,28 @@ const marketEventResult = `
     ORDER BY at DESC,id DESC) FROM page),'[]'::jsonb),
    'next_event',CASE WHEN (SELECT count(*) FROM event_page)>@limit THEN
     (SELECT jsonb_build_object('after_time',at,'after_id',id::text) FROM page ORDER BY at,id LIMIT 1) END,
-   'counts',CASE WHEN @view::text='summary' THEN
-      coalesce((SELECT jsonb_object_agg(label,n) FROM (SELECT label,count(*) AS n FROM changes GROUP BY label) c),'{}'::jsonb) END,
-   'active',CASE WHEN @view='summary' THEN (SELECT count(*) FROM filtered WHERE lifecycle='active') END,
-   'unplaced',CASE WHEN @view='summary' THEN (SELECT count(*) FROM filtered WHERE lifecycle='active' AND location IS NULL) END,
    'covered',EXISTS (SELECT FROM ingestion_runs WHERE source=ANY(@sources) AND mode='collect' AND status='complete'
       AND (@source='' OR source=@source) AND (@from::timestamptz IS NULL OR observed_at>=@from)
-      AND (@through::timestamptz IS NULL OR observed_at<@through)),
-   'types',(SELECT coalesce(jsonb_agg(category ORDER BY category),'[]'::jsonb) FROM
-     (SELECT DISTINCT category FROM categorized WHERE lifecycle='active') t),
-   'areas',CASE WHEN @view='summary' THEN coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.count DESC,a.neighborhood)
-     FROM (SELECT neighborhood,count(*) FROM filtered WHERE lifecycle='active' AND neighborhood<>'' GROUP BY neighborhood
-           ORDER BY count(*) DESC,neighborhood LIMIT 12) a),'[]'::jsonb) END
- ) FROM meta`
+      AND (@through::timestamptz IS NULL OR observed_at<@through)
+      AND (@publishedFrom::timestamptz IS NULL OR coalesce(ended_at,started_at)>=@publishedFrom)
+      AND (@publishedThrough::timestamptz IS NULL OR coalesce(ended_at,started_at)<@publishedThrough))`
+
+const marketSummaryFields = `,
+   'counts',coalesce((SELECT jsonb_object_agg(label,n) FROM (SELECT label,count(*) AS n FROM changes GROUP BY label) c),'{}'::jsonb),
+   'active',(SELECT total FROM active_totals),
+   'unplaced',(SELECT unplaced FROM active_totals)
+`
+
+const marketEventCardsEnd = ` ) FROM meta`
+
+const marketFacetsResult = `
+ SELECT jsonb_build_object('types',(SELECT coalesce(jsonb_agg(category ORDER BY category),'[]'::jsonb)
+ FROM (SELECT DISTINCT category FROM categorized WHERE lifecycle='active' AND (@source::text='' OR source=@source)) t))`
+
+const marketAreasResult = `
+ SELECT jsonb_build_object('areas',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.count DESC,a.neighborhood)
+ FROM (SELECT neighborhood,count(*) FROM filtered WHERE lifecycle='active' AND neighborhood<>'' GROUP BY neighborhood
+       ORDER BY count(*) DESC,neighborhood LIMIT 12) a),'[]'::jsonb))`
 
 const marketInventoryPage = `, inventory_page AS MATERIALIZED (
  SELECT * FROM filtered
@@ -187,9 +207,14 @@ const marketInventoryResult = `
 const marketViewport = `, extent AS (
  SELECT (@bounds::float8[])[1] AS west, (@bounds::float8[])[2] AS south,
         (@bounds::float8[])[3] AS east, (@bounds::float8[])[4] AS north
+),
+ viewport_base AS NOT MATERIALIZED (
+ SELECT source,external_id,location FROM filtered WHERE lifecycle='active'
+), viewport_counts AS (
+ SELECT count(*) AS active, count(*) FILTER (WHERE location IS NULL) AS unplaced FROM viewport_base
 ), visible AS MATERIALIZED (
- SELECT l.* FROM filtered l CROSS JOIN extent
- WHERE lifecycle='active' AND location && ST_MakeEnvelope(west,south,east,north,4326)
+ SELECT l.* FROM viewport_base l CROSS JOIN extent
+ WHERE location && ST_MakeEnvelope(west,south,east,north,4326)
 ), density AS (
  SELECT count(*) AS total, @cluster::boolean OR (NOT @pins::boolean AND count(*)>@limit::int) AS clustered FROM visible
 ), cells AS (
@@ -202,8 +227,10 @@ const marketViewport = `, extent AS (
  AND (@afterSource::text='' OR (source,external_id)>(@afterSource,@afterOffer::text))
  ORDER BY source,external_id LIMIT (@limit::int+1)
 ), cards AS (
- SELECT source,external_id,` + marketCard + ` AS card
- FROM (SELECT * FROM visible_page ORDER BY source,external_id LIMIT @limit) p
+ SELECT p.source,p.external_id,` + marketCard + ` AS card
+ FROM categorized p JOIN (
+   SELECT source,external_id FROM visible_page ORDER BY source,external_id LIMIT @limit
+ ) selected USING(source,external_id)
 )`
 
 const marketViewportResult = `
@@ -214,10 +241,8 @@ const marketViewportResult = `
       FROM cards ORDER BY source DESC,external_id DESC LIMIT 1) END,
    'clusters',coalesce((SELECT jsonb_agg(to_jsonb(cells)-'x'-'y') FROM cells),'[]'::jsonb),
    'total',(SELECT total FROM density),
-   'active',(SELECT count(*) FROM filtered WHERE lifecycle='active'),
-   'unplaced',(SELECT count(*) FROM filtered WHERE lifecycle='active' AND location IS NULL),
-   'types',(SELECT coalesce(jsonb_agg(category ORDER BY category),'[]'::jsonb) FROM
-     (SELECT DISTINCT category FROM categorized WHERE lifecycle='active') t)
+   'active',(SELECT active FROM viewport_counts),
+   'unplaced',(SELECT unplaced FROM viewport_counts)
  ) FROM meta`
 
 const marketAnalyticsResult = `, active_stats AS MATERIALIZED (

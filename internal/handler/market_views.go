@@ -33,7 +33,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 	view := q.Get("view")
 	switch view {
-	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist":
+	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas":
 	default:
 		return false
 	}
@@ -50,8 +50,14 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 
 	switch view {
-	case "summary", "activity":
-		query += marketEvents + marketEventPage + marketMeta + marketEventResult
+	case "summary":
+		query += marketEvents + marketEventPage + marketMeta + marketSummaryStats + marketEventResult + marketSummaryFields + marketEventCardsEnd
+	case "activity":
+		query += marketEvents + marketEventPage + marketMeta + marketEventResult + marketEventCardsEnd
+	case "facets":
+		query += marketFacetsResult
+	case "areas":
+		query += marketAreasResult
 	case "analytics":
 		query += marketEvents + marketMeta + marketAnalyticsResult
 	case "detail":
@@ -62,6 +68,21 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		query += marketViewport + marketMeta + marketViewportResult
 	default:
 		query += marketInventoryPage + marketMeta + marketInventoryResult
+	}
+
+	// Current observation fields are needed for property filters and cards only.
+	// Counts, grids, and unfiltered event membership can use the offers table alone.
+	hasPropertyFilter := q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
+		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches")
+	if !hasPropertyFilter {
+		query = strings.ReplaceAll(query, "JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id",
+			"JOIN winners l ON l.source=obs.source AND l.external_id=obs.external_id AND "+marketLocationFilters)
+		query = strings.Replace(query, "SELECT source,external_id,location FROM filtered WHERE lifecycle='active'",
+			"SELECT source,external_id,location FROM winners l WHERE lifecycle='active' AND "+marketLocationFilters, 1)
+		if view == "summary" {
+			query = strings.Replace(query, "FROM filtered WHERE lifecycle='active'",
+				"FROM winners l WHERE lifecycle='active' AND "+marketLocationFilters, 1)
+		}
 	}
 
 	if !sale && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
@@ -75,7 +96,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	var poolWait time.Duration
 	err = pgx.BeginTxFunc(r.Context(), pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		poolWait = time.Since(acquireStarted)
-		if _, err := tx.Exec(r.Context(), "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true)"); err != nil {
+		if _, err := tx.Exec(r.Context(), "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true), set_config('jit','off',true)"); err != nil {
 			return err
 		}
 		return tx.QueryRow(r.Context(), query, args).Scan(&body)
