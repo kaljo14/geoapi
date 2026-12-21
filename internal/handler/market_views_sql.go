@@ -1,0 +1,294 @@
+package handler
+
+// Use the same winner ordering as the legacy listing endpoint. Build JSON only
+// after selecting a page. Card joins use the current observation's primary key.
+const marketBase = `WITH grouped AS (
+ SELECT o.source, o.external_id, o.property_group,
+   row_number() OVER (PARTITION BY o.property_group ORDER BY
+     o.missing_count, o.location IS NULL, b.fields->>'price_eur' IS NULL, o.source,o.external_id) AS rank
+ FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+ WHERE o.property_group IS NOT NULL AND o.lifecycle='active' AND o.source=ANY(@sources)
+), listings AS NOT MATERIALIZED (
+ SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
+    b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
+    b.fields->'reposts' AS reposts, b.fields->>'property_type' AS property_type,
+    b.fields->>'neighborhood' AS neighborhood, b.fields->>'address_text' AS address_text,
+    nullif(b.fields->>'area_sqm','')::numeric AS area_sqm,
+    nullif(b.fields->>'area_max_sqm','')::numeric AS area_max_sqm,
+    coalesce((b.fields->>'price_from')::boolean,false) AS price_from, b.fields->>'vat' AS vat,
+    (b.fields->>'price_eur')::numeric AS price_eur, (b.fields->>'price_usd')::numeric AS price_usd,
+    (b.fields->>'floor')::int AS floor
+ FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+ WHERE o.source=ANY(@sources)
+   AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
+ /* rental archive */
+), categorized AS NOT MATERIALIZED (
+ SELECT l.*, CASE property_type
+    WHEN 'Едностаен апартамент' THEN 'Studio'
+    WHEN 'Двустаен апартамент' THEN '1-bedroom apartment'
+    WHEN 'Тристаен апартамент' THEN '2-bedroom apartment'
+    WHEN '1-bedroom apartments' THEN '1-bedroom apartment'
+    WHEN '2-bedroom apartments' THEN '2-bedroom apartment'
+    WHEN 'Large apartments' THEN 'Large apartment'
+    WHEN 'Магазин' THEN 'Shop'
+    WHEN 'Офис' THEN 'Office'
+    WHEN 'Offices' THEN 'Office'
+    WHEN 'Цех/Склад' THEN 'Workshop / warehouse'
+    WHEN 'Парцел/Терен' THEN 'Land'
+    WHEN 'Офис Сграда/Търговски център' THEN 'Commercial building'
+    ELSE coalesce(property_type,'Other') END AS category,
+    CASE WHEN NOT price_from AND area_max_sqm IS NULL THEN round(price_eur/nullif(area_sqm,0),2) END AS price_per_sqm
+ FROM listings l
+), filtered AS NOT MATERIALIZED (
+ SELECT l.* FROM categorized l
+ WHERE (@source::text='' OR l.source=@source)
+   AND (@district::text='' OR neighborhood=@district)
+   AND (@type::text='' OR category=@type)
+   AND (@location::text='' OR (location IS NOT NULL)=(@location='mapped'))
+   AND (@max::float8 IS NULL OR price_eur<=@max)
+   AND (@min::float8 IS NULL OR coalesce(area_max_sqm,area_sqm,0)>=@min)
+   AND (@rate::float8 IS NULL OR price_per_sqm<=@rate)
+   AND (@query::text='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),@query)>0)
+   AND (@polygon::text IS NULL OR ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(@polygon::text)),location))
+   AND (NOT @watched::boolean OR (split_part(l.source,'_',1)||':'||external_id)=ANY(@stars::text[])
+        OR EXISTS (
+        SELECT FROM jsonb_to_recordset(@searches::jsonb) AS f(source text,type text,district text,location text,query text,max numeric,min numeric,rate numeric,polygon jsonb)
+        WHERE (coalesce(f.source,'')='' OR f.source=split_part(l.source,'_',1))
+          AND (coalesce(f.district,'')='' OR neighborhood=f.district)
+          AND (coalesce(f.type,'')='' OR category=f.type)
+          AND (coalesce(f.location,'')='' OR (l.location IS NOT NULL)=(f.location='mapped'))
+          AND (f.max IS NULL OR price_eur<=f.max)
+          AND (f.min IS NULL OR coalesce(area_max_sqm,area_sqm,0)>=f.min)
+          AND (f.rate IS NULL OR price_per_sqm<=f.rate)
+          AND (CASE WHEN jsonb_array_length(f.polygon)>=3 THEN ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(
+            jsonb_build_object('type','Polygon','coordinates',jsonb_build_array(f.polygon||(f.polygon->0))))),l.location)
+            ELSE true END)
+          AND (coalesce(f.query,'')='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),lower(f.query))>0)
+   ))
+)`
+
+const marketRentalArchive = `UNION ALL (
+ SELECT DISTINCT ON (a.source,a.offer_id)
+    a.source,a.offer_id::text,'historical',NULL::geometry,a.scraped_at,0,NULL::uuid,
+    'unknown',a.url,NULL::text,NULL::jsonb,a.property_type,a.neighborhood,NULL::text,
+    a.area_sqm,NULL::numeric,false,NULL::text,a.price_eur,NULL::numeric,a.floor
+ FROM rental_baselines a
+ WHERE a.source=ANY(@sources) AND a.offer_id IS NOT NULL
+   AND NOT EXISTS (SELECT FROM offers o WHERE o.source=a.source AND o.external_id=a.offer_id::text)
+ ORDER BY a.source,a.offer_id,a.scraped_at DESC NULLS LAST,a.url)`
+
+const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_group'-'category') ||
+  jsonb_build_object('source',split_part(p.source,'_',1), 'offer_id',p.external_id::bigint,
+   'lat',ST_Y(p.location), 'lng',ST_X(p.location), 'scraped_at',p.last_seen, 'history','[]'::jsonb,
+   'resolution',NULL::jsonb /* card resolution */,
+   'other_listings',(SELECT jsonb_agg(jsonb_build_object('source',split_part(g.source,'_',1),
+     'offer_id',g.external_id::bigint,'url',obs.canonical_url) ORDER BY g.rank)
+     FROM grouped g JOIN offers alt USING(source,external_id)
+     JOIN offer_observations obs ON obs.id=alt.current_observation
+     WHERE g.property_group=p.property_group AND g.rank>1 AND p.lifecycle='active'))`
+
+const marketEvents = `, event_changes AS NOT MATERIALIZED (
+ SELECT e.id, run.observed_at AS at, l.source, l.external_id, l.neighborhood, e.transition AS kind,
+    e.old_values AS before, e.new_values AS after,
+    CASE WHEN e.transition='price_changed'
+      AND (e.old_values->>'price_eur')::numeric>0 AND (e.new_values->>'price_eur')::numeric>0
+      AND coalesce((e.old_values->>'price_from')::boolean,false)=coalesce((e.new_values->>'price_from')::boolean,false)
+      AND e.old_values->>'vat' IS NOT DISTINCT FROM e.new_values->>'vat'
+      AND e.old_values->>'currency' IS NOT DISTINCT FROM e.new_values->>'currency'
+      AND e.old_values->>'period' IS NOT DISTINCT FROM e.new_values->>'period'
+      THEN 100*((e.new_values->>'price_eur')::numeric/(e.old_values->>'price_eur')::numeric-1) END AS movement
+ FROM ingestion_runs run JOIN offer_events e ON e.run_id=run.id
+ JOIN offer_observations obs ON obs.id=e.observation_id
+ JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
+ WHERE run.source=ANY(@sources) AND run.status='complete' AND run.mode='collect'
+   AND run.observed_at IS NOT NULL
+   AND (@from::timestamptz IS NULL OR run.observed_at>=@from)
+   AND (@through::timestamptz IS NULL OR run.observed_at<@through)
+   AND (@publishedFrom::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)>=@publishedFrom)
+   AND (@publishedThrough::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)<@publishedThrough)
+), changes AS NOT MATERIALIZED (
+ SELECT e.*, CASE WHEN movement<0 THEN 'cut' WHEN movement>0 THEN 'increase' ELSE kind END AS label
+ FROM event_changes e
+), selected_changes AS NOT MATERIALIZED (
+ SELECT * FROM changes
+ WHERE (@kind::text='' OR label=@kind OR (@kind='price_changes' AND kind='price_changed'))
+   AND NOT (id::text=ANY(@reviewed::text[])) AND (@percent::float8 IS NULL OR abs(movement)>=@percent)
+)`
+
+const marketEventPage = `, event_page AS MATERIALIZED (
+ SELECT * FROM selected_changes
+ WHERE (@afterID::bigint IS NULL OR (at,id)<(@afterTime::timestamptz,@afterID))
+ ORDER BY at DESC,id DESC LIMIT (@limit::int+1)
+), page AS MATERIALIZED (
+ SELECT * FROM event_page ORDER BY at DESC,id DESC LIMIT @limit
+), card_keys AS (
+ SELECT DISTINCT source, external_id FROM page
+), cards AS (
+ SELECT ` + marketCard + ` AS card FROM categorized p JOIN card_keys USING (source,external_id)
+)`
+
+const marketMeta = `, meta AS (
+ SELECT coalesce(jsonb_object_agg(split_part(s.source,'_',1),s.last_successful_cursor),'{}'::jsonb) AS clocks,
+   coalesce(jsonb_object_agg(split_part(s.source,'_',1),latest.status),'{}'::jsonb) AS scan_status,
+   max(s.last_successful_cursor) AS observed_at,
+   coalesce(string_agg(s.source||':'||coalesce(s.last_successful_cursor::text,''),',' ORDER BY s.source),'') AS version
+ FROM sources s LEFT JOIN LATERAL (
+    SELECT status FROM ingestion_runs WHERE source=s.source ORDER BY started_at DESC LIMIT 1
+ ) latest ON true
+ WHERE s.source=ANY(@sources)
+)`
+
+const marketEventResult = `
+ SELECT to_jsonb(meta)||jsonb_build_object(
+   'offers',coalesce((SELECT jsonb_agg(card) FROM cards),'[]'::jsonb),
+   'events',coalesce((SELECT jsonb_agg(
+    jsonb_build_object('id',id::text,'at',at,'source',split_part(source,'_',1),
+    'offer_id',external_id::bigint,'kind',kind,'before',before,'after',after)
+    ORDER BY at DESC,id DESC) FROM page),'[]'::jsonb),
+   'next_event',CASE WHEN (SELECT count(*) FROM event_page)>@limit THEN
+    (SELECT jsonb_build_object('after_time',at,'after_id',id::text) FROM page ORDER BY at,id LIMIT 1) END,
+   'counts',CASE WHEN @view::text='summary' THEN
+      coalesce((SELECT jsonb_object_agg(label,n) FROM (SELECT label,count(*) AS n FROM changes GROUP BY label) c),'{}'::jsonb) END,
+   'active',CASE WHEN @view='summary' THEN (SELECT count(*) FROM filtered WHERE lifecycle='active') END,
+   'unplaced',CASE WHEN @view='summary' THEN (SELECT count(*) FROM filtered WHERE lifecycle='active' AND location IS NULL) END,
+   'covered',EXISTS (SELECT FROM ingestion_runs WHERE source=ANY(@sources) AND mode='collect' AND status='complete'
+      AND (@source='' OR source=@source) AND (@from::timestamptz IS NULL OR observed_at>=@from)
+      AND (@through::timestamptz IS NULL OR observed_at<@through)),
+   'types',(SELECT coalesce(jsonb_agg(category ORDER BY category),'[]'::jsonb) FROM
+     (SELECT DISTINCT category FROM categorized WHERE lifecycle='active') t),
+   'areas',CASE WHEN @view='summary' THEN coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.count DESC,a.neighborhood)
+     FROM (SELECT neighborhood,count(*) FROM filtered WHERE lifecycle='active' AND neighborhood<>'' GROUP BY neighborhood
+           ORDER BY count(*) DESC,neighborhood LIMIT 12) a),'[]'::jsonb) END
+ ) FROM meta`
+
+const marketInventoryPage = `, inventory_page AS MATERIALIZED (
+ SELECT * FROM filtered
+ WHERE (CASE @view::text WHEN 'archive' THEN lifecycle <> 'active' WHEN 'watchlist' THEN true ELSE lifecycle='active' END)
+   AND (@view<>'no-pin' OR location IS NULL)
+   AND (@afterSource::text='' OR (source,external_id)>(@afterSource,@afterOffer::text))
+   AND (coalesce(cardinality(@bounds::float8[]),0)=0 OR
+        location && ST_MakeEnvelope((@bounds::float8[])[1],(@bounds::float8[])[2],(@bounds::float8[])[3],(@bounds::float8[])[4],4326))
+ ORDER BY source,external_id LIMIT (@limit::int+1)
+), cards AS (
+ SELECT source,external_id,` + marketCard + ` AS card
+ FROM (SELECT * FROM inventory_page ORDER BY source,external_id LIMIT @limit) p
+)`
+
+const marketInventoryResult = `
+ SELECT to_jsonb(meta)||jsonb_build_object(
+   'offers',coalesce((SELECT jsonb_agg(card ORDER BY source,external_id) FROM cards),'[]'::jsonb),
+   'next_offer',CASE WHEN (SELECT count(*) FROM inventory_page)>@limit THEN
+     (SELECT jsonb_build_object('after_source',source,'after_offer',external_id)
+      FROM cards ORDER BY source DESC,external_id DESC LIMIT 1) END
+ ) FROM meta`
+
+// A viewport either returns every point within its cap or covers the entire
+// viewport with a fixed grid. No sources or districts disappear at the cap.
+const marketViewport = `, extent AS (
+ SELECT (@bounds::float8[])[1] AS west, (@bounds::float8[])[2] AS south,
+        (@bounds::float8[])[3] AS east, (@bounds::float8[])[4] AS north
+), visible AS MATERIALIZED (
+ SELECT l.* FROM filtered l CROSS JOIN extent
+ WHERE lifecycle='active' AND location && ST_MakeEnvelope(west,south,east,north,4326)
+), density AS (
+ SELECT count(*) AS total, @cluster::boolean OR (NOT @pins::boolean AND count(*)>@limit::int) AS clustered FROM visible
+), cells AS (
+ SELECT least(7,floor(8*(ST_X(location)-west)/(east-west))) AS x,
+        least(7,floor(8*(ST_Y(location)-south)/(north-south))) AS y,
+        avg(ST_X(location)) AS lng, avg(ST_Y(location)) AS lat, count(*) AS count
+ FROM visible CROSS JOIN extent CROSS JOIN density WHERE clustered GROUP BY 1,2
+), visible_page AS MATERIALIZED (
+ SELECT v.* FROM visible v CROSS JOIN density WHERE NOT clustered
+ AND (@afterSource::text='' OR (source,external_id)>(@afterSource,@afterOffer::text))
+ ORDER BY source,external_id LIMIT (@limit::int+1)
+), cards AS (
+ SELECT source,external_id,` + marketCard + ` AS card
+ FROM (SELECT * FROM visible_page ORDER BY source,external_id LIMIT @limit) p
+)`
+
+const marketViewportResult = `
+ SELECT to_jsonb(meta)||jsonb_build_object(
+   'offers',coalesce((SELECT jsonb_agg(card ORDER BY source,external_id) FROM cards),'[]'::jsonb),
+   'next_offer',CASE WHEN (SELECT count(*) FROM visible_page)>@limit THEN
+     (SELECT jsonb_build_object('after_source',source,'after_offer',external_id)
+      FROM cards ORDER BY source DESC,external_id DESC LIMIT 1) END,
+   'clusters',coalesce((SELECT jsonb_agg(to_jsonb(cells)-'x'-'y') FROM cells),'[]'::jsonb),
+   'total',(SELECT total FROM density),
+   'active',(SELECT count(*) FROM filtered WHERE lifecycle='active'),
+   'unplaced',(SELECT count(*) FROM filtered WHERE lifecycle='active' AND location IS NULL),
+   'types',(SELECT coalesce(jsonb_agg(category ORDER BY category),'[]'::jsonb) FROM
+     (SELECT DISTINCT category FROM categorized WHERE lifecycle='active') t)
+ ) FROM meta`
+
+const marketAnalyticsResult = `, active_stats AS MATERIALIZED (
+ SELECT neighborhood,price_per_sqm,greatest(0,floor(extract(epoch FROM (last_seen-first_seen))/86400)) AS span
+ FROM (SELECT f.*, o.first_seen FROM filtered f JOIN offers o USING(source,external_id) WHERE f.lifecycle='active') a
+), recent_scans AS (
+ SELECT split_part(source,'_',1) AS source,coalesce(observed_at,started_at) AS at,status,counts->'total' AS total,counts->'unplaced' AS unplaced
+ FROM ingestion_runs WHERE source=ANY(@sources) AND mode='collect' AND (@source='' OR source=@source)
+   AND (@from::timestamptz IS NULL OR coalesce(observed_at,started_at)>=@from)
+   AND (@through::timestamptz IS NULL OR coalesce(observed_at,started_at)<@through)
+ ORDER BY at DESC LIMIT 50
+), daily AS (
+ SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,label,count(*) FROM changes GROUP BY day,label
+ ORDER BY day DESC,label LIMIT 3000
+)
+ SELECT to_jsonb(meta)||jsonb_build_object(
+   'daily',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC,label) FROM daily d),'[]'::jsonb),
+   'scans',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
+   'districts',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY count DESC,name)
+     FROM (SELECT neighborhood AS name,count(*),count(price_per_sqm) AS n,
+            round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median
+           FROM active_stats WHERE neighborhood<>'' GROUP BY neighborhood) d),'[]'::jsonb),
+   'pricing',(SELECT jsonb_build_object(
+       'low',round((percentile_cont(.25) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2),
+       'high',round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2),
+       'span',round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2),
+       'priced',count(price_per_sqm),'offers',count(*)) FROM active_stats)
+ ) FROM meta`
+
+func marketDetail(sale bool) string {
+	baseline := ""
+	if !sale {
+		baseline = `
+ UNION ALL
+ SELECT scraped_at,price_eur,NULL::numeric,area_sqm,NULL::numeric,false,'unknown',url,true
+ FROM rental_baselines WHERE source=@offerSource AND offer_id=@offer::bigint AND scraped_at IS NOT NULL`
+	}
+	return `, target AS (
+ SELECT * FROM categorized WHERE source=@offerSource::text AND external_id=@offer::text
+), history_samples AS (
+ SELECT o.observed_at,(o.fields->>'price_eur')::numeric AS price_eur,(o.fields->>'price_usd')::numeric AS price_usd,
+        nullif(o.fields->>'area_sqm','')::numeric AS area_sqm,
+        (o.fields->>'area_max_sqm')::numeric AS area_max_sqm,
+        coalesce((o.fields->>'price_from')::boolean,false) AS price_from,
+        o.fields->>'vat' AS vat,o.canonical_url AS url,false AS baseline
+ FROM offer_observations o
+ WHERE o.source=@offerSource AND o.external_id=@offer
+   AND EXISTS (SELECT FROM offer_events e WHERE e.observation_id=o.id
+       AND e.transition IN ('new','price_changed','terms_changed','relisted'))
+ ` + baseline + `
+), history_ordered AS (
+ SELECT *,lag(baseline) OVER w AS prior_baseline,
+     lag(ROW(price_eur,price_usd,area_sqm,area_max_sqm,price_from,vat,url)) OVER w AS previous
+ FROM history_samples WINDOW w AS (ORDER BY observed_at,baseline DESC)
+), history AS (
+ SELECT jsonb_agg(to_jsonb(h)-'previous'-'prior_baseline' ORDER BY observed_at DESC,baseline) AS points
+ FROM (SELECT *, CASE WHEN NOT price_from AND area_max_sqm IS NULL THEN round(price_eur/nullif(area_sqm,0),2) END AS price_per_sqm
+       FROM history_ordered WHERE prior_baseline IS NULL OR prior_baseline OR
+          ROW(price_eur,price_usd,area_sqm,area_max_sqm,price_from,vat,url) IS DISTINCT FROM previous
+       ORDER BY observed_at DESC,baseline LIMIT 100) h
+), events AS (
+ SELECT jsonb_agg(to_jsonb(e) ORDER BY at DESC,id::bigint DESC) AS items
+ FROM (SELECT e.id::text,run.observed_at AS at,split_part(o.source,'_',1) AS source,
+       o.external_id::bigint AS offer_id,e.transition AS kind,e.old_values AS before,e.new_values AS after
+    FROM offer_observations o JOIN offer_events e ON e.observation_id=o.id
+    JOIN ingestion_runs run ON run.id=e.run_id
+    WHERE o.source=@offerSource AND o.external_id=@offer AND run.status='complete' AND run.mode='collect'
+    ORDER BY run.observed_at DESC,e.id DESC LIMIT 50) e
+)
+ SELECT jsonb_build_object(
+   'offers',coalesce((SELECT jsonb_agg((` + marketCard + `) ||
+       jsonb_build_object('history',coalesce((SELECT points FROM history),'[]'::jsonb))) FROM target p),'[]'::jsonb),
+   'events',coalesce((SELECT items FROM events),'[]'::jsonb))`
+}

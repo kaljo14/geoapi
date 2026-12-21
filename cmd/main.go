@@ -51,8 +51,14 @@ func main() {
 			logger.Fatal("failed to run migrations", zap.Error(err))
 		}
 
-		var err error
-		pool, err = pgxpool.New(ctx, cfg.DatabaseURL)
+		poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+		if err != nil {
+			logger.Fatal("failed to configure db pool", zap.Error(err))
+		}
+		if poolConfig.MaxConns > 6 {
+			poolConfig.MaxConns = 6
+		}
+		pool, err = pgxpool.NewWithConfig(ctx, poolConfig)
 		if err != nil {
 			logger.Fatal("failed to create db pool", zap.Error(err))
 		}
@@ -82,8 +88,12 @@ func main() {
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil {
-		r.Get("/api/sale-offers", handler.SaleOffers(pool, logger))
-		r.Get("/api/rental-offers", handler.RentalOffers(pool, logger, false))
+		sales := handler.SaleOffers(pool, logger)
+		rentals := handler.RentalOffers(pool, logger, false)
+		r.Get("/api/sale-offers", sales)
+		r.Post("/api/sale-offers", sales)
+		r.Get("/api/rental-offers", rentals)
+		r.Post("/api/rental-offers", rentals)
 		if os.Getenv("CADASTRE_ENABLED") == "1" {
 			handler.RegisterCadastre(r, pool, logger)
 			if os.Getenv("LOCAL_MAP") == "1" && os.Getenv("LOCAL_RENTAL_REVIEW") == "1" {

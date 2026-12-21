@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS offer_observations_listing,offer_events_run,ingestion_runs_activity,ingestion_runs_latest_source;

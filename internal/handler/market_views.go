@@ -1,0 +1,273 @@
+package handler
+
+import (
+	"encoding/json"
+	"errors"
+	"math"
+	"net/http"
+	"net/url"
+	"os"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"go.uber.org/zap"
+)
+
+func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, log *zap.Logger, sale bool, queueWait time.Duration) bool {
+	q := r.URL.Query()
+	if r.Method == http.MethodPost {
+		var params map[string]string
+		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
+		if err := decoder.Decode(&params); err != nil {
+			http.Error(w, "Invalid market filters", http.StatusBadRequest)
+			return true
+		}
+		q = make(url.Values, len(params))
+		for name, value := range params {
+			q.Set(name, value)
+		}
+	}
+	view := q.Get("view")
+	switch view {
+	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist":
+	default:
+		return false
+	}
+	started := time.Now()
+	args, err := marketParams(q, sale)
+	if err != nil {
+		http.Error(w, "Invalid market filters or cursor", http.StatusBadRequest)
+		return true
+	}
+
+	query := marketBase
+	if !sale && (view == "archive" || view == "detail") {
+		query = strings.Replace(query, "/* rental archive */", marketRentalArchive, 1)
+	}
+
+	switch view {
+	case "summary", "activity":
+		query += marketEvents + marketEventPage + marketMeta + marketEventResult
+	case "analytics":
+		query += marketEvents + marketMeta + marketAnalyticsResult
+	case "detail":
+		query += marketDetail(sale)
+	case "version":
+		query = "WITH " + strings.TrimPrefix(marketMeta, ", ") + " SELECT to_jsonb(meta) FROM meta"
+	case "viewport":
+		query += marketViewport + marketMeta + marketViewportResult
+	default:
+		query += marketInventoryPage + marketMeta + marketInventoryResult
+	}
+
+	if !sale && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
+		// The cadastre view aggregates candidate buildings. Resolve only selected cards.
+		query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", `(SELECT rm.resolution FROM rental_map rm
+		  WHERE rm.source=p.source AND rm.external_id=p.external_id AND p.lifecycle='active')`)
+	}
+
+	var body []byte
+	acquireStarted := time.Now()
+	var poolWait time.Duration
+	err = pgx.BeginTxFunc(r.Context(), pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		poolWait = time.Since(acquireStarted)
+		if _, err := tx.Exec(r.Context(), "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true)"); err != nil {
+			return err
+		}
+		return tx.QueryRow(r.Context(), query, args).Scan(&body)
+	})
+	if err != nil {
+		log.Warn("market read failed", zap.String("view", view), zap.Bool("sale", sale), zap.Duration("elapsed", time.Since(started)), zap.Error(err))
+		http.Error(w, "Market temporarily unavailable", http.StatusServiceUnavailable)
+		return true
+	}
+	if len(body) > 1024*1024 {
+		log.Warn("market response exceeded limit", zap.String("view", view), zap.Int("bytes", len(body)))
+		http.Error(w, "Market response too large", http.StatusServiceUnavailable)
+		return true
+	}
+	log.Info("market read", zap.String("view", view), zap.Bool("sale", sale), zap.Duration("elapsed", time.Since(started)), zap.Duration("queue_wait", queueWait), zap.Duration("pool_and_begin", poolWait), zap.Int("bytes", len(body)))
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Market-View", view)
+	if _, err := w.Write(body); err != nil {
+		log.Debug("market response canceled", zap.Error(err))
+	}
+	return true
+}
+
+func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
+	view := q.Get("view")
+	sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
+	if sale {
+		for i := range sources {
+			sources[i] += "_sale"
+		}
+	}
+
+	invalid := errors.New("invalid parameters")
+	limit := 50
+	if view == "summary" {
+		limit = 8
+	} else if view == "viewport" {
+		limit = 250
+	}
+	if raw := q.Get("limit"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > limit {
+			return nil, invalid
+		}
+		limit = n
+	}
+	var from, through, afterTime, publishedFrom, publishedThrough *time.Time
+	for name, dst := range map[string]**time.Time{"from": &from, "through": &through, "after_time": &afterTime, "published_from": &publishedFrom, "published_through": &publishedThrough} {
+		if raw := q.Get(name); raw != "" {
+			value, err := time.Parse(time.RFC3339Nano, raw)
+			if err != nil {
+				return nil, invalid
+			}
+			*dst = &value
+		}
+	}
+	var nums = make(map[string]*float64)
+	for _, name := range []string{"min", "max", "rate", "percent"} {
+		if raw := q.Get(name); raw != "" {
+			value, err := strconv.ParseFloat(raw, 64)
+			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
+				return nil, invalid
+			}
+			nums[name] = &value
+		}
+	}
+	var bounds []float64
+	if raw := q.Get("bounds"); raw != "" {
+		for _, part := range strings.Split(raw, ",") {
+			value, err := strconv.ParseFloat(part, 64)
+			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+				return nil, invalid
+			}
+			bounds = append(bounds, value)
+		}
+		if len(bounds) != 4 || bounds[0] < -180 || bounds[1] < -90 || bounds[2] > 180 || bounds[3] > 90 || bounds[0] >= bounds[2] || bounds[1] >= bounds[3] {
+			return nil, invalid
+		}
+	}
+	if view == "viewport" && len(bounds) == 0 {
+		return nil, invalid
+	}
+
+	var polygon *string
+	if raw := q.Get("polygon"); raw != "" {
+		var vertices [][]float64
+		if len(raw) > 8192 || json.Unmarshal([]byte(raw), &vertices) != nil || len(vertices) < 3 || len(vertices) > 200 {
+			return nil, invalid
+		}
+		for _, v := range vertices {
+			if len(v) != 2 || v[0] < -180 || v[0] > 180 || v[1] < -90 || v[1] > 90 {
+				return nil, invalid
+			}
+		}
+		vertices = append(vertices, vertices[0])
+		shape, _ := json.Marshal(struct {
+			Type        string        `json:"type"`
+			Coordinates [][][]float64 `json:"coordinates"`
+		}{"Polygon", [][][]float64{vertices}})
+		encoded := string(shape)
+		polygon = &encoded
+	}
+
+	var afterID *int64
+	if raw := q.Get("after_id"); raw != "" {
+		value, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || value < 1 {
+			return nil, invalid
+		}
+		afterID = &value
+	}
+	if (view == "activity" || view == "summary") && (afterID == nil) != (afterTime == nil) {
+		return nil, invalid
+	}
+	if len(q.Get("query")) > 256 || len(q.Get("district")) > 128 || len(q.Get("type")) > 128 ||
+		len(q.Get("after_offer")) > 32 || len(q.Get("offer")) > 32 {
+		return nil, invalid
+	}
+	source := q.Get("source")
+	if source != "" {
+		if sale {
+			source += "_sale"
+		}
+		if !slices.Contains(sources, source) {
+			return nil, invalid
+		}
+	}
+	offerSource := q.Get("offer_source")
+	if offerSource != "" && sale {
+		offerSource += "_sale"
+	}
+	if view == "detail" {
+		id, err := strconv.ParseInt(q.Get("offer"), 10, 64)
+		if !slices.Contains(sources, offerSource) || err != nil || id < 1 {
+			return nil, invalid
+		}
+	}
+	watched := q.Has("stars") || q.Has("searches") || view == "watchlist"
+	stars := []string{}
+	if raw := q.Get("stars"); raw != "" {
+		if len(raw) > 24000 || json.Unmarshal([]byte(raw), &stars) != nil || len(stars) > 500 {
+			return nil, invalid
+		}
+	}
+	type savedFilter struct {
+		Polygon  [][]float64 `json:"polygon"`
+		Source   string      `json:"source"`
+		Type     string      `json:"type"`
+		District string      `json:"district"`
+		Location string      `json:"location"`
+		Query    string      `json:"query"`
+		Max      *float64    `json:"max"`
+		Min      *float64    `json:"min"`
+		Rate     *float64    `json:"rate"`
+	}
+	searches := []savedFilter{}
+	if raw := q.Get("searches"); raw != "" {
+		if len(raw) > 24000 || json.Unmarshal([]byte(raw), &searches) != nil || len(searches) > 50 {
+			return nil, invalid
+		}
+	}
+	for _, saved := range searches {
+		if len(saved.Polygon) > 200 {
+			return nil, invalid
+		}
+		for _, point := range saved.Polygon {
+			if len(point) != 2 || point[0] < -180 || point[0] > 180 || point[1] < -90 || point[1] > 90 {
+				return nil, invalid
+			}
+		}
+	}
+	encodedSearches, _ := json.Marshal(searches)
+	var reviewed []string
+	if raw := q.Get("reviewed"); raw != "" {
+		if len(raw) > 24000 || json.Unmarshal([]byte(raw), &reviewed) != nil || len(reviewed) > 1000 {
+			return nil, invalid
+		}
+	}
+	if reviewed == nil {
+		reviewed = []string{}
+	}
+	return pgx.NamedArgs{
+		"sources": sources, "source": source, "view": view, "limit": limit,
+		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
+		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
+		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),
+		"offerSource": offerSource, "offer": q.Get("offer"),
+		"kind": q.Get("kind"), "query": strings.ToLower(strings.TrimSpace(q.Get("query"))),
+		"district": q.Get("district"), "type": q.Get("type"), "location": q.Get("location"),
+		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],
+		"polygon": polygon, "bounds": bounds, "cluster": q.Get("cluster") == "1", "pins": q.Get("pins") == "1",
+		"watched": watched, "stars": stars, "searches": string(encodedSearches), "reviewed": reviewed,
+	}, nil
+}

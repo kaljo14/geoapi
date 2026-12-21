@@ -1,13 +1,22 @@
 package handler
 
 import (
+	"context"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.uber.org/zap"
 )
+
+// All listings reads share a small budget so they cannot occupy the API's
+// entire connection pool or queue indefinitely behind another listings query.
+var listingsSlots = make(chan struct{}, 2)
+
+// Allow only a small, short queue for simultaneous page opens.
+var listingsWaiting = make(chan struct{}, 4)
 
 // Return the active set and its source clock in one snapshot, including unplaced offers.
 func RentalOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly bool) http.HandlerFunc {
@@ -20,6 +29,42 @@ func SaleOffers(pool *pgxpool.Pool, logger *zap.Logger) http.HandlerFunc {
 
 func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case listingsWaiting <- struct{}{}:
+		default:
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, "Listings busy", http.StatusServiceUnavailable)
+			return
+		}
+		wait := time.NewTimer(500 * time.Millisecond)
+		defer wait.Stop()
+		queuedAt := time.Now()
+		select {
+		case listingsSlots <- struct{}{}:
+			<-listingsWaiting
+			defer func() { <-listingsSlots }()
+		case <-wait.C:
+			<-listingsWaiting
+			w.Header().Set("Retry-After", "2")
+			http.Error(w, "Listings busy", http.StatusServiceUnavailable)
+			return
+		case <-r.Context().Done():
+			<-listingsWaiting
+			return
+		}
+		queueWait := time.Since(queuedAt)
+
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
+		if !addressOnly && readMarketView(w, r, pool, logger, sale, queueWait) {
+			return
+		}
+
+		if r.Method != http.MethodGet {
+			http.Error(w, "Unknown market view", http.StatusBadRequest)
+			return
+		}
 		var body []byte
 		query := r.URL.Query()
 		withActivity := query.Get("activity") == "1"
@@ -122,11 +167,10 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 				inventoryTail += " AND o.location IS NULL"
 			}
 		}
-		ctx := r.Context()
 		err := pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 			// Parallel joins on the citywide inventory can exceed Docker's
 			// shared memory limit. Keep the setting local to this snapshot.
-			if _, err := tx.Exec(ctx, "SET LOCAL max_parallel_workers_per_gather=0"); err != nil {
+			if _, err := tx.Exec(ctx, "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true)"); err != nil {
 				return err
 			}
 			return tx.QueryRow(ctx, `

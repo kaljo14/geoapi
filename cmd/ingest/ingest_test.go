@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"strconv"
@@ -227,6 +228,7 @@ func TestPublication(t *testing.T) {
 	migrate("000053_apartment_sales", "up")
 	migrate("000054_imoti", "up")
 	migrate("000055_imot", "up")
+	migrate("000056_market_reads", "up")
 	for _, p := range []portal{imoti, imotiSale} {
 		path, kind, transaction, period, history := "наеми/офис", "Офис", "rent", "month", "rental_history"
 		if p.sale() {
@@ -350,6 +352,56 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, json.Unmarshal(res.Body.Bytes(), &payload))
 		return payload
 	}
+	bounded := func(query, view string) map[string]any {
+		t.Helper()
+		w := httptest.NewRecorder()
+		saleHandler(w, httptest.NewRequest(http.MethodGet, "/api/sale-offers?view="+view+query, nil))
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		require.Equal(t, view, w.Header().Get("X-Market-View"))
+		var result map[string]any
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &result))
+		return result
+	}
+	// The production monitor shows only complete collection runs.
+	sql("UPDATE ingestion_runs SET mode='collect' WHERE source LIKE '%_sale' AND status='complete'")
+	summary := bounded("", "summary")
+	require.EqualValues(t, 2, summary["active"])
+	require.EqualValues(t, 1, summary["unplaced"])
+	require.NotEmpty(t, summary["events"])
+	firstPage := bounded("&limit=1", "activity")
+	cursor := firstPage["next_event"].(map[string]any)
+	secondPage := bounded("&limit=1&after_id="+cursor["after_id"].(string)+"&after_time="+url.QueryEscape(cursor["after_time"].(string)), "activity")
+	require.NotEqual(t, firstPage["events"], secondPage["events"])
+	require.Len(t, bounded("&bounds=23.31,42.68,23.33,42.70", "viewport")["offers"], 1)
+	require.Len(t, bounded("", "no-pin")["offers"], 1)
+	require.Len(t, bounded("", "archive")["offers"], 1)
+	require.Len(t, bounded("&offer_source=address&offer=101", "detail")["offers"], 1)
+	require.Contains(t, bounded("", "analytics"), "pricing")
+	require.NotEmpty(t, bounded("", "version")["version"])
+	cluster := bounded("&bounds=23.31,42.68,23.33,42.70&cluster=1", "viewport")
+	require.Empty(t, cluster["offers"])
+	require.Len(t, cluster["clusters"], 1)
+	watchResponse := httptest.NewRecorder()
+	saleHandler(watchResponse, httptest.NewRequest(http.MethodPost, "/api/sale-offers",
+		strings.NewReader(`{"view":"watchlist","stars":"[\"address:101\"]"}`)))
+	require.Equal(t, http.StatusOK, watchResponse.Code, watchResponse.Body.String())
+	require.Contains(t, watchResponse.Body.String(), `"offer_id": 101`)
+	require.NotContains(t, watchResponse.Body.String(), `"offer_id": 901`)
+	invalid := httptest.NewRecorder()
+	saleHandler(invalid, httptest.NewRequest(http.MethodGet, "/api/sale-offers?view=inventory&limit=1000", nil))
+	require.Equal(t, http.StatusBadRequest, invalid.Code)
+
+	rentArchive := httptest.NewRecorder()
+	handler.RentalOffers(pool, zap.NewNop(), false)(rentArchive,
+		httptest.NewRequest(http.MethodGet, "/api/rental-offers?view=archive", nil))
+	require.Equal(t, http.StatusOK, rentArchive.Code, rentArchive.Body.String())
+	require.Contains(t, rentArchive.Body.String(), `"offer_id": 999`)
+	rentDetail := httptest.NewRecorder()
+	handler.RentalOffers(pool, zap.NewNop(), false)(rentDetail,
+		httptest.NewRequest(http.MethodGet, "/api/rental-offers?view=detail&offer_source=address&offer=999", nil))
+	require.Equal(t, http.StatusOK, rentDetail.Code, rentDetail.Body.String())
+	require.Contains(t, rentDetail.Body.String(), `"baseline": true`)
+
 	fullSale := saleResponse("", "")
 	mapSale := saleResponse("?view=map", "map")
 	require.Len(t, fullSale["archive"], 1)
