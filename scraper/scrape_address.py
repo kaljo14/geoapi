@@ -17,6 +17,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
 
 import httpx
+import recovery
 from bs4 import BeautifulSoup
 
 ROOT = "https://address.bg"
@@ -188,7 +189,8 @@ def retry_delay(header, attempt):
 
 
 class Reader:
-    def __init__(self, client, sleep=time.sleep, *, root=ROOT, encoding="utf-8"):
+    def __init__(self, client, sleep=time.sleep, *, root=ROOT, encoding="utf-8", sales=False):
+        self.delays = (5, 15, 30, 60, 120) if sales else (1, 2)
         self.root, self.encoding = root, encoding
         self.client, self.sleep = client, sleep
         self.rules = RobotFileParser()
@@ -204,7 +206,7 @@ class Reader:
     def fetch(self, url, robots=False, *, content_type="text/html"):
         if not url.startswith(self.root + "/") or (not robots and not self.rules.can_fetch(AGENT, url)):
             raise ValueError("access denied by policy")
-        for attempt in range(3):
+        for attempt in range(len(self.delays) + 1):
             if not robots or attempt:
                 self.sleep(self.interval)
             retry = None
@@ -213,6 +215,7 @@ class Reader:
                     if response.headers.get("cf-mitigated") == "challenge":
                         raise ValueError("challenge page")
                     if response.status_code in (429, 500, 502, 503, 504):
+                        reason = f"HTTP {response.status_code}"
                         retry = response.headers.get("retry-after")
                     else:
                         if response.status_code != 200:
@@ -226,11 +229,15 @@ class Reader:
                             if len(body) > 8_000_000:
                                 raise ValueError("page too large")
                         return body.decode("utf-8" if robots else self.encoding)
-            except httpx.TransportError:
-                pass
-            if attempt < 2:
-                self.sleep(retry_delay(retry, attempt))
-        raise ValueError("fetch retries exhausted")
+            except httpx.TransportError as error:
+                reason = type(error).__name__
+            print(f"GET {url} attempt={attempt + 1} error={reason}", file=sys.stderr)
+            if attempt < len(self.delays):
+                if len(self.delays) > 2:
+                    recovery.progress("retrying", attempt + 1, len(self.delays))
+                delay = retry_delay(retry, attempt)
+                self.sleep(max(delay, self.delays[attempt] + random.random()))
+        raise recovery.Recoverable(f"fetch retries exhausted {url} {reason}")
 
 
 def enrich_floor(row, item, fetch, cache):

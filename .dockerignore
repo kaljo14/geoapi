@@ -8,6 +8,7 @@ mcp-server
 *.dump
 !scraper/
 scraper/*
+!scraper/recovery.py
 !scraper/scrape_address.py
 !scraper/scrape_bgproperties.py
 !scraper/scrape_home2u.py
