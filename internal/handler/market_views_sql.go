@@ -93,20 +93,40 @@ const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_
      JOIN offer_observations obs ON obs.id=alt.current_observation
      WHERE g.property_group=p.property_group AND g.rank>1 AND p.lifecycle='active'))`
 
-const marketEvents = `, event_changes AS NOT MATERIALIZED (
+const marketEvents = `, first_inventory AS (
+ SELECT DISTINCT ON (source,scope_hash) id
+ FROM ingestion_runs WHERE source=ANY(@sources) AND status='complete'
+ ORDER BY source,scope_hash,observed_at,id
+), event_changes AS NOT MATERIALIZED (
  SELECT e.id, run.observed_at AS at, l.source, l.external_id, e.transition AS kind,
     e.old_values AS before, e.new_values AS after,
     CASE WHEN e.transition='price_changed'
-      AND (e.old_values->>'price_eur')::numeric>0 AND (e.new_values->>'price_eur')::numeric>0
+      AND prices.previous>0 AND prices.current>0
       AND coalesce((e.old_values->>'price_from')::boolean,false)=coalesce((e.new_values->>'price_from')::boolean,false)
       AND e.old_values->>'vat' IS NOT DISTINCT FROM e.new_values->>'vat'
       AND e.old_values->>'currency' IS NOT DISTINCT FROM e.new_values->>'currency'
+      AND coalesce(e.old_values->>'currency','EUR') IN ('EUR','USD')
       AND e.old_values->>'period' IS NOT DISTINCT FROM e.new_values->>'period'
-      THEN 100*((e.new_values->>'price_eur')::numeric/(e.old_values->>'price_eur')::numeric-1) END AS movement
+      AND e.old_values->>'transaction' IS NOT DISTINCT FROM e.new_values->>'transaction'
+      AND e.old_values->>'property_type' IS NOT DISTINCT FROM e.new_values->>'property_type'
+      AND (e.old_values->>'floor' IS NULL OR e.new_values->>'floor' IS NULL
+        OR (e.old_values->>'floor')::numeric=(e.new_values->>'floor')::numeric)
+      AND (e.old_values->>'area_sqm')::numeric>0
+      AND (e.old_values->>'area_sqm')::numeric=(e.new_values->>'area_sqm')::numeric
+      AND e.old_values->>'area_max_sqm' IS NULL AND e.new_values->>'area_max_sqm' IS NULL
+      THEN 100*(prices.current/prices.previous-1) END AS movement
  FROM ingestion_runs run JOIN offer_events e ON e.run_id=run.id
  JOIN offer_observations obs ON obs.id=e.observation_id
  JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
+ CROSS JOIN LATERAL (
+   SELECT CASE WHEN e.old_values->>'currency'='USD' THEN 'price_usd' ELSE 'price_eur' END AS field
+ ) price_field
+ CROSS JOIN LATERAL (
+   SELECT (e.old_values->>price_field.field)::numeric AS previous,
+          (e.new_values->>price_field.field)::numeric AS current
+ ) prices
  WHERE run.source=ANY(@sources) AND run.status='complete' AND run.mode='collect'
+   AND (e.transition<>'new' OR NOT EXISTS (SELECT FROM first_inventory WHERE id=run.id))
    AND run.observed_at IS NOT NULL
    AND (@from::timestamptz IS NULL OR run.observed_at>=@from)
    AND (@through::timestamptz IS NULL OR run.observed_at<@through)
@@ -250,12 +270,22 @@ const marketViewportResult = `
 const marketAnalyticsResult = `, active_stats AS MATERIALIZED (
  SELECT neighborhood,price_per_sqm,greatest(0,floor(extract(epoch FROM (last_seen-first_seen))/86400)) AS span
  FROM (SELECT f.*, o.first_seen FROM filtered f JOIN offers o USING(source,external_id) WHERE f.lifecycle='active') a
-), recent_scans AS (
- SELECT split_part(source,'_',1) AS source,coalesce(observed_at,started_at) AS at,status,counts->'total' AS total,counts->'unplaced' AS unplaced
+), period_scans AS (
+ SELECT split_part(source,'_',1) AS source,coalesce(observed_at,started_at) AS at,status,
+   counts->'total' AS total,counts->'unplaced' AS unplaced,
+   EXISTS (SELECT FROM first_inventory f WHERE f.id=ingestion_runs.id) AS baseline
  FROM ingestion_runs WHERE source=ANY(@sources) AND mode='collect' AND (@source='' OR source=@source)
    AND (@from::timestamptz IS NULL OR coalesce(observed_at,started_at)>=@from)
    AND (@through::timestamptz IS NULL OR coalesce(observed_at,started_at)<@through)
+), recent_scans AS (
+ SELECT * FROM period_scans
  ORDER BY at DESC LIMIT 50
+), scan_days AS (
+ SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,
+   count(*) FILTER (WHERE status='complete') AS completed,
+   count(DISTINCT source) FILTER (WHERE status='complete') AS portals,
+   count(*) FILTER (WHERE baseline) AS baselines
+ FROM period_scans GROUP BY day ORDER BY day DESC LIMIT 3000
 ), daily AS (
  SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,label,count(*) FROM changes GROUP BY day,label
  ORDER BY day DESC,label LIMIT 3000
@@ -263,6 +293,7 @@ const marketAnalyticsResult = `, active_stats AS MATERIALIZED (
  SELECT to_jsonb(meta)||jsonb_build_object(
    'daily',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC,label) FROM daily d),'[]'::jsonb),
    'scans',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
+   'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC) FROM scan_days d),'[]'::jsonb),
    'districts',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY count DESC,name)
      FROM (SELECT neighborhood AS name,count(*),count(price_per_sqm) AS n,
             round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median

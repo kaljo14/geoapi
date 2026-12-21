@@ -147,6 +147,14 @@ func run(ctx context.Context, args []string) error {
 			if err != nil {
 				return nil, err
 			}
+			if strings.HasSuffix(*file, ".gz") {
+				compressed, err := gzip.NewReader(r)
+				if err != nil {
+					return nil, errors.Join(err, r.Close())
+				}
+				s, parseErr := p.parse(compressed)
+				return s, errors.Join(parseErr, compressed.Close(), r.Close())
+			}
 			s, parseErr := p.parse(r)
 			return s, errors.Join(parseErr, r.Close())
 		}
@@ -196,7 +204,17 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return nil, fmt.Errorf("collector failed: %w", err)
 		}
-		return p.parse(&output)
+		s, err := p.parse(bytes.NewReader(output.Bytes()))
+		if err != nil {
+			return nil, err
+		}
+		if dir := os.Getenv("INGEST_ARCHIVE_DIR"); *local && *apply && dir != "" {
+			s.ArtifactRef, err = archiveScan(dir, p.key, output.Bytes())
+			if err != nil {
+				return nil, fmt.Errorf("archive validated scan: %w", err)
+			}
+		}
+		return s, nil
 	}
 	var result counts
 	if *port == 0 && !*local && !*shadow && !*publish {

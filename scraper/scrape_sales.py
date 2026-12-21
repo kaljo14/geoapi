@@ -112,7 +112,7 @@ def assemble_address(load, observed):
                 continue
             seen[key] = page, row
             if row:
-                rows.append(address.with_cover(row.copy(), item.get("imageUrl370")))
+                rows.append(row)
         if len(seen) == previous_size:
             raise ValueError("repeated Address page")
         counts.append(len(rows) - start)

@@ -27,17 +27,6 @@ func SaleOffers(pool *pgxpool.Pool, logger *zap.Logger) http.HandlerFunc {
 	return listingOffers(pool, logger, false, true)
 }
 
-// Include administrative grouping changes alongside collection state. The same
-// expression runs inside the inventory query so the revision describes its snapshot.
-const saleRevision = `md5(jsonb_build_array(
-    (SELECT jsonb_agg(jsonb_build_array(source,last_successful_cursor) ORDER BY source)
-     FROM sources JOIN revision_sources USING (source)),
-    (SELECT jsonb_agg(jsonb_build_array(id,status,observed_at,ended_at) ORDER BY id)
-     FROM ingestion_runs JOIN revision_sources USING (source)),
-    (SELECT jsonb_agg(jsonb_build_array(source,external_id,property_group) ORDER BY source,external_id)
-     FROM offers JOIN revision_sources USING (source) WHERE property_group IS NOT NULL)
-)::text)`
-
 func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		select {
@@ -97,18 +86,15 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 			activity = `'scans',coalesce((
                 SELECT json_agg(json_build_object(
                     'source',split_part(source,'_',1),'at',coalesce(observed_at,started_at),
-                    'status',status,'total',counts->'total','unplaced',counts->'unplaced',
-                    'baseline',first_inventory.id IS NOT NULL
+                    'status',status,'total',counts->'total','unplaced',counts->'unplaced'
                 ) ORDER BY coalesce(observed_at,started_at) DESC)
-                FROM ingestion_runs LEFT JOIN first_inventory USING (id)
-                WHERE source=ANY($2) AND mode='collect'
+                FROM ingestion_runs WHERE source=ANY($2) AND mode='collect'
             ),'[]'::json),
             'events',coalesce((
                 SELECT json_agg(json_build_object(
                     'id',e.id::text, 'source',split_part(b.source,'_',1),
                     'offer_id',b.external_id::bigint,'at',run.observed_at,
-                    'kind',e.transition,'before',e.old_values,'after',e.new_values,
-                    'baseline',e.transition='new' AND first_inventory.id IS NOT NULL
+                    'kind',e.transition,'before',e.old_values,'after',e.new_values
                 ) ORDER BY run.observed_at DESC, e.id DESC)
                 FROM offer_events e JOIN ingestion_runs run ON run.id=e.run_id
                 JOIN offer_observations b ON b.id=e.observation_id
@@ -221,7 +207,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
     FROM inventory i`+historyJoin+join+`
  )
  SELECT json_build_object(
-    `+activity+status+revision+`
+    `+activity+status+`
     'observed_at',(SELECT max(last_successful_cursor) FROM sources WHERE source=ANY($2) AND (NOT $1 OR source='address')),
     'clocks',(SELECT json_object_agg(split_part(source,'_',1),last_successful_cursor) FROM sources WHERE source=ANY($2) AND (NOT $1 OR source='address')),
     `+result+`

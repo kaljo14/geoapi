@@ -372,10 +372,16 @@ func TestPublication(t *testing.T) {
 	require.Empty(t, bounded("", "version")["scan_progress"])
 	// The production monitor shows only complete collection runs.
 	sql("UPDATE ingestion_runs SET mode='collect' WHERE source LIKE '%_sale' AND status='complete'")
+	sql(`INSERT INTO offer_events(observation_id,run_id,transition,old_values,new_values)
+	     SELECT e.observation_id,e.run_id,'terms_changed',e.old_values,e.new_values
+	     FROM offer_events e JOIN ingestion_runs r ON r.id=e.run_id
+	     WHERE r.source='address_sale' AND e.transition='price_changed' LIMIT 1`)
 	summary := bounded("", "summary")
 	require.EqualValues(t, 2, summary["active"])
 	require.EqualValues(t, 1, summary["unplaced"])
-	require.NotEmpty(t, summary["events"])
+	require.Len(t, summary["events"], 2)
+	require.NotContains(t, summary["counts"], "new")
+	require.EqualValues(t, 1, summary["counts"].(map[string]any)["cut"])
 	require.NotContains(t, summary, "areas")
 	require.NotEmpty(t, bounded("", "facets")["types"])
 	require.Contains(t, bounded("", "areas"), "areas")
@@ -387,7 +393,16 @@ func TestPublication(t *testing.T) {
 	require.Len(t, bounded("", "no-pin")["offers"], 1)
 	require.Len(t, bounded("", "archive")["offers"], 1)
 	require.Len(t, bounded("&offer_source=address&offer=101", "detail")["offers"], 1)
-	require.Contains(t, bounded("", "analytics"), "pricing")
+	analytics := bounded("", "analytics")
+	require.Contains(t, analytics, "pricing")
+	require.NotEmpty(t, analytics["scan_days"])
+	initialScans := 0
+	for _, scan := range analytics["scans"].([]any) {
+		if scan.(map[string]any)["baseline"] == true {
+			initialScans++
+		}
+	}
+	require.Equal(t, 3, initialScans)
 	require.NotEmpty(t, bounded("", "version")["version"])
 	cluster := bounded("&bounds=23.31,42.68,23.33,42.70&cluster=1", "viewport")
 	require.Empty(t, cluster["offers"])
