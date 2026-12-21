@@ -95,8 +95,9 @@ type observation struct {
 
 type scan struct {
 	manifest
-	Rows []observation
-	Hash string
+	Rows        []observation
+	Hash        string
+	ArtifactRef string
 }
 
 var listingURL = regexp.MustCompile(`^https://address\.bg/[\pL0-9_-]*offer[0-9]+/?$`)

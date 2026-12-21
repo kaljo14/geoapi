@@ -130,7 +130,7 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 		}
 		return result, nil
 	}
-	_, err = tx.Exec(ctx, `UPDATE ingestion_runs SET status=$2,counts=$3,ended_at=clock_timestamp() WHERE id=$1`, run, result.Status, result)
+	_, err = tx.Exec(ctx, `UPDATE ingestion_runs SET status=$2,counts=$3,artifact_ref=nullif($4,''),ended_at=clock_timestamp() WHERE id=$1`, run, result.Status, result, s.ArtifactRef)
 	if err != nil {
 		return
 	}
