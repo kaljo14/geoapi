@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Rental inspector · Lonctus</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f7;color:#162c37;font:15px/1.5 system-ui,sans-serif}
+main,header div{max-width:1080px;margin:auto;padding:20px}
+header{background:#102e36;color:white}
+header div,footer,.line,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header div,.line{justify-content:space-between}
+header a{color:#cbede8}
+h1{font-size:30px;letter-spacing:-1px;margin:10px 0 0}
+h2{font-size:17px;margin:0}
+p{margin:7px 0}
+small,#summary,#model{color:#49616d;font-size:14px}
+nav{margin:22px 0 12px}
+select,input,button{padding:9px 13px;border:1px solid #c7d4da;background:white;border-radius:7px;color:inherit;font:inherit}
+input{flex:1;min-width:170px}
+button{cursor:pointer;font-weight:550}
+button:hover{border-color:#087568}
+.primary{background:#04695f;color:white;border-color:#04695f}
+article{background:white;border:1px solid #dae2e5;border-radius:12px;padding:20px;margin:12px 0}
+a{color:#00655d;text-underline-offset:3px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;margin:14px 0}
+section div{background:#f3f7f8;padding:14px;border-radius:7px;overflow-wrap:anywhere}
+section b,section small{display:block}
+aside{border-left:3px solid #048876;padding-left:12px;margin:14px 0}
+#alert{color:#a03928}
+[hidden]{display:none}
+</style>
+<header><div><b>Lonctus &nbsp; / &nbsp; Inspector</b><a href="http://127.0.0.1:8888/">Back to map ↗</a></div></header>
+<main>
+<h1>Rental review</h1>
+<p id="summary"></p><p id="model"></p>
+<nav>
+<select id="decision" aria-label="Review status"><option value="open">Open</option><option value="confirmed">Confirmed</option><option value="dismissed">Dismissed</option></select>
+<select id="kind" aria-label="Finding type"><option value="">All checks</option><option>Rent outlier</option><option>Rent change</option><option>Invalid terms</option><option>Possible relisting</option><option>Possible duplicate</option><option>Cross-portal only</option><option>Same portal only</option></select>
+<input type="search" id="query" placeholder="District, portal, type or ID" aria-label="Search">
+<button id="reload">Refresh</button>
+</nav>
+<div class="line"><strong id="count" aria-live="polite"></strong><small>Decisions affect this queue only. Listings stay separate.</small></div>
+<p id="alert" role="alert"></p>
+<div id="list"></div>
+<button id="more" hidden>Show more</button>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+let flags = [], limit = 20
+function add(parent,tag,text){
+  const node=document.createElement(tag)
+  node.textContent=text ?? ''
+  parent.append(node)
+  return node
+}
+function reason(f) {
+  if(f.same_terms_new_id) return 'Withdrawn listing first, active listing second. Same portal and terms under a different ID.'
+  if(f.confirmed_same_unit) return 'Both listings are confirmed against the same cadastral unit.'
+  if(f.same_district_type_floor_area_rent) return 'District, type, floor, area and rent match. Separate units can share these terms.'
+  if(f.rule==='Possible duplicate') return 'Approximate pins '+f.approximate_distance_m+' m apart. Area differs by '+f.area_difference_percent+'%.'
+  if(f.rule==='Rent change') return 'Rent changed by '+f.change_percent+'% with the same area.'
+  if(f.rule==='Rent outlier') return f.times_district_median_per_sqm+'× the district median rent per m² across '+f.sample_size+' listings of this type and VAT status.'
+  return 'Check for zero or negative rent or floor area.'
+}
+function card(row){
+  const box=add($('list'),'article'), title=add(box,'div'), f=row.facts
+  title.className='line'
+  add(title,'h2',f.rule)
+  if('same_portal' in f) add(title,'small',f.same_portal?'Same portal':'Cross-portal')
+  add(box,'p',reason(f))
+  const grid=add(box,'section')
+  for(const o of row.listings){
+    const cell=add(grid,'div')
+    add(cell,'b',[o.property_type,o.neighborhood].filter(Boolean).join(' · '))
+    add(cell,'p',[o.price_eur==null?'Rent unknown':(o.price_from?'From ':'')+'€'+o.price_eur+'/mo',
+      o.area_sqm==null?'Area unknown':o.area_sqm+(o.area_max_sqm?'–'+o.area_max_sqm:'')+' m²',
+      o.floor==null?'Floor unknown':'Floor '+o.floor].join(' · '))
+    const label=o.source+' #'+o.offer_id
+    if(/^https:\/\//i.test(o.url)){
+      const a=add(cell,'a',label+' ↗')
+      a.href=o.url
+      a.target='_blank'
+      a.rel='noopener noreferrer'
+    } else add(cell,'small',label)
+  }
+  if(row.note){
+    const ai=add(box,'aside')
+    add(ai,'small',row.model+' · '+row.priority+' priority')
+    add(ai,'p',row.note)
+  }
+  const footer=add(box,'footer')
+  for(const action of row.decision==='open'?['confirmed','dismissed']:['open']){
+    const b=add(footer,'button',{confirmed:'Confirm flag',dismissed:'Dismiss',open:'Reopen'}[action])
+    if(action==='confirmed') b.className='primary'
+    b.onclick=async()=>{
+      b.disabled=true
+      try{
+        const res=await fetch('/review',{method:'POST',headers:{'X-Inspector':'1','Content-Type':'application/json'},
+          body:JSON.stringify({id:row.id,decision:row.decision,action})})
+        if(!res.ok) throw Error()
+        row.decision=action
+        $('alert').textContent=''
+        render()
+      }catch{b.disabled=false;$('alert').textContent='Decision could not be saved. Refresh and retry.'}
+    }
+  }
+}
+function render(){
+  const q=$('query').value.trim().toLowerCase(), k=$('kind').value
+  const rows=flags.filter(r=>r.decision===$('decision').value &&
+    (!k||k===r.facts.rule||(k==='Same portal only'&&r.facts.same_portal===true)||(k==='Cross-portal only'&&r.facts.same_portal===false)) &&
+    (!q||r.listings.some(o=>[o.neighborhood,o.property_type,o.source,o.offer_id].join(' ').toLowerCase().includes(q))))
+  $('list').replaceChildren()
+  $('count').textContent=rows.length+' findings'
+  rows.slice(0,limit).forEach(card)
+  $('more').hidden=rows.length<=limit
+}
+async function load(){
+  try{
+    const data=await (await fetch('/flags')).json()
+    flags=data.flags
+    $('summary').textContent=data.scan+(data.run?' · '+data.run.offers.toLocaleString()+' rentals · '+new Date(data.run.at.replace(' ','T')+'Z').toLocaleString():'')
+    $('model').textContent='OpenCode · '+data.ai
+    $('alert').textContent=''
+    render()
+  }catch{$('alert').textContent='Inspector unavailable. Refresh to try again.'}
+}
+for(const id of ['query','kind','decision']) $(id).oninput=()=>{limit=20;render()}
+$('more').onclick=()=>{limit+=20;render()}
+$('reload').onclick=load
+load()
+</script>
+</html>

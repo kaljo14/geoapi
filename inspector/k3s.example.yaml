@@ -1,0 +1,59 @@
+# Private test namespace only. Replace the image and read-only feed URL before applying.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inspector-reviews
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rental-inspector
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: rental-inspector}
+  template:
+    metadata:
+      labels: {app: rental-inspector}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: inspector
+          image: registry.example.invalid/lonctus/inspector:1
+          env:
+            - name: STATE
+              value: /state/reviews.sqlite
+            - name: RENTALS
+              value: http://rental-readonly.example.invalid/api/local/rental-offers
+            - name: AI_ENABLED
+              value: "1"
+          ports:
+            - containerPort: 8891
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: state, mountPath: /state}
+            - {name: scratch, mountPath: /tmp}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+      volumes:
+        - name: state
+          persistentVolumeClaim: {claimName: inspector-reviews}
+        - name: scratch
+          emptyDir: {sizeLimit: 256Mi}
