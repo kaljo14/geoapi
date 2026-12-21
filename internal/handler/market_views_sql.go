@@ -136,10 +136,12 @@ const marketEventPage = `, event_page AS MATERIALIZED (
 const marketMeta = `, meta AS (
  SELECT coalesce(jsonb_object_agg(split_part(s.source,'_',1),s.last_successful_cursor),'{}'::jsonb) AS clocks,
    coalesce(jsonb_object_agg(split_part(s.source,'_',1),latest.status),'{}'::jsonb) AS scan_status,
+   coalesce(jsonb_object_agg(split_part(s.source,'_',1),latest.counts)
+     FILTER (WHERE latest.status='running' AND latest.counts ? 'phase'),'{}'::jsonb) AS scan_progress,
    max(s.last_successful_cursor) AS observed_at,
    coalesce(string_agg(s.source||':'||coalesce(s.last_successful_cursor::text,''),',' ORDER BY s.source),'') AS version
  FROM sources s LEFT JOIN LATERAL (
-    SELECT status FROM ingestion_runs WHERE source=s.source ORDER BY started_at DESC LIMIT 1
+    SELECT status,counts FROM ingestion_runs WHERE source=s.source ORDER BY started_at DESC LIMIT 1
  ) latest ON true
  WHERE s.source=ANY(@sources)
 )`

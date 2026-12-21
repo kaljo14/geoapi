@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlencode
 
 import httpx
+import recovery
 import scrape_address as address
 import scrape_bgproperties as bg
 import scrape_home2u as home
@@ -25,52 +26,98 @@ def scan(source, search, counts, rows, observed):
                  last_page=len(counts), total=len(rows), observed_at=observed), *rows]
 
 
-def address_sales(fetch, observed):
+def address_page(fetch, page, observed):
+    url = f"{ADDRESS}&sort=price&page={page}"
+    last, total, items = address.search_page(fetch(url), page, max_pages=500, max_offers=10000)
+    if last != (total + 19) // 20 or len(items) != min(20, total - (page - 1) * 20):
+        raise ValueError("incomplete Address catalogue")
+    cards = {}
+    for item in items:
+        key = str(item["id"])
+        if key in cards:
+            raise ValueError("duplicate within Address page")
+        if item["operation_id"] != 1 or item["location_id"] != 4451:
+            raise ValueError("unexpected Address scope")
+        row = None
+        if item["is_active"] != 0:
+            kind = item["estateTypeLabel"]
+            if kind not in ("Гарсониера", "Мезонет", "Ателие") and not kind.endswith(" апартамент"):
+                raise ValueError("unexpected apartment type")
+            row = asdict(address.adapt(item, observed, sale=True))
+            address.with_cover(row, item.get("imageUrl370"))
+        cards[key] = row
+    return last, total, cards
+
+
+class Conflict(recovery.Recoverable):
+    def __init__(self, key, pages, fields):
+        self.pages = pages
+        super().__init__(f"conflicting Address listing id={key} pages={pages} fields={fields}")
+
+
+def address_sales(fetch, observed, cache=None):
+    if cache:
+        observed = recovery.start(cache, "address")
+    pages = {}
+
+    def load(page):
+        if page not in pages:
+            def read():
+                return address_page(fetch, page, observed)
+            pages[page] = recovery.checkpoint(cache / str(page), observed, read, fresh=page == 1) if cache else read()
+        return pages[page]
+
+    for attempt in range(3):
+        try:
+            result = assemble_address(load, observed)
+            if cache:
+                (cache / "address.start").unlink()
+            return result
+        except Conflict as error:
+            print(error, file=sys.stderr)
+            for page in error.pages:
+                del pages[page]
+                if cache:
+                    (cache / str(page)).unlink(missing_ok=True)
+            if attempt == 2:
+                raise
+            recovery.progress("recovering")
+
+
+def assemble_address(load, observed):
     rows, counts = [], []
-    # Pages move as the site promotes or inserts offers during a long scan.
-    # Require every page, bound drift, and count each portal ID only once.
     seen = {}
     overlap = 0
     for page in range(1, 501):
-        # Newest-first can shift almost a whole page as projects are refreshed.
-        last, total, items = address.search_page(fetch(f"{ADDRESS}&sort=price&page={page}"), page,
-                                                 max_pages=500, max_offers=10000)
+        last, total, cards = load(page)
         if page == 1:
             initial = total
             tolerance = initial // 100
-        if (abs(initial - total) > tolerance or last != (total + 19) // 20
-                or len(items) != min(20, total - (page - 1) * 20)):
+        if abs(initial - total) > tolerance:
             raise ValueError("incomplete Address catalogue")
         start = len(rows)
-        page_ids = set()
         previous_size = len(seen)
-        for item in items:
-            key = item["id"]
-            if key in page_ids:
-                raise ValueError("duplicate within Address page")
-            page_ids.add(key)
-            if item["operation_id"] != 1 or item["location_id"] != 4451:
-                raise ValueError("unexpected Address scope")
-            row = None
-            if item["is_active"] != 0:
-                kind = item["estateTypeLabel"]
-                if kind not in ("Гарсониера", "Мезонет", "Ателие") and not kind.endswith(" апартамент"):
-                    raise ValueError("unexpected apartment type")
-                row = asdict(address.adapt(item, observed, sale=True))
+        for key, row in cards.items():
             if key in seen:
                 overlap += 1
                 if overlap > tolerance:
                     raise ValueError("excessive Address overlap")
-                if seen[key] != row:
-                    raise ValueError("conflicting Address listing")
+                first_page, previous = seen[key]
+                if previous != row:
+                    fields = ["availability"] if not previous or not row else [
+                        field for field in previous if field != "image_url" and previous[field] != row[field]
+                    ]
+                    if fields:
+                        raise Conflict(key, (first_page, page), fields)
                 continue
-            seen[key] = row
+            seen[key] = page, row
             if row:
-                rows.append(address.with_cover(row.copy(), item.get("imageUrl370")))
+                rows.append(row)
         if len(seen) == previous_size:
             raise ValueError("repeated Address page")
         counts.append(len(rows) - start)
-        if page == 1 or page % 25 == 0:
+        if page == 1 or page % 25 == 0 or page == last:
+            recovery.progress("pages", page, last)
             print(f"Address page {page}/{last}, {len(rows)} active, {overlap} repeats", file=sys.stderr)
         if page == last:
             break
@@ -130,12 +177,17 @@ if __name__ == "__main__":
     try:
         with httpx.Client(headers={"User-Agent": address.AGENT, "Accept-Language": "bg" if root == address.ROOT else "en"},
                           timeout=30, trust_env=False) as client:
-            fetch = address.Reader(client, root=root, encoding="iso-8859-1" if root == bg.ROOT else "utf-8").fetch
+            def run(cache):
+                reader = address.Reader(client, sales=True)
+                return address_sales(reader.fetch, datetime.now(timezone.utc).isoformat(), cache)
+
             now = datetime.now(timezone.utc).isoformat()
-            if root == bg.ROOT:
-                records = bg.collect(fetch, now, sale=True)
+            if root == address.ROOT:
+                records = recovery.collect(run, source)
             else:
-                records = (address_sales if root == address.ROOT else home_sales)(fetch, now)
+                encoding = "iso-8859-1" if root == bg.ROOT else "utf-8"
+                fetch = address.Reader(client, root=root, encoding=encoding).fetch
+                records = bg.collect(fetch, now, sale=True) if root == bg.ROOT else home_sales(fetch, now)
             address.emit(records)
     except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError, httpx.HTTPError) as exc:
         reason = str(exc) if type(exc) is ValueError and re.fullmatch(r"[a-zA-Z0-9 -]{1,60}", str(exc)) else type(exc).__name__

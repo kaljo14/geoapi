@@ -362,6 +362,14 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &result))
 		return result
 	}
+	_, interrupted := addressSale.process(ctx, db, "collect", true, func() (*scan, error) {
+		addressSale.progress(ctx, db, "scan-progress pages 300 305")
+		progress := bounded("", "version")["scan_progress"].(map[string]any)
+		require.EqualValues(t, 300, progress["address"].(map[string]any)["done"])
+		return nil, fmt.Errorf("simulated interruption")
+	})
+	require.Error(t, interrupted)
+	require.Empty(t, bounded("", "version")["scan_progress"])
 	// The production monitor shows only complete collection runs.
 	sql("UPDATE ingestion_runs SET mode='collect' WHERE source LIKE '%_sale' AND status='complete'")
 	summary := bounded("", "summary")
