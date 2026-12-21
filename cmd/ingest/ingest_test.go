@@ -334,6 +334,60 @@ func TestPublication(t *testing.T) {
 		_, err = p.parse(bytes.NewBufferString(strings.Replace(data, "179743250986764", "179743250986765", 1)))
 		require.Error(t, err)
 	}
+	// The map keeps geolocated cards and their related listings. The full
+	// endpoint still includes unplaced and withdrawn properties with history.
+	sql("UPDATE offers SET location=ST_SetSRID(ST_MakePoint(23.32, 42.69),4326) WHERE source='address_sale'")
+	sql("UPDATE offers SET lifecycle='withdrawn', location=ST_SetSRID(ST_MakePoint(23.35, 42.68),4326) WHERE source='imot_sale'")
+	sql("UPDATE offers SET property_group=NULL WHERE source='imoti_sale'")
+	saleHandler := handler.SaleOffers(pool, zap.NewNop())
+	saleResponse := func(query, wantView string) map[string]any {
+		t.Helper()
+		res := httptest.NewRecorder()
+		saleHandler(res, httptest.NewRequest(http.MethodGet, "/api/sale-offers"+query, nil))
+		require.Equal(t, http.StatusOK, res.Code, res.Body.String())
+		require.Equal(t, wantView, res.Header().Get("X-Sale-Offers-View"))
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(res.Body.Bytes(), &payload))
+		return payload
+	}
+	fullSale := saleResponse("", "")
+	mapSale := saleResponse("?view=map", "map")
+	require.Len(t, fullSale["archive"], 1)
+	require.Empty(t, mapSale["archive"])
+	require.EqualValues(t, 1, mapSale["unplaced"])
+	unplacedSale := saleResponse("?view=unplaced", "unplaced")
+	unplacedOffers := unplacedSale["offers"].([]any)
+	require.Len(t, unplacedOffers, 1)
+	require.Empty(t, unplacedSale["archive"])
+	require.Equal(t, fullSale["clocks"], mapSale["clocks"])
+	require.Equal(t, fullSale["scan_status"], mapSale["scan_status"])
+	require.Equal(t, fullSale["observed_at"], mapSale["observed_at"])
+	offers := fullSale["offers"].([]any)
+	require.Len(t, offers, 2)
+	mapOffers := mapSale["offers"].([]any)
+	require.Len(t, mapOffers, 1)
+	for _, raw := range offers {
+		offer := raw.(map[string]any)
+		if offer["source"] == "imoti" {
+			require.Nil(t, offer["lat"])
+			require.Len(t, offer["history"], 1)
+			offer["history"] = []any{}
+			require.Equal(t, offer, unplacedOffers[0])
+			continue
+		}
+		require.Equal(t, "address", offer["source"])
+		require.Len(t, offer["history"], 2)
+		offer["history"] = []any{}
+		require.Equal(t, offer, mapOffers[0])
+	}
+	// A geolocated group still returns other portal links, even if they have no pin.
+	sql("UPDATE offers SET property_group='00000000-0000-0000-0000-000000000001' WHERE source='imoti_sale'")
+	groupedMap := saleResponse("?view=map", "map")
+	require.EqualValues(t, 0, groupedMap["unplaced"])
+	related := groupedMap["offers"].([]any)[0].(map[string]any)["other_listings"].([]any)
+	require.Len(t, related, 1)
+	require.Equal(t, "imoti", related[0].(map[string]any)["source"])
+	require.Contains(t, saleResponse("?view=map&activity=1", ""), "events")
 	migrate("000055_imot", "down")
 	migrate("000054_imoti", "down")
 	migrate("000053_apartment_sales", "down")
