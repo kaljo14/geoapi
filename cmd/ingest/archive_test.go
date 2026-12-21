@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -20,19 +21,16 @@ func TestArchiveScanPreservesReplayBytes(t *testing.T) {
 		if want := "imot_sale/" + digest(data) + ".jsonl.gz"; ref != want {
 			t.Fatalf("reference = %q, want %q", ref, want)
 		}
-		file, err := os.Open(filepath.Join(root, ref))
+		file, err := os.OpenInRoot(root, ref)
 		if err != nil {
 			t.Fatal(err)
 		}
 		reader, err := gzip.NewReader(file)
 		if err != nil {
-			file.Close()
-			t.Fatal(err)
+			t.Fatal(errors.Join(err, file.Close()))
 		}
 		saved, err := io.ReadAll(reader)
-		reader.Close()
-		file.Close()
-		if err != nil || !bytes.Equal(saved, data) {
+		if err := errors.Join(err, reader.Close(), file.Close()); err != nil || !bytes.Equal(saved, data) {
 			t.Fatalf("archived data = %q, read error = %v", saved, err)
 		}
 	}

@@ -3,6 +3,7 @@ package main
 import (
 	"compress/gzip"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -12,14 +13,11 @@ func archiveScan(directory, source string, data []byte) (string, error) {
 	if !filepath.IsAbs(directory) {
 		return "", fmt.Errorf("INGEST_ARCHIVE_DIR must be absolute")
 	}
-	if err := os.MkdirAll(directory, 0700); err != nil {
-		return "", err
-	}
 	root, err := os.OpenRoot(directory)
 	if err != nil {
 		return "", err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	if err := root.MkdirAll(source, 0700); err != nil {
 		return "", err
 	}
@@ -28,12 +26,11 @@ func archiveScan(directory, source string, data []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer root.Remove(tempName)
-	defer temp.Close()
+	defer func() { _ = root.Remove(tempName) }()
+	defer func() { _ = temp.Close() }()
 	compressed := gzip.NewWriter(temp)
 	if _, err := compressed.Write(data); err != nil {
-		compressed.Close()
-		return "", err
+		return "", errors.Join(err, compressed.Close())
 	}
 	if err := compressed.Close(); err != nil {
 		return "", err
@@ -52,8 +49,7 @@ func archiveScan(directory, source string, data []byte) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer dir.Close()
-	if err := dir.Sync(); err != nil {
+	if err := errors.Join(dir.Sync(), dir.Close()); err != nil {
 		return "", err
 	}
 	return filepath.ToSlash(name), nil
