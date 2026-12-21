@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 	_ "time/tzdata"
@@ -137,6 +139,7 @@ func run(ctx context.Context, args []string) error {
 		ctx, cancel = context.WithTimeout(ctx, 27*time.Minute)
 		defer cancel()
 	}
+	var db *pgx.Conn
 	load := func() (*scan, error) {
 		if mode == "replay" {
 			r, err := cliinput.Open(*file)
@@ -168,12 +171,31 @@ func run(ctx context.Context, args []string) error {
 		default:
 			return nil, errors.New("unsupported portal")
 		}
-		cmd.Stderr = os.Stderr
-		b, err := cmd.Output()
+		var output bytes.Buffer
+		cmd.Stdout = &output
+		stderr, err := cmd.StderrPipe()
+		if err != nil {
+			return nil, err
+		}
+		if err = cmd.Start(); err != nil {
+			return nil, err
+		}
+		logs := bufio.NewReader(stderr)
+		for {
+			line, readErr := logs.ReadString('\n')
+			fmt.Fprint(os.Stderr, line)
+			if *apply && strings.HasPrefix(line, "scan-progress ") {
+				p.progress(ctx, db, line)
+			}
+			if readErr != nil {
+				break
+			}
+		}
+		err = cmd.Wait()
 		if err != nil {
 			return nil, fmt.Errorf("collector failed: %w", err)
 		}
-		return p.parse(bytes.NewReader(b))
+		return p.parse(&output)
 	}
 	var result counts
 	if *port == 0 && !*local && !*shadow && !*publish {
@@ -183,7 +205,6 @@ func run(ctx context.Context, args []string) error {
 		}
 		result = summary(s)
 	} else {
-		var db *pgx.Conn
 		var err error
 		if *publish {
 			loc, e := time.LoadLocation("Europe/Sofia")
@@ -246,4 +267,26 @@ func connect(ctx context.Context, port uint) (*pgx.Conn, error) {
 		return nil, errors.New("expected marked disposable database")
 	}
 	return db, nil
+}
+
+// The source lock is held for the lifetime of the collector. Publication
+// replaces temporary progress with final counts in the same run.
+func (p portal) progress(ctx context.Context, db *pgx.Conn, line string) {
+	var phase string
+	var done, total int
+	if _, err := fmt.Sscanf(line, "scan-progress %s %d %d", &phase, &done, &total); err != nil {
+		return
+	}
+	switch phase {
+	case "pages", "districts", "waiting", "recovering", "retrying":
+	default:
+		return
+	}
+	_, err := db.Exec(ctx, `UPDATE ingestion_runs SET counts=jsonb_build_object(
+		'phase',$3::text,'done',$4::int,'expected',$5::int)
+		WHERE source=$1 AND scope_hash=$2 AND status='running'`,
+		p.key, digest([]byte(p.search)), phase, done, total)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "could not record scan progress:", err)
+	}
 }

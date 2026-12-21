@@ -12,6 +12,7 @@ from decimal import Decimal
 from urllib.parse import urlencode, urlsplit
 
 import httpx
+import recovery
 from lxml import html
 import scrape_address as common
 
@@ -82,7 +83,7 @@ def page_data(body, url):
     return (None if match[4] else int(match[3])), [card(node) for node in nodes]
 
 
-class CatalogueMoved(ValueError):
+class CatalogueMoved(recovery.Recoverable):
     """The portal changed while a district was being read."""
 
 
@@ -190,9 +191,27 @@ def collect(districts, load, observed, sale, refresh=None):
     seen, signatures, positions = {}, {}, {}
     total_raw = 0
     counts = []
-    for slug, expected in districts.items():
+    pending = list(districts)
+    completed = 0
+    for position, slug in enumerate(pending):
+        expected = districts[slug]
         local = set()
-        for items in read_district(load, base + '/' + slug, refresh):
+        try:
+            url = base + '/' + slug
+            batches = read_district(load, url, refresh)
+            # A resumed district may contain intact pages with stale totals.
+            # Refresh before merging so a retry cannot double-count listings.
+            if sale and refresh:
+                codes = {item["code"] for batch in batches for item in batch}
+                if abs(len(codes) - expected) > max(4, expected // 25):
+                    batches = read_district(refresh, url)
+        except recovery.Recoverable as error:
+            if not sale or position >= len(districts) or len(pending) >= len(districts) + 3:
+                raise
+            print(f"Imot deferring {slug}: {error}", file=sys.stderr)
+            pending.append(slug)
+            continue
+        for items in batches:
             page = len(counts)
             counts.append(0)
             for item in items:
@@ -208,6 +227,9 @@ def collect(districts, load, observed, sale, refresh=None):
         # The footer counts lag the individual district pages.
         if abs(len(local) - expected) > max(4, expected // 25):
             raise ValueError(f"Imot district coverage {slug}: {len(local)} vs {expected}")
+        if sale:
+            completed += 1
+            recovery.progress("districts", completed, len(districts))
         print(f"Imot {slug}: {len(local)} IDs ({len(seen)} total)", file=sys.stderr)
     if not seen or abs(len(seen) - sum(districts.values())) > max(1, sum(districts.values()) // 50):
         raise ValueError("incomplete Imot city inventory")
@@ -239,29 +261,18 @@ def live(fetch, sale, cache=None):
     observed = now.isoformat()
     if cache:
         cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-        marker = cache / ('sale.start' if sale else 'rent.start')
-        if marker.exists():
-            started = datetime.fromisoformat(marker.read_text())
-            if 0 <= (now - started).total_seconds() < 7200:
-                observed = started.isoformat()
-        marker.write_text(observed)
+        name = "sale" if sale else "rent"
+        observed = recovery.start(cache, name)
 
     def load(url, fresh=False):
         if not cache:
             return page_data(fetch(url), url)
-        # Only structured card facts and a snippet digest, never HTML or contacts.
         path = cache / url.split('/obiavi/')[1].replace('/', '_')
-        if not fresh and path.exists() and path.stat().st_mtime >= datetime.fromisoformat(observed).timestamp():
-            return json.loads(path.read_text())
-        data = page_data(fetch(url), url)
-        temp = path.with_name(path.name + '.tmp')
-        temp.write_text(json.dumps(data, ensure_ascii=False))
-        temp.replace(path)
-        return data
+        return recovery.checkpoint(path, observed, lambda: page_data(fetch(url), url), fresh)
 
     result = collect(districts, load, observed, sale, refresh=lambda url: load(url, fresh=True))
     if cache:
-        marker.unlink()
+        (cache / (name + ".start")).unlink()
     return result
 
 
@@ -273,5 +284,8 @@ if __name__ == "__main__":
     cache = os.getenv('IMOT_CHECKPOINT_DIR')
     with httpx.Client(headers={"User-Agent": common.AGENT, "Accept-Language": "bg"},
                       timeout=30, trust_env=False) as client:
-        reader = common.Reader(client, root=ROOT, encoding='cp1251')
-        common.emit(live(reader.fetch, args.sale, Path(cache) if cache else None))
+        def run(directory):
+            reader = common.Reader(client, root=ROOT, encoding='cp1251', sales=args.sale)
+            return live(reader.fetch, args.sale, directory or (Path(cache) if cache else None))
+
+        common.emit(recovery.collect(run, "imot_sale") if args.sale else run(None))
