@@ -12,3 +12,5 @@ scraper/*
 !scraper/scrape_bgproperties.py
 !scraper/scrape_home2u.py
 !scraper/scrape_sales.py
+!scraper/scrape_imot.py
+!scraper/scrape_imoti.py

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -122,7 +123,7 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 		}
 		return result, nil
 	}
-	_, err = tx.Exec(ctx, `UPDATE ingestion_runs SET status=$2,counts=$3,ended_at=clock_timestamp() WHERE id=$1`, run, result.Status, result)
+	_, err = tx.Exec(ctx, `UPDATE ingestion_runs SET status=$2,counts=$3,artifact_ref=nullif($4,''),ended_at=clock_timestamp() WHERE id=$1`, run, result.Status, result, s.ArtifactRef)
 	if err != nil {
 		return
 	}
@@ -131,11 +132,12 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 }
 
 type current struct {
-	obs             int64
-	data            []byte
-	hash, lifecycle string
-	misses          int
-	since           *time.Time
+	obs                    int64
+	data                   []byte
+	hash, lifecycle, cover string
+	reposts                []string
+	misses                 int
+	since                  *time.Time
 }
 
 func event(ctx context.Context, tx pgx.Tx, id int64, run, kind string, old, next []byte) error {
@@ -145,7 +147,8 @@ func event(ctx context.Context, tx pgx.Tx, id int64, run, kind string, old, next
 }
 
 func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, source string) error {
-	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields,b.content_hash,o.lifecycle,o.missing_count,o.missing_since
+	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields - 'image_url' - 'reposts',b.content_hash,o.lifecycle,o.missing_count,o.missing_since,
+ coalesce(b.fields->>'image_url',''),coalesce(b.fields->'reposts','[]'::jsonb)
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation WHERE o.source=$1`, source)
 	if err != nil {
 		return err
@@ -154,7 +157,7 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 	for rows.Next() {
 		var id string
 		var p current
-		if err = rows.Scan(&id, &p.obs, &p.data, &p.hash, &p.lifecycle, &p.misses, &p.since); err != nil {
+		if err = rows.Scan(&id, &p.obs, &p.data, &p.hash, &p.lifecycle, &p.misses, &p.since, &p.cover, &p.reposts); err != nil {
 			rows.Close()
 			return err
 		}
@@ -164,11 +167,20 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		return err
 	}
 	c.Compared = true
+	var unchanged []string
 	for _, o := range s.Rows {
 		key := strconv.FormatInt(o.ID, 10)
 		prev, found := prior[key]
 		delete(prior, key)
-		data, _ := json.Marshal(o)
+		// Store the cover and repost links on the observation, outside business hashes and event snapshots.
+		sameMedia := o.ImageURL == prev.cover && slices.Equal(o.Reposts, prev.reposts)
+		fields, _ := json.Marshal(o)
+		data := fields
+		if o.ImageURL != "" || len(o.Reposts) > 0 {
+			o.Reposts = nil
+			o.ImageURL = ""
+			data, _ = json.Marshal(o)
+		}
 		hash := digest(data)
 		var changes []string
 		if !found {
@@ -185,10 +197,10 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 				if err = json.Unmarshal(prev.data, &old); err != nil {
 					return err
 				}
-				if !equalPrice(old.Price, o.Price) {
+				if !equalPrice(old.Price, o.Price) || !equalPrice(old.PriceUSD, o.PriceUSD) {
 					changes = append(changes, "price_changed")
 				}
-				old.Price = o.Price
+				old.Price, old.PriceUSD, old.Currency = o.Price, o.PriceUSD, o.Currency
 				rest, _ := json.Marshal(old)
 				if digest(rest) != hash {
 					changes = append(changes, "terms_changed")
@@ -196,6 +208,12 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 			}
 		}
 		if run == "" {
+			continue
+		}
+		// Reuse identical Imot snapshots. Keep the last-seen clock and
+		// missing counters current without copying 50k observations per cycle.
+		if (source == imot.key || source == imotSale.key) && found && prev.lifecycle == "active" && prev.hash == hash && sameMedia {
+			unchanged = append(unchanged, key)
 			continue
 		}
 		quality := "approximate"
@@ -207,7 +225,7 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		}
 		var obs int64
 		err = tx.QueryRow(ctx, `INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
- VALUES ($1,$9,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, run, key, s.Observed, o.URL, data, hash, o.Geo, quality, source).Scan(&obs)
+ VALUES ($1,$9,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, run, key, s.Observed, o.URL, fields, hash, o.Geo, quality, source).Scan(&obs)
 		if err != nil {
 			return err
 		}
@@ -223,6 +241,16 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 			if err = event(ctx, tx, obs, run, kind, prev.data, data); err != nil {
 				return err
 			}
+		}
+	}
+	if len(unchanged) > 0 {
+		tag, err := tx.Exec(ctx, `UPDATE offers SET last_seen=$1,last_complete_run=$2,missing_count=0,missing_since=NULL
+            WHERE source=$3 AND external_id=ANY($4::text[])`, s.Observed, run, source, unchanged)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() != int64(len(unchanged)) {
+			return errors.New("incomplete Imot refresh")
 		}
 	}
 	for key, p := range prior {

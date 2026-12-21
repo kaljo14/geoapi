@@ -158,9 +158,9 @@ jobs:
           exit-code: '1'
 
   publish:
-    name: Publish release image
+    name: Build and publish backend image
     needs: [lint, test, secrets, secrets-gitleaks, sast-go, sast-python, dependencies, dependencies-python, iac]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     concurrency:
       group: image-${{ github.ref }}
@@ -172,6 +172,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate release version
+        if: startsWith(github.ref, 'refs/tags/v')
         id: version
         shell: bash
         env:
@@ -182,6 +183,19 @@ jobs:
             exit 1
           fi
           echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Validate publishing credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$DOCKERHUB_USERNAME" || -z "$DOCKERHUB_TOKEN" ]]; then
+            echo '::error::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in repository Actions secrets.'
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" == refs/heads/main && -z "$MAP_INFRA_DISPATCH_TOKEN" ]]; then
+            echo '::error::Set MAP_INFRA_DISPATCH_TOKEN with Contents write access to kaljo14/map-infra.'
+            exit 1
+          fi
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - name: Log in to Docker Hub
@@ -189,22 +203,73 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Build and push release
+      - name: Build and push backend
+        id: image
         uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: kaljo14/places-scraper:${{ steps.version.outputs.version }}
+          tags: kaljo14/places-scraper:${{ steps.version.outputs.version || format('sha-{0}', github.sha) }}
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Notify map-infra about the new image
-        if: env.MAP_INFRA_DISPATCH_TOKEN != ''
+        if: startsWith(github.ref, 'refs/tags/v') && env.MAP_INFRA_DISPATCH_TOKEN != ''
         env:
           GH_TOKEN: ${{ secrets.MAP_INFRA_DISPATCH_TOKEN }}
         run: |
           gh api --method POST repos/kaljo14/map-infra/dispatches \
             -f event_type=image-pushed
+      - name: Check out production infrastructure
+        if: github.ref == 'refs/heads/main'
+        uses: actions/checkout@v4
+        with:
+          repository: kaljo14/map-infra
+          ref: main
+          path: map-infra
+          token: ${{ secrets.MAP_INFRA_DISPATCH_TOKEN }}
+      - name: Update backend image digest for Flux
+        if: github.ref == 'refs/heads/main'
+        working-directory: map-infra
+        env:
+          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
+          SOURCE_SHA: ${{ github.sha }}
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import re
+
+          digest = os.environ["IMAGE_DIGEST"]
+          if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+              raise SystemExit("Build did not return a valid image digest")
+          path = Path("apps/places-scraper/deployment.yaml")
+          original = path.read_text()
+          updated, count = re.subn(
+              r"(?m)^(\s*image:\s*)kaljo14/places-scraper:[^\s]+$",
+              lambda match: match[1] + "kaljo14/places-scraper:sha-" + os.environ["SOURCE_SHA"] + "@" + digest,
+              original,
+          )
+          if count != 1:
+              raise SystemExit("Expected exactly one backend image reference")
+          path.write_text(updated)
+          PYTHON
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/places-scraper/deployment.yaml
+          if git diff --cached --quiet; then
+            echo 'Backend already uses this image digest.'
+            exit 0
+          fi
+          git commit -m "Deploy backend from geoapi ${SOURCE_SHA}"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+          done
+          echo '::error::Could not push the backend digest to map-infra/main.'
+          exit 1

@@ -21,6 +21,12 @@ type portal struct{ key, search, version string }
 var address = portal{"address", search, "address-v1"}
 var bulgarian = portal{"bgproperties", "https://www.bulgarianproperties.com/Shops_in_the_town_of_Sofia/index.html", "bgproperties-v1"}
 var home2u = portal{"home2u", "https://home2u.bg/en/shops-for-rent-in-sofia/", "home2u-v1"}
+var imot = portal{"imot", "https://www.imot.bg/obiavi/naemi/grad-sofiya", "imot-v1"}
+var imotSale = portal{"imot_sale", "https://www.imot.bg/obiavi/prodazhbi/grad-sofiya", "imot_sale-v1"}
+var imotURL = regexp.MustCompile(`^https://www\.imot\.bg/obiava-([12])[a-z]([0-9]{15})-(prodava|dava-pod-naem)-[a-z0-9-]+-grad-sofiya(?:-[a-z0-9-]+)?$`)
+var imoti = portal{"imoti", "https://imoti.bg/наеми/di:софия", "imoti-v1"}
+var imotiSale = portal{"imoti_sale", "https://imoti.bg/продажби/di:софия", "imoti_sale-v1"}
+var imotiURL = regexp.MustCompile(`^https://imoti\.bg/(наеми|продажби)/[\pL0-9_-]+/софия/[\pL0-9_-]+-([1-9][0-9]*)\.htm$`)
 var homeSaleURL = regexp.MustCompile(`^https://home2u\.bg/en/property/(?:[a-z0-9-]|%[89a-fA-F][0-9a-fA-F])+/$`)
 var homeURL = regexp.MustCompile(`^https://home2u\.bg/en/property/[a-z0-9-]+/$`)
 var addressSale = portal{"address_sale", "https://address.bg/sale/sofia/l4451?estateTypes=2,3,4,5,12,17,18", "address_sale-v1"}
@@ -30,7 +36,7 @@ var bgSaleURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za
 
 func (p portal) sale() bool { return strings.HasSuffix(p.key, "_sale") }
 
-var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian, home2u.key: home2u, addressSale.key: addressSale, bgSale.key: bgSale, homeSale.key: homeSale}
+var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian, home2u.key: home2u, addressSale.key: addressSale, bgSale.key: bgSale, homeSale.key: homeSale, imoti.key: imoti, imotiSale.key: imotiSale, imot.key: imot, imotSale.key: imotSale}
 var bgURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z_]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z_]+_for_rent_in_Sofia\.html$`)
 
 type manifest struct {
@@ -42,7 +48,32 @@ type manifest struct {
 	Observed time.Time `json:"observed_at"`
 }
 
+// Only accept property photos from the corresponding portal, never its agent avatars.
+var coverPaths = map[string]*regexp.Regexp{
+	"address":      regexp.MustCompile(`^https://address\.bg/storage/uploads/offers/`),
+	"bgproperties": regexp.MustCompile(`^https://static\.bulgarianproperties\.com/property-images/`),
+	"imot":         regexp.MustCompile(`^https://(?:imotstatic[1-4]|cdn3)\.focus\.bg/imot/photosimotbg/[12]/[0-9]+/`),
+	"imoti":        regexp.MustCompile(`^https://imoti\.bg/assets/offers/small/`),
+	"home2u":       regexp.MustCompile(`^https://home2u\.skyholding\.media/[0-9]{4}/[0-9]{2}/`),
+}
+
+var coverFile = regexp.MustCompile(`(?i)^[a-z0-9_/%().+-]+\.(jpe?g|webp|png|avif)$`)
+
+func (p portal) cover(raw string) string {
+	if raw == "" || len(raw) > 2048 || strings.Contains(raw, "..") {
+		return ""
+	}
+	prefix := coverPaths[strings.TrimSuffix(p.key, "_sale")].FindString(raw)
+	if prefix == "" || !coverFile.MatchString(raw[len(prefix):]) {
+		return ""
+	}
+	return raw
+}
+
 type observation struct {
+	PriceUSD    *string   `json:"price_usd,omitempty"`
+	Reposts     []string  `json:"reposts,omitempty"`
+	ImageURL    string    `json:"image_url,omitempty"`
 	AreaMax     string    `json:"area_max_sqm,omitempty"`
 	PriceFrom   bool      `json:"price_from,omitempty"`
 	ID          int64     `json:"offer_id"`
@@ -64,8 +95,9 @@ type observation struct {
 
 type scan struct {
 	manifest
-	Rows []observation
-	Hash string
+	Rows        []observation
+	Hash        string
+	ArtifactRef string
 }
 
 var listingURL = regexp.MustCompile(`^https://address\.bg/[\pL0-9_-]*offer[0-9]+/?$`)
@@ -80,7 +112,20 @@ func (o observation) valid(t time.Time, p portal) bool {
 	if p.sale() {
 		transaction, period = "sale", "total"
 	}
-	if p == home2u || p == homeSale {
+	if p == imot || p == imotSale {
+		match := imotURL.FindStringSubmatch(o.URL)
+		if len(match) != 4 || (match[1] == "1") != p.sale() || (match[3] == "prodava") != p.sale() ||
+			match[2] != strconv.FormatInt(o.ID, 10) || o.District == nil || o.Geo != "none" ||
+			(o.VAT != "unknown" && o.VAT != "included" && o.VAT != "excluded") || o.PriceFrom || o.AreaMax != "" {
+			return false
+		}
+	} else if p == imoti || p == imotiSale {
+		match := imotiURL.FindStringSubmatch(o.URL)
+		if len(match) != 3 || (match[1] == "продажби") != p.sale() || match[2] != strconv.FormatInt(o.ID, 10) ||
+			o.District == nil || o.Geo != "none" || o.VAT != "unknown" || o.PriceFrom || o.AreaMax != "" {
+			return false
+		}
+	} else if p == home2u || p == homeSale {
 		pattern := homeURL
 		if p == homeSale {
 			pattern = homeSaleURL
@@ -108,9 +153,16 @@ func (o observation) valid(t time.Time, p portal) bool {
 		return false
 	}
 
+	currency := "EUR"
+	if o.PriceUSD != nil {
+		if (p != imot && p != imotSale) || o.Price != nil || !validAmount(*o.PriceUSD) {
+			return false
+		}
+		currency = "USD"
+	}
 	if o.ID <= 0 || !o.Scraped.Equal(t) || !validLabel(o.Kind) ||
-		(o.District != nil && !validLabel(*o.District)) || (!validAmount(o.Area) && !((p == bgSale || p == homeSale) && o.Area == "" && o.AreaMax == "")) || (o.Price != nil && !validAmount(*o.Price)) ||
-		o.Transaction != transaction || o.Period != period || o.Currency != "EUR" {
+		(o.District != nil && !validLabel(*o.District)) || (!validAmount(o.Area) && !((p == bgSale || p == homeSale || p == imot || p == imotSale) && o.Area == "" && o.AreaMax == "")) || (o.Price != nil && !validAmount(*o.Price)) ||
+		o.Transaction != transaction || o.Period != period || o.Currency != currency {
 		return false
 	}
 	if o.Lat == nil || o.Lng == nil {
@@ -145,7 +197,9 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 	lines := bufio.NewScanner(r)
 	var s scan
 	maxPages, maxOffers := 100, 2000
-	if p.sale() {
+	if p == imot || p == imotSale {
+		maxPages, maxOffers = 5000, 150000
+	} else if p.sale() {
 		maxPages, maxOffers = 500, 10000
 	}
 	if !lines.Scan() || !decode(lines.Bytes(), &s.manifest) || s.Version != p.version || s.Search != p.search ||
@@ -154,7 +208,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 	}
 	total := 0
 	for _, n := range s.Pages {
-		if n < 0 || (n == 0 && p != bulgarian && !p.sale()) {
+		if n < 0 || ((p == imot || p == imotSale) && n > 40) || (n == 0 && p != bulgarian && p != imoti && p != imot && !p.sale()) {
 			return nil, errors.New("empty page")
 		}
 		total += int(n)
@@ -168,6 +222,22 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 		if len(s.Rows) >= total || !decodeObservation(lines.Bytes(), &o) || !o.valid(s.Observed, p) || seen[o.ID] {
 			return nil, fmt.Errorf("invalid or duplicate observation on line %d", len(s.Rows)+2)
 		}
+		if len(o.Reposts) > 0 {
+			if p != imot && p != imotSale {
+				return nil, errors.New("unexpected reposts")
+			}
+			for _, link := range o.Reposts {
+				m := imotURL.FindStringSubmatch(link)
+				if len(m) != 4 || (m[1] == "1") != p.sale() || (m[3] == "prodava") != p.sale() {
+					return nil, errors.New("invalid Imot repost URL")
+				}
+				serial, err := strconv.ParseInt(m[2], 10, 64)
+				if err != nil || serial <= o.ID || seen[serial] {
+					return nil, errors.New("invalid or duplicate Imot repost")
+				}
+				seen[serial] = true
+			}
+		}
 		if p == home2u {
 			kind := "Магазин"
 			if len(s.Rows) >= int(s.Pages[0]) {
@@ -178,6 +248,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 			}
 		}
 		seen[o.ID] = true
+		o.ImageURL = p.cover(o.ImageURL)
 		o.Scraped = time.Time{} // exclude the crawl clock from business hashes
 		s.Rows = append(s.Rows, o)
 	}

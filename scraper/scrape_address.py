@@ -113,6 +113,21 @@ def adapt(item, observed, detail=None, *, sale=False):
                        lat, lng, source, floor, observed, transaction="sale" if sale else "rent", period="total" if sale else "month")
 
 
+def with_cover(row, url):
+    # Photos are optional. The ingester checks the media host for each portal.
+    if isinstance(url, str) and url.startswith("https://") and len(url) <= 2048:
+        row["image_url"] = url
+    return row
+
+
+def card_cover(card, selector):
+    for image in card.select(selector):
+        for attr in ("data-lazy-src", "data-src", "src"):
+            value = image.get(attr)
+            if isinstance(value, str) and value.startswith("https://"):
+                return value
+
+
 def document(html):
     # Normal listing pages also load Cloudflare's background JS detection script.
     soup = BeautifulSoup(html, "lxml")
@@ -263,7 +278,7 @@ def collect(fetch, observed, floor_cache=None):
             row = adapt(item, observed, detail_page(fetch(row.url), row.url))
         elif floor_cache is not None:
             row = enrich_floor(row, item, fetch, floor_cache)
-        records.append(asdict(row))
+        records.append(with_cover(asdict(row), item.get("imageUrl370")))
     return [dict(version=VERSION, search=SEARCH, pages=coverage, last_page=last,
                  total=total, observed_at=observed), *records]
 

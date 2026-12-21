@@ -10,7 +10,7 @@ import sys
 from urllib.parse import urljoin
 
 import httpx
-from scrape_address import (AGENT, MAX_PAGES, Observation, Reader, amount,
+from scrape_address import (AGENT, MAX_PAGES, Observation, Reader, amount, card_cover, with_cover,
                             coordinates, document, emit, label)
 
 ROOT = "https://www.bulgarianproperties.com"
@@ -89,7 +89,7 @@ def parse_rent(card, observed, *, sale=False):
         row["area_max_sqm"] = upper
     if pricing[1]:
         row["price_from"] = True
-    return row
+    return with_cover(row, card_cover(card, "a.image img"))
 
 
 def enrich(row, html):

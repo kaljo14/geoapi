@@ -1,6 +1,16 @@
 # GeoPulse · Sofia listing collection
 
+For replay backups of future local scans, set `INGEST_ARCHIVE_DIR` to an absolute, writable directory on a persistent worker volume. A successful local apply records a relative `ingestion_runs.artifact_ref` such as `imot_sale/<sha256>.jsonl.gz`. The filename hashes the original file bytes. The database scan hash represents the parsed content. The collector saves validated JSONL before publishing, so a failed publication can leave an unreferenced artifact. Replay accepts plain or gzip-compressed JSONL. Measure compressed daily volume and size retention and backups before enabling an archive on every worker.
+
+Run `scraper/export_observations.sql` with psql and a read-only database role to produce CSV for analysis. Pass `market=sale` or `market=rent` and an inclusive `from_day` and exclusive `until_day` in Sofia time. The export includes failed and quiet runs with blank listing fields. Imot omits identical observations in PostGIS. Use archived scans for exact inventory from those runs as coverage builds.
+
 Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for the database tests.
+
+## Listing cover photos
+
+Each offer in `offers` and `archive` from `/api/rental-offers` and `/api/sale-offers` includes `image_url`, an HTTPS property photo URL or `null`. The same field is available on the local routes. The collectors take one cover from each portal’s catalogue. Images remain on the portal’s servers and may expire. Clients should hide missing or failed images.
+
+The next successful scan supplies covers for active listings. Existing snapshots need no migration. Photo changes do not create market events or history entries. Rebuild the ingestion jobs with the updated parsers because earlier ingestion binaries reject unknown fields.
 
 ## Sofia apartments for sale
 
@@ -107,3 +117,50 @@ The English card post ID identifies each listing. Neighborhood-only offers appea
 Empty, malformed, duplicated or paginated catalogues stop publication. Review pagination before either catalogue reaches 16 cards.
 The shared ingestion guard rejects drops over 30%. Withdrawal requires at least three complete misses spanning 24 hours.
 A returning listing is relisted with its history intact.
+
+### Imoti.bg in the local Sofia monitor
+
+Migration 54 adds commercial rentals (`imoti`) and apartment sales (`imoti_sale`). Local Compose runs rentals on weekdays at 09:00, 12:00 and 15:00 Sofia time and sales every three hours at 20 minutes past the hour UTC. To preview either source without writing data, use the Python environment described above.
+
+```sh
+go run ./cmd/ingest collect --source imoti --live --dry-run --python scraper/.venv/bin/python
+go run ./cmd/ingest collect --source imoti_sale --live --dry-run --python scraper/.venv/bin/python
+```
+
+The collector checks the Sofia city catalogue, total, page numbers and card counts before filtering. It accepts offices, shops, commercial premises, restaurants and warehouses for monthly rent and apartments, maisonettes and studio/attic listings for sale. It uses the original portal ID, strips search suffixes and records the cover link without downloading images. Listings appear under No pin. A price below €1/m²/month for rentals or €100/m² for sales is a review heuristic. The collector logs the suspect amount and leaves the price unknown instead of guessing a multiplier.
+
+**Duplicate checks**
+
+1. Identical IDs count once. Conflicting repeats and repeated pages stop publication.
+2. Within each market, only candidates with the same district, type and area need detail requests. Compare floors and descriptions in memory. Keep the priced ad first, then the lowest ID. Different credible prices or different floors prevent automatic merging. Descriptions must match after normalization or share at least 40 three-word phrases covering 35% of the larger set with a known matching floor. The collector logs suppressed IDs and unresolved groups to stderr. Check `docker compose logs imoti-scheduler imoti-sale-scheduler` in the retail app.
+3. For cross-portal review, open **Possible matches** in the monitor. Compare the original ads, including layout, floor and distinctive details. Equal prices and areas alone do not establish identity. To group two confirmed active listings in the local database, run the following from the backend root with the actual source names and IDs.
+
+```sh
+docker exec -i lonctus-local-database-1 psql -U postgres geopulse \
+  -v imoti_source=imoti_sale -v imoti_id="$IMOTI_ID" \
+  -v other_source=address_sale -v other_id="$ADDRESS_ID" < scraper/group_imoti.sql
+```
+
+Expect two updated rows. The command skips missing, withdrawn, already grouped or cross-market pairs. The combined API shows one active card with alternate links, preferring fewer missed scans, a pin, then a known price. Only the displayed listing contributes activity and price history while grouped. Both source histories remain in the database. If the primary listing is withdrawn, the remaining active listing appears automatically. To undo a mistaken grouping, clear `offers.property_group` for the returned group UUID.
+
+### Imot.bg — all Sofia city sales and rentals
+
+Migration 55 registers `imot_sale` and `imot` for **www.imot.bg**. The earlier `imoti_sale` and `imoti` sources are separate. The new collectors use the portal's [Sofia sales](https://www.imot.bg/obiavi/prodazhbi/grad-sofiya) and [Sofia rentals](https://www.imot.bg/obiavi/naemi/grad-sofiya) district indexes. These include the settlements under **град София** and exclude **област София**. All property types are eligible, including land. Wanted ads and holiday accommodation searches are outside these two catalogues.
+
+Run from the backend root with the Python environment described above.
+
+```sh
+go run ./cmd/ingest collect --source imot_sale --live --dry-run --python scraper/.venv/bin/python
+go run ./cmd/ingest collect --source imot --live --dry-run --python scraper/.venv/bin/python
+```
+
+Local Compose runs `imot-sale-scheduler` every three hours and `imot-scheduler` at 09:00, 12:00 and 15:00 Sofia time on weekdays. Use the **Imot.bg** filter in the monitor or browse **No pin** in the listings sidebar. The public cards identify the neighborhood. No precise coordinates are inferred. Sales use total asking prices and rents use the monthly convention. Prices on request remain unknown. USD offers retain the original amount in `price_usd` and are excluded from EUR calculations.
+
+**Coverage and cleaning**
+
+- The portal returns 40 cards per page and caps broad searches at 1,000. Split capped districts recursively by floor area. Overlap the endpoints so fractional sizes are covered. Verify that every ID on the capped first page appears in the narrower results. An unresolved cap, wrong scope, incomplete page or conflicting ID aborts publication.
+- Compare each district against the portal's index, allowing four ads or 4% drift, whichever is larger. Check the combined city count within 2%. These counters can lag the underlying pages. Compare counts before suppressing reposts. The final JSONL manifest counts published rows on each contributing results page.
+- Keep the numeric serial from the original ad URL as a source-specific ID. Collapse repeated IDs. For different serials, require the same neighborhood, type, area, price, VAT, known floor and digest of the normalized catalogue excerpt with at least 17 distinct words. Keep the lowest serial and expose other URLs under **Matching ad**. These matches are heuristic because agencies sometimes reuse descriptions. No raw descriptions, contact fields or image files are stored.
+- **Possible matches** shows weaker candidates within Imot.bg and across portals for review. To confirm a pair after comparing the detail pages, use the grouping command above with `imoti_source=imot_sale` or `imoti_source=imot`. The two records must belong to the same market. Overlapping amounts alone never confirm a match.
+
+For a long manual crawl, set `IMOT_CHECKPOINT_DIR` to a dedicated private directory. An interrupted attempt can reuse parsed pages for up to two hours. Use a separate directory for each concurrent run of the same market. After a successful collection the next attempt starts fresh. A partial crawl is never emitted as a complete scan.
