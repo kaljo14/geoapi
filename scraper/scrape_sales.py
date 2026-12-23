@@ -1,4 +1,4 @@
-"""Complete Sofia apartment sale catalogues. Never publish partial pages."""
+"""Complete Sofia residential sale catalogues. Never publish partial pages."""
 import argparse
 import json
 import re
@@ -13,10 +13,10 @@ import scrape_address as address
 import scrape_bgproperties as bg
 import scrape_home2u as home
 
-ADDRESS = address.ROOT + "/sale/sofia/l4451?estateTypes=2,3,4,5,12,17,18"
+ADDRESS = address.ROOT + "/sale/sofia/l4451?estateTypes=2,3,4,5,12,15,17,18"
 HOME = home.BASE + "studio-apartments-in-sofia/"
 CATEGORIES = {"studio": "Studio", "one-bedroom": "1-bedroom apartment",
-              "two-bedroom": "2-bedroom apartment", "multi-room": "Large apartment"}
+              "two-bedroom": "2-bedroom apartment", "multi-room": "Large apartment", "houses": "Къща"}
 
 
 def scan(source, search, counts, rows, observed):
@@ -40,8 +40,8 @@ def address_page(fetch, page, observed):
         row = None
         if item["is_active"] != 0:
             kind = item["estateTypeLabel"]
-            if kind not in ("Гарсониера", "Мезонет", "Ателие") and not kind.endswith(" апартамент"):
-                raise ValueError("unexpected apartment type")
+            if kind not in ("Гарсониера", "Мезонет", "Ателие", "Къща/Вила", "Къща") and not kind.endswith(" апартамент"):
+                raise ValueError("unexpected Address sale type")
             row = asdict(address.adapt(item, observed, sale=True))
             address.with_cover(row, item.get("imageUrl370"))
         cards[key] = row
@@ -129,7 +129,7 @@ def home_sales(fetch, observed, *, oblast=False):
     rows, counts = [], []
     categories = {"houses": "Къща", "plots-and-lands": "Парцел/Терен"} if oblast else CATEGORIES
     for slug, kind in categories.items():
-        url = home.BASE + slug + ("-in-sofia/" if oblast else "-apartments-in-sofia/")
+        url = home.BASE + slug + ("-in-sofia/" if oblast or slug == "houses" else "-apartments-in-sofia/")
         soup = address.document(fetch(url))
         listing = soup.select_one(".js-properties-listing")
         filters = {a["data-filter-type"]: int(a["data-filter-value"])
@@ -138,6 +138,8 @@ def home_sales(fetch, observed, *, oblast=False):
         mapping, = [m for m in json.loads(listing["data-url-mappings"]) if m["url"] == url]
         if filters["city"] != 878 or set(mapping["terms"]) != {sale, 878, filters["property_type"]}:
             raise ValueError("unexpected Home2U scope")
+        if slug == "houses" and (sale != 907 or filters["property_type"] != 922):
+            raise ValueError("unexpected Home2U house filters")
         if oblast:
             if (sale != 907 or filters["property_type"] != {"houses": 922, "plots-and-lands": 925}[slug]
                     or not any(home.text(o) == "Sofiya, province" for o in soup.select('option[value="1096"]'))):

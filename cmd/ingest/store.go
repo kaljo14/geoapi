@@ -97,9 +97,12 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 	var previous int
 	var hash string
 	err = tx.QueryRow(ctx, `SELECT last_successful_cursor,coalesce((counts->>'total')::int,0),coalesce(content_hash,'')
- FROM sources s LEFT JOIN ingestion_runs r ON r.source=s.source AND r.scope_hash=$1
+ FROM sources s LEFT JOIN ingestion_runs r ON r.source=s.source
+ AND (r.scope_hash=$1 OR (s.source='address_sale' AND r.scope_hash=$5))
  AND r.observed_at=s.last_successful_cursor AND r.status='complete'
- WHERE s.source=$4 AND s.allowed_scope=$2 AND s.parser_version=$3`, scope, p.search, p.version, p.key).Scan(&cursor, &previous, &hash)
+ WHERE s.source=$4 AND s.allowed_scope=$2 AND s.parser_version=$3`, scope, p.search, p.version, p.key,
+		// Keep the apartment baseline for the first expanded Address scan.
+		digest([]byte("https://address.bg/sale/sofia/l4451?estateTypes=2,3,4,5,12,17,18"))).Scan(&cursor, &previous, &hash)
 	if err != nil {
 		return
 	}

@@ -229,10 +229,11 @@ func TestPublication(t *testing.T) {
 	migrate("000054_imoti", "up")
 	migrate("000055_imot", "up")
 	migrate("000056_market_reads", "up")
+	migrate("000058_city_houses", "up")
 	for _, p := range []portal{imoti, imotiSale} {
 		path, kind, transaction, period, history := "наеми/офис", "Офис", "rent", "month", "rental_history"
 		if p.sale() {
-			path, kind, transaction, period, history = "продажби/мезонет", "Мезонет", "sale", "total", "sale_history"
+			path, kind, transaction, period, history = "продажби/къща", "Къща", "sale", "total", "sale_history"
 		}
 		data := fmt.Sprintf(`{"version":"%s","search":"%s","pages":[0,1],"last_page":2,"total":1,"observed_at":"2026-04-06T10:00:00Z"}
 {"offer_id":901,"url":"https://imoti.bg/%s/софия/център-901.htm","property_type":"%s","neighborhood":"Център","area_sqm":"85.00","price_eur":"150000.00","lat":null,"lng":null,"geo_source":"none","floor":2,"scraped_at":"2026-04-06T10:00:00Z","transaction":"%s","period":"%s","currency":"EUR","vat":"unknown"}`, p.version, p.search, path, kind, transaction, period)
@@ -385,6 +386,10 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, err)
 	}
 	regional := "&region=oblast&settlement=Kostinbrod"
+	for _, kind := range []string{"Houses", "Къща", "Къща/Вила", "House", "Villa"} {
+		require.Len(t, bounded(regional+"&type="+kind, "inventory")["offers"], 3)
+	}
+	require.Len(t, bounded("&type=Houses&source=imoti", "inventory")["offers"], 1)
 	regionPage := bounded(regional+"&limit=2", "inventory")
 	require.Len(t, regionPage["offers"], 2)
 	regionCursor := regionPage["next_offer"].(map[string]any)
@@ -646,6 +651,7 @@ func TestPublication(t *testing.T) {
 	migrate("000050_rental_matches", "down")
 	migrate("000049_cadastre_floors", "down")
 	migrate("000048_cadastre", "down")
+	migrate("000058_city_houses", "down")
 	migrate("000055_imot", "down")
 	migrate("000054_imoti", "down")
 	migrate("000053_apartment_sales", "down")

@@ -135,7 +135,21 @@ def catalogue_pins(html):
 
 
 def collect(fetch, observed, *, sale=False):
-    catalog = CATALOG.replace("Shops", "Apartments") if sale else CATALOG
+    if not sale:
+        return collect_catalogue(fetch, observed, "Shops")
+    manifest, *rows = collect_catalogue(fetch, observed, "Apartments")
+    houses, *extra = collect_catalogue(fetch, observed, "Houses")
+    rows.extend(extra)
+    if len({r["offer_id"] for r in rows}) != len(rows):
+        raise ValueError("duplicate sale listing across catalogues")
+    manifest["pages"].extend(houses["pages"])
+    manifest.update(last_page=len(manifest["pages"]), total=len(rows))
+    return [manifest, *rows]
+
+
+def collect_catalogue(fetch, observed, category):
+    sale = category != "Shops"
+    catalog = CATALOG.replace("Shops", category)
     seen = set()
     rows, counts = [], []
     for page in range(MAX_PAGES):
@@ -162,7 +176,8 @@ def collect(fetch, observed, *, sale=False):
             status = text(card.select_one(".top-labels .standard-label"))
             if sale and status == "For sale":
                 kind = text(card.select_one(".type")).removeprefix("Type of property: ")
-                if APARTMENT.fullmatch(kind) and text(card.select_one("span.location")).startswith("Sofia"):
+                matches = kind in {"House", "Houses", "Villa"} if category == "Houses" else APARTMENT.fullmatch(kind)
+                if matches and text(card.select_one("span.location")).startswith("Sofia"):
                     row = parse_rent(card, observed, sale=True)
                     if key in pins:
                         row["lat"], row["lng"] = pins[key]

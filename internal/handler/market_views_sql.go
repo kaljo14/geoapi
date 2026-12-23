@@ -27,6 +27,8 @@ const marketBase = `WITH grouped AS (
  /* rental archive */
 ), categorized AS NOT MATERIALIZED (
  SELECT l.*, CASE property_type
+    WHEN 'Къща' THEN 'Houses' WHEN 'Къща/Вила' THEN 'Houses' WHEN 'Вила' THEN 'Houses'
+    WHEN 'Етаж от къща' THEN 'Houses' WHEN 'House' THEN 'Houses' WHEN 'Villa' THEN 'Houses'
     WHEN 'Едностаен апартамент' THEN 'Studio'
     WHEN 'Двустаен апартамент' THEN '1-bedroom apartment'
     WHEN 'Тристаен апартамент' THEN '2-bedroom apartment'

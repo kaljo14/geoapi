@@ -17,6 +17,8 @@ class SaleTests(unittest.TestCase):
         manifest, offer = collect(inactive)
         self.assertEqual(manifest["pages"], [1])
         self.assertEqual((offer["transaction"], offer["period"]), ("sale", "total"))
+        _, flat, house = collect(dict(inactive, is_active=1, estateTypeLabel="Къща/Вила"))
+        self.assertEqual(house["property_type"], "Къща/Вила")
         for bad in (row, dict(inactive, operation_id=2), dict(inactive, location_id=1),
                     dict(inactive, is_active=1, estateTypeLabel="Офис")):
             with self.assertRaises(ValueError):
@@ -72,8 +74,15 @@ class SaleTests(unittest.TestCase):
                 .replace("for_rent", "for_sale").replace("Shop", "Apartment"))
         html = catalogue(flat + card(2) + card(3).replace("For rent", "For sale"), 3)
         html = html.replace("Shops_in_the_town", "Apartments_in_the_town")
-        manifest, offer = sales.bg.collect(lambda _: html, TIME, sale=True)
-        self.assertEqual(manifest["pages"], [1])
+        houses = catalogue(flat.replace("Apartment", "House").replace("AD1BG", "AD4BG")
+                          .replace('id="1"', 'id="4"'), 1).replace("Shops_in_the_town", "Houses_in_the_town")
+        def fetch(url):
+            return houses if "Houses_in_the_town" in url else html
+        manifest, offer, house = sales.bg.collect(fetch, TIME, sale=True)
+        self.assertEqual(manifest["pages"], [1, 1])
+        self.assertEqual(house["property_type"], "House")
+        with self.assertRaises(ValueError):
+            sales.bg.collect(lambda _: html, TIME, sale=True)
         self.assertTrue(offer["price_from"])
         self.assertEqual((offer["area_sqm"], offer["area_max_sqm"]), ("65.00", "90.00"))
         with self.assertRaises(ValueError):
@@ -82,7 +91,7 @@ class SaleTests(unittest.TestCase):
     def test_home_categories_and_pagination(self):
         def fetch(url, **kwargs):
             if not kwargs:
-                i = list(sales.CATEGORIES).index(url.split("/")[-2].split("-apartments")[0]) + 1
+                i = 922 if url.endswith("/houses-in-sofia/") else list(sales.CATEGORIES).index(url.split("/")[-2].split("-apartments")[0]) + 1
                 mappings = json.dumps([dict(url=url, terms=[878, 907, i], post_id=i)])
                 return f"""<div class="js-properties-listing" data-sales-term-ids="907"
                   data-url-mappings='{mappings}'></div>
@@ -92,7 +101,8 @@ class SaleTests(unittest.TestCase):
             html = home_page("flat", key) + home_page("flat", 10).replace("/property/", "/project/")
             return json.dumps(dict(success=True, data=dict(content_html=html)))
         records = sales.home_sales(fetch, TIME)
-        self.assertEqual(records[0]["pages"], [1] * 4)
+        self.assertEqual(records[0]["pages"], [1] * 5)
+        self.assertEqual(records[-1]["property_type"], "Къща")
         self.assertEqual(records[1]["period"], "total")
         with self.assertRaises(ValueError):
             sales.home_sales(lambda url, **kw: fetch(url, **kw).replace('"success": true', '"success": false'), TIME)

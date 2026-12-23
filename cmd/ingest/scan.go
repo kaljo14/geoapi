@@ -29,7 +29,7 @@ var imotiSale = portal{"imoti_sale", "https://imoti.bg/продажби/di:со�
 var imotiURL = regexp.MustCompile(`^https://imoti\.bg/(наеми|продажби)/[\pL0-9_-]+/софия/[\pL0-9_-]+-([1-9][0-9]*)\.htm$`)
 var homeSaleURL = regexp.MustCompile(`^https://home2u\.bg/en/property/(?:[a-z0-9-]|%[89a-fA-F][0-9a-fA-F])+/$`)
 var homeURL = regexp.MustCompile(`^https://home2u\.bg/en/property/[a-z0-9-]+/$`)
-var addressSale = portal{"address_sale", "https://address.bg/sale/sofia/l4451?estateTypes=2,3,4,5,12,17,18", "address_sale-v1"}
+var addressSale = portal{"address_sale", "https://address.bg/sale/sofia/l4451?estateTypes=2,3,4,5,12,15,17,18", "address_sale-v1"}
 var bgSale = portal{"bgproperties_sale", "https://www.bulgarianproperties.com/Apartments_in_the_town_of_Sofia/index.html", "bgproperties_sale-v1"}
 var homeSale = portal{"home2u_sale", "https://home2u.bg/en/studio-apartments-in-sofia/", "home2u_sale-v1"}
 var bgSaleURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z0-9_()-]+_for_sale_in_Sofia\.html$`)
@@ -261,7 +261,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 		}
 		total += int(n)
 	}
-	if total != s.Total || (p == home2u && s.Last != 2) || (p == homeSale && s.Last < 4) {
+	if total != s.Total || (p == home2u && s.Last != 2) || (p == homeSale && s.Last < 5) {
 		return nil, errors.New("page count mismatch")
 	}
 	seen := map[int64]bool{}

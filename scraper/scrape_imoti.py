@@ -1,4 +1,4 @@
-"""Complete Imoti.bg Sofia commercial rentals and apartment sales."""
+"""Complete Imoti.bg Sofia commercial rentals and residential sales."""
 import argparse
 from collections import defaultdict
 from dataclasses import asdict
@@ -41,7 +41,10 @@ def card_data(card, sale, observed, *, oblast=False):
     match = re.fullmatch(re.escape(prefix) + r"[\w-]+/" + slug + r"/[\w-]+-([1-9][0-9]*)\.htm", url)
     if city != ("София област" if oblast else "София") or not match:
         raise ValueError("wrong Imoti scope")
-    allowed = {"Къща", "Вила", "Етаж от къща", "Парцел", "Нива", "Земеделска земя"} if oblast else (APARTMENTS if sale else COMMERCIAL)
+    houses = {"Къща", "Вила", "Етаж от къща"}
+    allowed = APARTMENTS | houses if sale else COMMERCIAL
+    if oblast:
+        allowed = houses | {"Парцел", "Нива", "Земеделска земя"}
     if kind not in allowed:
         return int(match[1]), None
     area = number(text(card.select_one('[title="площ"]').parent), "кв.м.")

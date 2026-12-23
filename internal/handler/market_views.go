@@ -147,6 +147,14 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	return true
 }
 
+func marketType(kind string) string {
+	switch kind {
+	case "Къща", "Къща/Вила", "Вила", "Етаж от къща", "House", "Villa":
+		return "Houses"
+	}
+	return kind
+}
+
 func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	view := q.Get("view")
 	sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
@@ -311,7 +319,8 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 			return nil, invalid
 		}
 	}
-	for _, saved := range searches {
+	for i, saved := range searches {
+		searches[i].Type = marketType(saved.Type)
 		if len(saved.Polygon) > 200 {
 			return nil, invalid
 		}
@@ -339,7 +348,7 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),
 		"offerSource": offerSource, "offer": q.Get("offer"), "band": band,
 		"kind": q.Get("kind"), "query": search,
-		"district": district, "type": q.Get("type"), "location": q.Get("location"),
+		"district": district, "type": marketType(q.Get("type")), "location": q.Get("location"),
 		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],
 		"polygon": polygon, "bounds": bounds, "cluster": q.Get("cluster") == "1", "pins": q.Get("pins") == "1",
 		"watched": watched, "stars": stars, "searches": string(encodedSearches), "reviewed": reviewed,

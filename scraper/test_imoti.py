@@ -24,6 +24,12 @@ def site(ids=(101, 102), floors=(2, 2), prices=("165 000", "165")):
 
 
 class ImotiTests(unittest.TestCase):
+    def test_houses(self):
+        pages = site()
+        pages[imoti.SALE] = pages[imoti.SALE].replace("Двустаен апартамент", "Къща", 1)
+        header, house, flat = imoti.collect(pages.__getitem__, TIME, True)
+        self.assertEqual([house["property_type"], flat["property_type"]], ["Къща", "Двустаен апартамент"])
+
     def test_repost(self):
         pages = site()
         pages[next(iter(pages))] = pages[next(iter(pages))].replace('word10', 'edited')
