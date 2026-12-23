@@ -116,11 +116,14 @@ const comparableTerms = `coalesce((e.old_values->>'price_from')::boolean,false)=
       AND nullif(e.old_values->>'area_sqm','')::numeric=nullif(e.new_values->>'area_sqm','')::numeric
       AND e.old_values->>'area_max_sqm' IS NULL AND e.new_values->>'area_max_sqm' IS NULL`
 
+// Filter runs and baseline events before reading observations. Without the
+// lateral barrier PostgreSQL probes the event index for every observation.
+// The summary shares this result between the counts and the visible cards.
 const marketEvents = `, first_inventory AS (
  SELECT DISTINCT ON (source,scope_hash) id
  FROM ingestion_runs WHERE source=ANY(@sources) AND status='complete'
  ORDER BY source,scope_hash,observed_at,id
-), event_changes AS NOT MATERIALIZED (
+), event_changes AS MATERIALIZED (
  SELECT e.id, run.observed_at AS at, l.source, l.external_id, e.transition AS kind,
     e.old_values AS before, e.new_values AS after,
     CASE WHEN e.transition='price_changed'
@@ -128,7 +131,9 @@ const marketEvents = `, first_inventory AS (
       AND ` + comparableTerms + `
       THEN 100*(prices.current/prices.previous-1) END AS movement
  FROM ingestion_runs run JOIN offer_events e ON e.run_id=run.id
- JOIN offer_observations obs ON obs.id=e.observation_id
+ JOIN LATERAL (
+    SELECT source,external_id FROM offer_observations WHERE id=e.observation_id OFFSET 0
+ ) obs ON true
  JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
  CROSS JOIN LATERAL (
    SELECT CASE WHEN e.old_values->>'currency'='USD' THEN 'price_usd' ELSE 'price_eur' END AS field
