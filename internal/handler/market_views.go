@@ -96,7 +96,11 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	case "version":
 		query = "WITH " + strings.TrimPrefix(marketMeta, ", ") + " SELECT to_jsonb(meta) FROM meta"
 	case "viewport":
-		query += marketViewport + marketMeta + marketViewportResult
+		if !oblast && q.Get("cluster") == "neighborhood" {
+			query += marketMeta + marketNeighborhoodCounts
+		} else {
+			query += marketViewport + marketMeta + marketViewportResult
+		}
 	default:
 		query += marketInventoryPage + marketMeta + marketInventoryResult
 	}

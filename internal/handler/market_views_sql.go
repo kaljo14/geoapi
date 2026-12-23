@@ -268,6 +268,19 @@ const marketInventoryResult = `
 
 // A viewport either returns every point within its cap or covers the entire
 // viewport with a fixed grid. No sources or districts disappear at the cap.
+// Overview totals follow advertised neighborhoods, including unpinned offers.
+// Panning across a boundary must not change its count.
+const marketNeighborhoodCounts = `, area_counts AS (
+ SELECT neighborhood,count(*) AS count,count(*) FILTER (WHERE location IS NULL) AS unplaced
+ FROM filtered WHERE lifecycle='active' GROUP BY neighborhood
+)
+ SELECT to_jsonb(meta)||jsonb_build_object(
+   'areas',coalesce((SELECT jsonb_agg(jsonb_build_object('neighborhood',neighborhood,'count',count))
+                     FROM area_counts WHERE neighborhood<>''),'[]'::jsonb),
+   'active',coalesce((SELECT sum(count) FROM area_counts),0),
+   'unplaced',coalesce((SELECT sum(unplaced) FROM area_counts),0)
+ ) FROM meta`
+
 const marketViewport = `, extent AS (
  SELECT (@bounds::float8[])[1] AS west, (@bounds::float8[])[2] AS south,
         (@bounds::float8[])[3] AS east, (@bounds::float8[])[4] AS north
