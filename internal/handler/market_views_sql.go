@@ -368,9 +368,15 @@ func marketDetail(sale bool) string {
 }
 
 // Compare the entire city with one district, independent of paging and viewport.
-const neighborhoodResult = `, priced AS MATERIALIZED (
+// Materialize just the current pricing fields before checking eligibility.
+// Pushing those predicates into the history join can cause a nested scan
+// of all qualifying historical observations for every active offer.
+const neighborhoodResult = `, evaluated AS MATERIALIZED (
+ SELECT neighborhood, category, vat, price_per_sqm, source, last_seen, price_usd, area_sqm
+ FROM categorized WHERE lifecycle='active' AND missing_count=0
+), priced AS MATERIALIZED (
  SELECT neighborhood, category, coalesce(vat,'unknown') AS terms, price_per_sqm AS rate, source, last_seen
- FROM categorized WHERE lifecycle='active' AND missing_count=0 AND price_per_sqm>0
+ FROM evaluated WHERE price_per_sqm>0
    AND price_usd IS NULL AND area_sqm>0 AND neighborhood<>''
    AND category IN ('Studio','1-bedroom apartment','2-bedroom apartment','3-bedroom apartment','Large apartment','Houses')
    AND (@type::text='' OR category=@type)
