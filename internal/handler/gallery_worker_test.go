@@ -43,6 +43,11 @@ func TestGalleryPersistence(t *testing.T) {
 		t.Fatal(err)
 	}
 	exec(string(migration))
+	migration, err = migrations.FS.ReadFile("000060_gallery_prefix.up.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(migration))
 	pending := func(want int) {
 		t.Helper()
 		var count int
@@ -64,6 +69,56 @@ func TestGalleryPersistence(t *testing.T) {
 			t.Fatal(w.Code, w.Body.String())
 		}
 	}
+	const dir = "https://imoti.bg/assets/offers/large/"
+	const payload = `["https://imoti.bg/assets/offers/large/b.jpg","https://imoti.bg/assets/offers/large/a.jpg"]`
+	for _, data := range []string{payload, "null", "[]"} {
+		if err := storeGallery(ctx, pool, target, []byte(data)); err != nil {
+			t.Fatal(err)
+		}
+		var ok bool
+		err := pool.QueryRow(ctx, `SELECT image_prefix=$1 AND image_urls='["b.jpg","a.jpg"]'::jsonb
+    AND (`+galleryPreview+`)=jsonb_build_array($2::text)
+    AND (`+galleryURLs+`)=$3::jsonb FROM offer_galleries g`, dir, dir+"b.jpg", payload).Scan(&ok)
+		if err != nil || !ok {
+			t.Fatalf("gallery round trip after %s: %v", data, err)
+		}
+	}
+	target.URL += "-changed"
+	if err := storeGallery(ctx, pool, target, []byte("[]")); err != nil {
+		t.Fatal(err)
+	}
+	var cleared bool
+	if err := pool.QueryRow(ctx, "SELECT image_prefix IS NULL AND image_urls IS NULL FROM offer_galleries").Scan(&cleared); err != nil || !cleared {
+		t.Fatal("stale gallery", err)
+	}
+	if err := storeGallery(ctx, pool, target, []byte(payload)); err != nil {
+		t.Fatal(err)
+	}
+	down, err := migrations.FS.ReadFile("000060_gallery_prefix.down.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec(string(down))
+	var restored bool
+	if err := pool.QueryRow(ctx, "SELECT image_urls=$1::jsonb FROM offer_galleries", payload).Scan(&restored); err != nil || !restored {
+		t.Fatal("rollback", err)
+	}
 	exec("UPDATE offers SET last_changed=now()")
 	pending(1)
+}
+
+func TestGalleryPrefix(t *testing.T) {
+	for _, tc := range []struct {
+		urls []string
+		want string
+	}{
+		{nil, ""},
+		{[]string{"https://example.org/a.jpg"}, ""},
+		{[]string{"https://a.example.org/a.jpg", "https://b.example.org/b.jpg"}, ""},
+		{[]string{"https://a.example.org/photos/flat1.jpg", "https://a.example.org/photos/flat2.jpg"}, "https://a.example.org/photos/"},
+	} {
+		if got := galleryPrefix(tc.urls); got != tc.want {
+			t.Errorf("%v: got %q want %q", tc.urls, got, tc.want)
+		}
+	}
 }

@@ -50,7 +50,7 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 	var saved []byte
 	// Never fetch a client-supplied URL. The collector also enforces a fixed
 	// HTTPS origin, robots policy, response size and no redirects.
-	err = pool.QueryRow(ctx, `SELECT b.canonical_url,g.image_urls FROM offers o JOIN offer_observations b
+	err = pool.QueryRow(ctx, `SELECT b.canonical_url,`+galleryURLs+` FROM offers o JOIN offer_observations b
  ON b.id=o.current_observation LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url WHERE o.source=$1 AND o.external_id=$2 AND o.lifecycle='active'`, source, args["offer"]).Scan(&url, &saved)
 	if err != nil {
 		http.Error(w, "Listing unavailable", 404)
@@ -79,14 +79,18 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 		if os.Getenv("COLLECT_GALLERIES") == "1" && len(body) > 3 {
 			_ = storeGallery(ctx, pool, galleryTarget{source, args["offer"].(string), url}, body)
 		}
-		if len(reader.cache) >= 256 {
-			for key := range reader.cache {
-				delete(reader.cache, key)
-				break
-			}
-		}
 		entry = galleryEntry{body, time.Now().Add(6 * time.Hour)}
-		reader.cache[url] = entry
+		// Bound retained response bodies to 4 MiB per portal. Large galleries
+		// are still served and persisted, just not held in the process cache.
+		if len(body) <= 16<<10 {
+			if len(reader.cache) >= 256 {
+				for key := range reader.cache {
+					delete(reader.cache, key)
+					break
+				}
+			}
+			reader.cache[url] = entry
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "private, max-age=900")

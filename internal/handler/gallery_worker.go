@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -27,22 +28,63 @@ SELECT p.source,p.external_id,b.canonical_url FROM pending p
 JOIN offer_observations b ON b.id=p.current_observation`
 
 // A temporary failure must never replace a good gallery with a cover.
-const saveGallery = `INSERT INTO offer_galleries AS g(source,external_id,canonical_url,image_urls,retry_at)
- VALUES($1,$2,$3,$4::jsonb,now()+CASE WHEN $4::jsonb IS NULL THEN interval '12 hours' ELSE interval '7 days' END)
+const saveGallery = `INSERT INTO offer_galleries AS g(source,external_id,canonical_url,image_urls,image_prefix,retry_at)
+ VALUES($1,$2,$3,$4::jsonb,$5,now()+CASE WHEN $4::jsonb IS NULL THEN interval '12 hours' ELSE interval '7 days' END)
  ON CONFLICT(source,external_id) DO UPDATE SET
  canonical_url=excluded.canonical_url,checked_at=now(),retry_at=excluded.retry_at,
+ image_prefix=CASE WHEN g.canonical_url=excluded.canonical_url AND excluded.image_urls IS NULL THEN g.image_prefix ELSE excluded.image_prefix END,
  image_urls=CASE WHEN g.canonical_url=excluded.canonical_url THEN coalesce(excluded.image_urls,g.image_urls)
  ELSE excluded.image_urls END`
+
+// Only share complete directories. Mixed hosts and single photos stay absolute.
+func galleryPrefix(urls []string) string {
+	if len(urls) < 2 || !strings.HasPrefix(urls[0], "https://") {
+		return ""
+	}
+	prefix := urls[0]
+	for _, url := range urls[1:] {
+		i := 0
+		for i < len(prefix) && i < len(url) && prefix[i] == url[i] {
+			i++
+		}
+		prefix = prefix[:i]
+	}
+	if end := strings.LastIndexByte(prefix, '/'); end >= len("https://") {
+		return prefix[:end+1]
+	}
+	return ""
+}
+
+// The card only needs a preview. Archived listings cannot use the active
+// photo endpoint, so keep their entire gallery in the response.
+const galleryURLs = `CASE WHEN g.image_prefix IS NULL THEN g.image_urls ELSE
+ (SELECT jsonb_agg(g.image_prefix || suffix ORDER BY pos)
+  FROM jsonb_array_elements_text(g.image_urls) WITH ORDINALITY AS u(suffix,pos)) END`
+
+const galleryPreview = `CASE WHEN g.image_urls IS NOT NULL THEN
+ jsonb_build_array(coalesce(g.image_prefix,'') || (g.image_urls->>0)) END`
 
 func storeGallery(ctx context.Context, pool *pgxpool.Pool, t galleryTarget, body []byte) error {
 	var urls []string
 	if err := json.Unmarshal(body, &urls); err != nil {
 		return err
 	}
+	var prefix *string
+	if dir := galleryPrefix(urls); dir != "" {
+		prefix = &dir
+		for i, url := range urls {
+			urls[i] = url[len(dir):]
+		}
+		var err error
+		body, err = json.Marshal(urls)
+		if err != nil {
+			return err
+		}
+	}
 	if len(urls) == 0 {
 		body = nil
 	}
-	_, err := pool.Exec(ctx, saveGallery, t.Source, t.ID, t.URL, body)
+	_, err := pool.Exec(ctx, saveGallery, t.Source, t.ID, t.URL, body, prefix)
 	return err
 }
 
