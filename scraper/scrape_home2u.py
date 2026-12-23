@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import httpx
 from bs4 import BeautifulSoup
-from scrape_address import card_cover, with_cover
+from scrape_address import card_photos, with_photos
 
 BASE = "https://home2u.bg/en/"
 SEARCH = BASE + "shops-for-rent-in-sofia/"
@@ -52,7 +52,7 @@ def parse_cards(cards, kind, observed, *, sale=False, region="Sofia"):
                    floor=None if not floor else 0 if floor[1] == "Ground floor" else int(floor[1]),
                    lat=None, lng=None, geo_source="none", transaction="sale" if sale else "rent", period="total" if sale else "month",
                    currency="EUR", vat="unknown", scraped_at=observed)
-        yield with_cover(row, card_cover(card, ".card-property__gallery img"))
+        yield with_photos(row, card_photos(card, ".card-property__gallery img"))
 
 
 def collect(fetch, observed):

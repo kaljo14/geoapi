@@ -15,7 +15,7 @@ const marketBase = `WITH grouped AS (
         OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
 ), listings AS NOT MATERIALIZED (
  SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
-    b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
+    b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls,
     b.fields->'reposts' AS reposts, b.fields->>'property_type' AS property_type,
     coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS neighborhood, b.fields->>'address_text' AS address_text,
     nullif(b.fields->>'area_sqm','')::numeric AS area_sqm,
@@ -78,7 +78,7 @@ const marketBase = `WITH grouped AS (
 const marketRentalArchive = `UNION ALL (
  SELECT DISTINCT ON (a.source,a.offer_id)
     a.source,a.offer_id::text,'historical',NULL::geometry,a.scraped_at,0,NULL::uuid,
-    'unknown',a.url,NULL::text,NULL::jsonb,a.property_type,coalesce(@aliases::jsonb->>lower(trim(a.neighborhood)),trim(a.neighborhood)),NULL::text,
+    'unknown',a.url,NULL::text,NULL::jsonb,NULL::jsonb,a.property_type,coalesce(@aliases::jsonb->>lower(trim(a.neighborhood)),trim(a.neighborhood)),NULL::text,
     a.area_sqm,NULL::numeric,false,NULL::text,a.price_eur,NULL::numeric,a.floor
  FROM rental_baselines a
  WHERE a.source=ANY(@sources) AND a.offer_id IS NOT NULL

@@ -18,3 +18,4 @@ scraper/*
 !scraper/scrape_oblast.py
 !scraper/sofia_oblast.txt
 !scraper/settlements.go
+!scraper/gallery.py

@@ -58,10 +58,10 @@ def card(node, *, oblast=False):
         if decares:
             area = str(Decimal(decares[1].replace(",", ".")) * 1000)
     floor = re.search(r', (-?\d{1,2})-[а-я]+ ет\.', details[:85])
-    photos = node.xpath('.//img[@class="pic"]/@src')
+    photos = node.xpath('.//img[@class="pic" or ancestor::div[@class="photo"]]/@src | .//div[@class="photo"]//img/@data-src')
     return dict(code=node.get('id')[3:], url=a.get('href'), title=a.text.strip(),
                 district=text(a.find('location')), price=text(price), area=area,
-                floor=int(floor[1]) if floor else None, photo=photos[0] if photos else '',
+                floor=int(floor[1]) if floor else None, photos=photos,
                 signature=signature)
 
 
@@ -181,9 +181,8 @@ def adapt(item, observed, sale, *, oblast=False):
     if usd:
         row['price_usd'] = usd
         row['currency'] = 'USD'
-    if PHOTO.fullmatch(item['photo']):
-        row['image_url'] = 'https:' + item['photo']
-    return row
+    photos = item.get('photos', [item.get('photo', '')])  # Older recovery checkpoints.
+    return common.with_photos(row, ('https:' + url for url in photos if PHOTO.fullmatch(url)))
 
 
 def read_district(load, url, refresh=None):

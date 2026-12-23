@@ -145,6 +145,7 @@ type current struct {
 	obs                    int64
 	data                   []byte
 	hash, lifecycle, cover string
+	photos                 []string
 	reposts                []string
 	misses                 int
 	since                  *time.Time
@@ -157,8 +158,8 @@ func event(ctx context.Context, tx pgx.Tx, id int64, run, kind string, old, next
 }
 
 func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, source string) error {
-	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields - 'image_url' - 'reposts',b.content_hash,o.lifecycle,o.missing_count,o.missing_since,
- coalesce(b.fields->>'image_url',''),coalesce(b.fields->'reposts','[]'::jsonb)
+	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields - 'image_urls' - 'image_url' - 'reposts',b.content_hash,o.lifecycle,o.missing_count,o.missing_since,
+ coalesce(b.fields->>'image_url',''),coalesce(b.fields->'image_urls','[]'::jsonb),coalesce(b.fields->'reposts','[]'::jsonb)
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation WHERE o.source=$1`, source)
 	if err != nil {
 		return err
@@ -167,7 +168,7 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 	for rows.Next() {
 		var id string
 		var p current
-		if err = rows.Scan(&id, &p.obs, &p.data, &p.hash, &p.lifecycle, &p.misses, &p.since, &p.cover, &p.reposts); err != nil {
+		if err = rows.Scan(&id, &p.obs, &p.data, &p.hash, &p.lifecycle, &p.misses, &p.since, &p.cover, &p.photos, &p.reposts); err != nil {
 			rows.Close()
 			return err
 		}
@@ -182,13 +183,14 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		key := strconv.FormatInt(o.ID, 10)
 		prev, found := prior[key]
 		delete(prior, key)
-		// Store the cover and repost links on the observation, outside business hashes and event snapshots.
-		sameMedia := o.ImageURL == prev.cover && slices.Equal(o.Reposts, prev.reposts)
+		// Store photos and repost links on the observation, outside business hashes and event snapshots.
+		sameMedia := o.ImageURL == prev.cover && slices.Equal(o.ImageURLs, prev.photos) && slices.Equal(o.Reposts, prev.reposts)
 		fields, _ := json.Marshal(o)
 		data := fields
 		if o.ImageURL != "" || len(o.Reposts) > 0 {
 			o.Reposts = nil
 			o.ImageURL = ""
+			o.ImageURLs = nil
 			data, _ = json.Marshal(o)
 		}
 		hash := digest(data)

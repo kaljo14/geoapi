@@ -43,7 +43,7 @@ def address_page(fetch, page, observed):
             if kind not in ("Гарсониера", "Мезонет", "Ателие", "Къща/Вила", "Къща") and not kind.endswith(" апартамент"):
                 raise ValueError("unexpected Address sale type")
             row = asdict(address.adapt(item, observed, sale=True))
-            address.with_cover(row, item.get("imageUrl370"))
+            address.address_photos(row, item)
         cards[key] = row
     return last, total, cards
 
@@ -104,7 +104,7 @@ def assemble_address(load, observed, *, source="address", search=ADDRESS):
                 first_page, previous = seen[key]
                 if previous != row:
                     fields = ["availability"] if not previous or not row else [
-                        field for field in previous if field != "image_url" and previous[field] != row[field]
+                        field for field in previous if field not in ("image_url", "image_urls") and previous[field] != row[field]
                     ]
                     if fields:
                         raise Conflict(key, (first_page, page), fields)

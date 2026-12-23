@@ -110,7 +110,8 @@ func TestPublication(t *testing.T) {
 	first := fixture(t, "baseline")
 	// Offer 102 gains a photo only. Only 101 should generate a change.
 	const cover = "https://address.bg/storage/uploads/offers/102/102/370x200/1.jpg"
-	next := bytes.Replace(fixture(t, "changed"), []byte(`"offer_id": 102,`), []byte(`"offer_id": 102, "image_url":"`+cover+`",`), 1)
+	const second = "https://address.bg/storage/uploads/offers/102/102/370x200/2.jpg"
+	next := bytes.Replace(fixture(t, "changed"), []byte(`"offer_id": 102,`), []byte(`"offer_id": 102, "image_url":"`+cover+`","image_urls":["`+cover+`","https://example.org/a.jpg","`+second+`","`+second+`"],`), 1)
 	// Exercise the HTTP simulator through the Python-to-Go boundary when configured.
 	if python := os.Getenv("INGEST_TEST_PYTHON"); python != "" {
 		cmd := exec.CommandContext(ctx, python, "-B", "-c", "from test_address import *; a.emit(simulate(pages(), []))")
@@ -279,8 +280,9 @@ func TestPublication(t *testing.T) {
 		var body struct {
 			Offers []struct {
 				Source string
-				ID     int    `json:"offer_id"`
-				Image  string `json:"image_url"`
+				ID     int      `json:"offer_id"`
+				Image  string   `json:"image_url"`
+				Images []string `json:"image_urls"`
 			}
 		}
 		require.NoError(t, json.Unmarshal(res.Body.Bytes(), &body))
@@ -288,6 +290,9 @@ func TestPublication(t *testing.T) {
 		for _, offer := range body.Offers {
 			if offer.Source == "address" && offer.Image != "" {
 				photos[offer.ID] = offer.Image
+				if offer.ID == 102 {
+					require.Equal(t, []string{cover, second}, offer.Images)
+				}
 			}
 		}
 		require.Equal(t, map[int]string{api.id: api.photo}, photos)

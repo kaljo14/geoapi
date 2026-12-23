@@ -37,7 +37,7 @@ def address_sales(fetch, observed):
             row = None
             if item["region_id"] == 22 and item["is_active"] != 0:
                 row = asdict(common.adapt(item, observed, sale=True, oblast=True))
-                common.with_cover(row, item.get("imageUrl370"))
+                common.address_photos(row, item)
             cards[key] = row
         return last, total, cards
 

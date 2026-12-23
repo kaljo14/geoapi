@@ -10,7 +10,7 @@ import sys
 from urllib.parse import urljoin
 
 import httpx
-from scrape_address import (AGENT, MAX_PAGES, Observation, Reader, amount, card_cover, with_cover,
+from scrape_address import (AGENT, MAX_PAGES, Observation, Reader, amount, card_photos, with_photos, bg_gallery,
                             coordinates, document, emit, label)
 
 ROOT = "https://www.bulgarianproperties.com"
@@ -92,13 +92,14 @@ def parse_rent(card, observed, *, sale=False, settlement=None):
         row["area_max_sqm"] = upper
     if pricing[1]:
         row["price_from"] = True
-    return with_cover(row, card_cover(card, "a.image img"))
+    return with_photos(row, card_photos(card, "a.image img"))
 
 
 def enrich(row, html):
     soup = check_page(html, row["url"])
     if not soup.h1:
         raise ValueError("unrecognized detail")
+    with_photos(row, bg_gallery(soup))
     # Detail characteristics are separate from suggested listings and nearby cards.
     if row.get("floor") is None:
         levels = [text(c.select_one(".value")) for c in soup.select(".characteristic")

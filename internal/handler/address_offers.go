@@ -29,6 +29,10 @@ func SaleOffers(pool *pgxpool.Pool, logger *zap.Logger) http.HandlerFunc {
 
 func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if !addressOnly && r.Method == http.MethodGet && r.URL.Query().Get("view") == "photos" {
+			listingPhotos(w, r, pool, sale)
+			return
+		}
 		select {
 		case listingsWaiting <- struct{}{}:
 		default:
@@ -121,7 +125,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 			extra = " || jsonb_build_object('resolution',rm.resolution)"
 		}
 		inventoryTail := `    UNION ALL
-    SELECT a.source,NULL,false,'unknown',a.offer_id, a.url, NULL::text, NULL::jsonb, NULL::numeric, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
+    SELECT a.source,NULL,false,'unknown',a.offer_id, a.url,NULL::text,NULL::jsonb,NULL::jsonb, NULL::numeric, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
            a.floor, NULL, NULL, NULL, a.scraped_at, 0, 'historical',NULL::jsonb
     FROM rental_baselines a
     WHERE a.source=ANY($2) AND (NOT $1 OR a.source='address') AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.source=a.source AND o.external_id=a.offer_id::text)`
@@ -187,7 +191,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
  ), inventory AS (
     SELECT o.source,(b.fields->>'area_max_sqm')::numeric AS area_max_sqm,
            coalesce((b.fields->>'price_from')::boolean,false) AS price_from,b.fields->>'vat' AS vat,
-           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'reposts' AS reposts, (b.fields->>'price_usd')::numeric AS price_usd,
+           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls, b.fields->'reposts' AS reposts, (b.fields->>'price_usd')::numeric AS price_usd,
            b.fields->>'property_type' AS property_type, b.fields->>'neighborhood' AS neighborhood,
            nullif(b.fields->>'area_sqm','')::numeric AS area_sqm, (b.fields->>'price_eur')::numeric AS price_eur,
            (b.fields->>'floor')::int AS floor, ST_Y(o.location) AS lat, ST_X(o.location) AS lng,

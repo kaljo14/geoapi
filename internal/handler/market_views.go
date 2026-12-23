@@ -299,7 +299,7 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		}
 		band = value
 	}
-	if view == "detail" || view == "comparables" {
+	if view == "detail" || view == "comparables" || view == "photos" {
 		id, err := strconv.ParseInt(q.Get("offer"), 10, 64)
 		if !slices.Contains(sources, offerSource) || err != nil || id < 1 {
 			return nil, invalid

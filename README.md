@@ -6,11 +6,13 @@ Run `scraper/export_observations.sql` with psql and a read-only database role to
 
 Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for the database tests.
 
-## Listing cover photos
+## Listing photos
 
-Each offer in `offers` and `archive` from `/api/rental-offers` and `/api/sale-offers` includes `image_url`, an HTTPS property photo URL or `null`. The same field is available on the local routes. The collectors take one cover from each portal’s catalogue. Images remain on the portal’s servers and may expire. Clients should hide missing or failed images.
+Rental and sale cards include an ordered, deduplicated `image_urls` array when available. `image_url` remains the cover for older clients and scans. Collectors store URLs from catalogue galleries and any detail pages they already visit. Photos remain on the portals and may expire. Photo changes do not create market events or history entries.
 
-The next successful scan supplies covers for active listings. Existing snapshots need no migration. Photo changes do not create market events or history entries. Rebuild the ingestion jobs with the updated parsers because earlier ingestion binaries reject unknown fields.
+Opening an active offer requests `?view=photos&offer_source=address&offer=123` on the same offers endpoint. Add `region=oblast` for regional sales. The API looks up the listing URL, runs the portal reader and caches successful results in memory for six hours. If a portal is unavailable, the viewer uses stored photos. Archived listings use only stored photos.
+
+Rebuild the API and collectors together. Older ingestion binaries reject unknown fields. No database migration is needed. Outside Docker, run the API from the backend root with the scraper dependencies available to `python3`.
 
 ## Sofia apartments for sale
 
@@ -127,7 +129,7 @@ go run ./cmd/ingest collect --source imoti --live --dry-run --python scraper/.ve
 go run ./cmd/ingest collect --source imoti_sale --live --dry-run --python scraper/.venv/bin/python
 ```
 
-The collector checks the Sofia city catalogue, total, page numbers and card counts before filtering. It accepts offices, shops, commercial premises, restaurants and warehouses for monthly rent and apartments, maisonettes and studio/attic listings for sale. It uses the original portal ID, strips search suffixes and records the cover link without downloading images. Listings appear under No pin. A price below €1/m²/month for rentals or €100/m² for sales is a review heuristic. The collector logs the suspect amount and leaves the price unknown instead of guessing a multiplier.
+The collector checks the Sofia city catalogue, total, page numbers and card counts before filtering. It accepts offices, shops, commercial premises, restaurants and warehouses for monthly rent and apartments, maisonettes and studio/attic listings for sale. It uses the original portal ID, strips search suffixes and records gallery links without downloading images. Listings appear under No pin. A price below €1/m²/month for rentals or €100/m² for sales is a review heuristic. The collector logs the suspect amount and leaves the price unknown instead of guessing a multiplier.
 
 **Duplicate checks**
 

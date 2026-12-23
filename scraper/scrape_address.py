@@ -118,19 +118,42 @@ def adapt(item, observed, detail=None, *, sale=False, oblast=False):
                        lat, lng, source, floor, observed, transaction="sale" if sale else "rent", period="total" if sale else "month")
 
 
-def with_cover(row, url):
-    # Photos are optional. The ingester checks the media host for each portal.
-    if isinstance(url, str) and url.startswith("https://") and len(url) <= 2048:
-        row["image_url"] = url
+def with_photos(row, urls):
+    photos = list(dict.fromkeys(url for url in urls if isinstance(url, str)
+                                and url.startswith("https://") and len(url) <= 2048))
+    if photos:
+        row["image_url"] = photos[0]
+        row["image_urls"] = photos
     return row
 
 
-def card_cover(card, selector):
+def address_photos(row, item):
+    extra = item.get("restOfTheImagesURLs370")
+    return with_photos(row, [item.get("imageUrl370"), *(extra if isinstance(extra, list) else [])])
+
+
+def card_photos(card, selector):
     for image in card.select(selector):
         for attr in ("data-lazy-src", "data-src", "src"):
             value = image.get(attr)
             if isinstance(value, str) and value.startswith("https://"):
-                return value
+                yield value
+                break
+
+
+def address_gallery(doc, key):
+    pattern = rf"https://address\.bg/storage/uploads/offers/\d+/{key}/1000x666/"
+    return [a["href"] for a in doc.select("a.image[href]") if re.match(pattern, a["href"])]
+
+
+def bg_gallery(doc):
+    return [a["href"].split("#")[0] for a in doc.select('.property-gallery [data-icon-type="image"][href]')
+            if a["href"].startswith("https://static.bulgarianproperties.com/property-images/")]
+
+
+def imoti_gallery(doc):
+    return [urljoin("https://imoti.bg/", a["href"]) for a in doc.select('a[data-fancybox="gallery"][href]')
+            if urljoin("https://imoti.bg/", a["href"]).startswith("https://imoti.bg/assets/offers/large/")]
 
 
 def document(html):
@@ -162,7 +185,7 @@ def search_page(html, page, *, max_pages=MAX_PAGES, max_offers=MAX_OFFERS, sale_
     return last, total, rows
 
 
-def detail_page(html, url):
+def detail_page(html, url, photos=None):
     soup = document(html)
     canonical = soup.find("link", rel="canonical")
     if canonical and listing_url(canonical["href"]) != url:
@@ -170,6 +193,8 @@ def detail_page(html, url):
     pin = soup.find("map-offer")
     if not pin and not (canonical and soup.find("h1")):
         raise ValueError("unrecognized detail page")
+    if photos is not None:
+        photos.extend(address_gallery(soup, re.search(r"offer(\d+)/?$", url)[1]))
     coords = coordinates(pin[":lat"], pin[":lng"]) if pin else (None, None)
     floor = None
     tag = soup.find(string=re.compile(r"^\s*Етаж\s*:?\s*$", re.I))
@@ -248,7 +273,7 @@ class Reader:
         raise recovery.Recoverable(f"fetch retries exhausted {url} {reason}")
 
 
-def enrich_floor(row, item, fetch, cache):
+def enrich_floor(row, item, fetch, cache, photos=None):
     # Search pins carry no floor. Keep the search record on optional detail
     # failure, and never replace its original coordinates with a second pin.
     identity = json.dumps([row.url, row.offer_id, row.area_sqm, row.property_type,
@@ -256,12 +281,16 @@ def enrich_floor(row, item, fetch, cache):
     path = cache / hashlib.sha256(identity.encode()).hexdigest()
     try:
         if path.is_file() and time.time() - path.stat().st_mtime < 86400:
-            return adapt(item, row.scraped_at, (None, None, json.loads(path.read_text())))
-        detail = detail_page(fetch(row.url), row.url)
+            cached = json.loads(path.read_text())
+            if isinstance(cached, dict):
+                if photos is not None:
+                    photos.extend(cached["photos"])
+                return adapt(item, row.scraped_at, (None, None, cached["floor"]))
+        detail = detail_page(fetch(row.url), row.url, photos)
         if detail[2] is not None and not -100 <= detail[2] <= 500:
             return row
         cache.mkdir(parents=True, exist_ok=True, mode=0o700)
-        path.write_text(json.dumps(detail[2]))
+        path.write_text(json.dumps({"floor": detail[2], "photos": photos or []}))
         return adapt(item, row.scraped_at, detail)
     except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError, httpx.HTTPError):
         return row
@@ -290,11 +319,12 @@ def collect(fetch, observed, floor_cache=None):
         raise ValueError("incomplete search")
     records = []
     for item, row in offers.values():
+        photos = []
         if row.lat is None:
-            row = adapt(item, observed, detail_page(fetch(row.url), row.url))
+            row = adapt(item, observed, detail_page(fetch(row.url), row.url, photos))
         elif floor_cache is not None:
-            row = enrich_floor(row, item, fetch, floor_cache)
-        records.append(with_cover(asdict(row), item.get("imageUrl370")))
+            row = enrich_floor(row, item, fetch, floor_cache, photos)
+        records.append(with_photos(asdict(row), photos) if photos else address_photos(asdict(row), item))
     return [dict(version=VERSION, search=SEARCH, pages=coverage, last_page=last,
                  total=total, observed_at=observed), *records]
 

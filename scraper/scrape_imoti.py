@@ -7,7 +7,7 @@ from decimal import Decimal
 import re
 import sys
 import unicodedata
-from urllib.parse import unquote
+from urllib.parse import unquote, urljoin
 
 import httpx
 import scrape_address as common
@@ -52,9 +52,8 @@ def card_data(card, sale, observed, *, oblast=False):
     row = asdict(common.Observation(int(match[1]), url, kind, district, area, price,
                                    None, None, "none", None, observed,
                                    "sale" if sale else "rent", "total" if sale else "month"))
-    image = card.select_one('.owl-carousel img[src^="assets/offers/small/"]')
-    if image and re.fullmatch(r"assets/offers/small/[\w-]+\.jpg", image["src"]):
-        row["image_url"] = ROOT + "/" + image["src"]
+    common.with_photos(row, (urljoin(ROOT, img.get("data-src") or img.get("src", ""))
+                             for img in card.select(".owl-carousel img")))
     return row["offer_id"], row
 
 
@@ -67,6 +66,7 @@ def enrich(row, html):
               for k, v in [tr.select("td")]}
     if fields.get("Населено място") != "София":
         raise ValueError("wrong Imoti city")
+    common.with_photos(row, common.imoti_gallery(doc))
     floor = fields.get("Етаж", "").split(" от ")[0].strip().lower()
     if floor == "партер":
         row["floor"] = 0

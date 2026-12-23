@@ -12,6 +12,7 @@ FROM alpine:3.22 AS local-collector
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
 WORKDIR /app
 COPY --from=collector-build /ingest /ingest
+COPY scraper/recovery.py ./scraper/
 ENTRYPOINT ["/ingest", "collect", "--source", "address", "--live", "--local-compose"]
 
 FROM local-collector AS rental-shadow
@@ -19,8 +20,9 @@ COPY scraper/recovery.py scraper/scrape_address.py scraper/scrape_bgproperties.p
 USER 65532:65532
 ENTRYPOINT ["/ingest", "collect", "--live", "--shadow"]
 
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates
+FROM alpine:3.22
+RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
+COPY scraper/gallery.py scraper/scrape_address.py scraper/recovery.py /scraper/
 COPY --from=build /geopulse /geopulse
 EXPOSE 8080
 CMD ["/geopulse"]

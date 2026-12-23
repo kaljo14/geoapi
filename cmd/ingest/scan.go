@@ -87,7 +87,7 @@ var coverPaths = map[string]*regexp.Regexp{
 	"address":      regexp.MustCompile(`^https://address\.bg/storage/uploads/offers/`),
 	"bgproperties": regexp.MustCompile(`^https://static\.bulgarianproperties\.com/property-images/`),
 	"imot":         regexp.MustCompile(`^https://(?:imotstatic[1-4]|cdn3)\.focus\.bg/imot/photosimotbg/[12]/[0-9]+/`),
-	"imoti":        regexp.MustCompile(`^https://imoti\.bg/assets/offers/small/`),
+	"imoti":        regexp.MustCompile(`^https://imoti\.bg/assets/offers/(?:small|large)/`),
 	"home2u":       regexp.MustCompile(`^https://home2u\.skyholding\.media/[0-9]{4}/[0-9]{2}/`),
 }
 
@@ -105,6 +105,7 @@ func (p portal) cover(raw string) string {
 }
 
 type observation struct {
+	ImageURLs   []string  `json:"image_urls,omitempty"`
 	PriceUSD    *string   `json:"price_usd,omitempty"`
 	Reposts     []string  `json:"reposts,omitempty"`
 	ImageURL    string    `json:"image_url,omitempty"`
@@ -243,6 +244,7 @@ func digest(b []byte) string { return fmt.Sprintf("%x", sha256.Sum256(b)) }
 
 func (p portal) parse(r io.Reader) (*scan, error) {
 	lines := bufio.NewScanner(r)
+	lines.Buffer(nil, 2<<20)
 	var s scan
 	maxPages, maxOffers := 100, 2000
 	if p == imot || p == imotSale || p == imotOblast {
@@ -297,6 +299,20 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 		}
 		seen[o.ID] = true
 		o.ImageURL = p.cover(o.ImageURL)
+		if len(o.ImageURLs) > 0 {
+			seen := make(map[string]bool)
+			urls := make([]string, 0, len(o.ImageURLs))
+			for _, raw := range append([]string{o.ImageURL}, o.ImageURLs...) {
+				if url := p.cover(raw); url != "" && !seen[url] {
+					urls = append(urls, url)
+					seen[url] = true
+				}
+			}
+			o.ImageURLs = urls
+			if len(urls) > 0 {
+				o.ImageURL = urls[0]
+			}
+		}
 		o.Scraped = time.Time{} // exclude the crawl clock from business hashes
 		s.Rows = append(s.Rows, o)
 	}
