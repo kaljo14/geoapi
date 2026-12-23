@@ -26,12 +26,23 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 			http.Error(w, "Invalid market filters", http.StatusBadRequest)
 			return true
 		}
+		if q.Has("region") || q.Has("settlement") {
+			http.Error(w, "Send regional filters in the request body", http.StatusBadRequest)
+			return true
+		}
 		q = make(url.Values, len(params))
 		for name, value := range params {
 			q.Set(name, value)
 		}
 	}
 	view := q.Get("view")
+	if q.Has("region") || q.Has("settlement") {
+		allowed := []string{"viewport", "inventory", "no-pin", "facets", "activity", "archive", "version", "detail"}
+		if !sale || q.Get("region") != "oblast" || !slices.Contains(allowed, view) {
+			http.Error(w, "Invalid regional market view", http.StatusBadRequest)
+			return true
+		}
+	}
 	switch view {
 	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas", "comparables":
 	default:
@@ -44,7 +55,11 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		return true
 	}
 
+	oblast := q.Get("region") == "oblast"
 	query := marketBase
+	if oblast {
+		query = oblastBase()
+	}
 	if !sale && (view == "archive" || view == "detail") {
 		query = strings.Replace(query, "/* rental archive */", marketRentalArchive, 1)
 	}
@@ -55,14 +70,18 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	case "activity":
 		query += marketEvents + marketEventPage + marketMeta + marketEventResult + marketEventCardsEnd
 	case "facets":
-		query += marketFacetsResult
+		if oblast {
+			query += oblastFacets
+		} else {
+			query += marketFacetsResult
+		}
 	case "areas":
 		query += marketAreasResult
 	case "analytics":
 		query += marketEvents + marketMeta + marketAnalyticsResult
 	case "detail":
 		query += marketDetail(sale)
-		if sale && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
+		if sale && !oblast && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
 			query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", saleResolution)
 		}
 	case "comparables":
@@ -79,7 +98,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 
 	// Current observation fields are needed for property filters and cards only.
 	// Counts, grids, and unfiltered event membership can use the offers table alone.
-	hasPropertyFilter := q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
+	hasPropertyFilter := q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
 		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches")
 	if !hasPropertyFilter {
 		query = strings.ReplaceAll(query, "JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id",
@@ -131,13 +150,32 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	view := q.Get("view")
 	sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
+	invalid := errors.New("invalid parameters")
+	suffix := ""
+	district := q.Get("district")
+	search := strings.ToLower(strings.TrimSpace(q.Get("query")))
 	if sale {
-		for i := range sources {
-			sources[i] += "_sale"
+		suffix = "_sale"
+	}
+	if q.Has("region") || q.Has("settlement") {
+		if !sale || q.Get("region") != "oblast" || (q.Has("settlement") && q.Has("district")) || len(q.Get("settlement")) > 128 {
+			return nil, invalid
+		}
+		suffix = "_oblast_sale"
+		if q.Has("settlement") {
+			district = q.Get("settlement")
+		}
+		district = settlementName(district)
+		if search != "" {
+			search = strings.ToLower(settlementName(search))
 		}
 	}
-
-	invalid := errors.New("invalid parameters")
+	for i := range sources {
+		sources[i] += suffix
+	}
+	if cursor := q.Get("after_source"); suffix == "_oblast_sale" && cursor != "" && !slices.Contains(sources, cursor) {
+		return nil, invalid
+	}
 	limit := 50
 	switch view {
 	case "summary":
@@ -226,16 +264,14 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	}
 	source := q.Get("source")
 	if source != "" {
-		if sale {
-			source += "_sale"
-		}
+		source += suffix
 		if !slices.Contains(sources, source) {
 			return nil, invalid
 		}
 	}
 	offerSource := q.Get("offer_source")
 	if offerSource != "" && sale {
-		offerSource += "_sale"
+		offerSource += suffix
 	}
 	band := 20
 	if view == "comparables" && q.Get("band") != "" {
@@ -296,13 +332,14 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		reviewed = []string{}
 	}
 	return pgx.NamedArgs{
+		"aliases": settlementAliases,
 		"sources": sources, "source": source, "view": view, "limit": limit,
 		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
 		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
 		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),
 		"offerSource": offerSource, "offer": q.Get("offer"), "band": band,
-		"kind": q.Get("kind"), "query": strings.ToLower(strings.TrimSpace(q.Get("query"))),
-		"district": q.Get("district"), "type": q.Get("type"), "location": q.Get("location"),
+		"kind": q.Get("kind"), "query": search,
+		"district": district, "type": q.Get("type"), "location": q.Get("location"),
 		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],
 		"polygon": polygon, "bounds": bounds, "cluster": q.Get("cluster") == "1", "pins": q.Get("pins") == "1",
 		"watched": watched, "stars": stars, "searches": string(encodedSearches), "reviewed": reviewed,

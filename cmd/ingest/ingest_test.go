@@ -362,6 +362,42 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &result))
 		return result
 	}
+	migrate("000057_oblast_sales", "up")
+	for i, tc := range []struct {
+		p          portal
+		name, kind string
+	}{
+		{addressOblast, "Костинброд", "Къща/Вила"},
+		{bgOblast, "Kostinbrod", "Regulated plot"},
+		{imotOblast, "гр. Костинброд", "Парцел/Терен"},
+		{imotiOblast, "гр.Костинброд", "Вила"},
+		{homeOblast, "city Kostinbrod", "Къща"},
+	} {
+		now := time.Now().UTC().Truncate(time.Microsecond)
+		o := observation{ID: int64(100 + i), Kind: tc.kind, District: &tc.name, Area: "100.00", URL: "https://example.com", Geo: "none", Transaction: "sale", Period: "total", Currency: "EUR", VAT: "unknown"}
+		if i == 0 {
+			lat, lng := 42.81, 23.21
+			o.Lat, o.Lng, o.Geo = &lat, &lng, "search_api"
+		}
+		_, err = tc.p.process(ctx, db, "collect", true, func() (*scan, error) {
+			return &scan{manifest: manifest{Total: 1, Last: 1, Pages: []int32{1}, Observed: now}, Rows: []observation{o}}, nil
+		})
+		require.NoError(t, err)
+	}
+	regional := "&region=oblast&settlement=Kostinbrod"
+	regionPage := bounded(regional+"&limit=2", "inventory")
+	require.Len(t, regionPage["offers"], 2)
+	regionCursor := regionPage["next_offer"].(map[string]any)
+	require.Len(t, bounded(regional+"&after_source="+regionCursor["after_source"].(string)+"&after_offer="+regionCursor["after_offer"].(string), "inventory")["offers"], 3)
+	regionView := bounded(regional+"&bounds=22,42,25,44", "viewport")
+	require.EqualValues(t, 5, regionView["active"])
+	require.EqualValues(t, 4, regionView["unplaced"])
+	require.Len(t, regionView["offers"], 1)
+	require.Len(t, bounded(regional+"&type=Land", "no-pin")["offers"], 2)
+	require.Len(t, bounded(regional+"&source=imot", "inventory")["offers"], 1)
+	require.Len(t, bounded("&region=oblast&settlement=Samokov&bounds=22,42,25,44", "viewport")["offers"], 0)
+	require.Len(t, bounded("&region=oblast&offer_source=address&offer=100", "detail")["offers"], 1)
+	require.Len(t, bounded("&region=oblast", "facets")["areas"], 1)
 	_, interrupted := addressSale.process(ctx, db, "collect", true, func() (*scan, error) {
 		addressSale.progress(ctx, db, "scan-progress pages 300 305")
 		progress := bounded("", "version")["scan_progress"].(map[string]any)

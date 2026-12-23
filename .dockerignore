@@ -17,3 +17,4 @@ scraper/*
 !scraper/scrape_imoti.py
 !scraper/scrape_oblast.py
 !scraper/sofia_oblast.txt
+!scraper/settlements.go
