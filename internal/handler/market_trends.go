@@ -9,6 +9,8 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
  FROM ingestion_runs
  WHERE source=ANY(@sources) AND (@source::text='' OR source=@source)
    AND status='complete' AND mode='collect' AND observed_at IS NOT NULL
+   AND (@from::timestamptz IS NULL OR observed_at>=@from)
+   AND (@through::timestamptz IS NULL OR observed_at<@through)
 ), trend_dates AS (
  SELECT s.source,
     coalesce((@from::timestamptz AT TIME ZONE 'Europe/Sofia')::date,min(day)) AS first_day,
@@ -24,7 +26,8 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
  FROM boundaries b
 ), coverage AS MATERIALIZED (
  SELECT d.*,a.id AS first_id,b.id AS last_id,a.observed_at AS first_at,b.observed_at AS last_at,
-   CASE WHEN a.id IS NULL OR b.id IS NULL THEN 'missing'
+   CASE WHEN ` + unsupportedHistory + ` THEN 'unsupported'
+        WHEN a.id IS NULL OR b.id IS NULL THEN 'missing'
         WHEN a.id=b.id THEN 'single'
         WHEN a.scope_hash<>b.scope_hash THEN 'scope'
         WHEN a.full_scan IS NOT TRUE OR b.full_scan IS NOT TRUE THEN 'sparse'
@@ -35,16 +38,15 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
  FROM trend_dates d
  LEFT JOIN endpoints a ON a.source=d.source AND a.day=first_day
  LEFT JOIN endpoints b ON b.source=d.source AND b.day=last_day
+), eligible AS NOT MATERIALIZED (
+ SELECT o.source,o.run_id,o.external_id,o.fields,neighborhood AS district
+ FROM offer_observations o ` + historicalListings + `
+ WHERE neighborhood<>'' AND ` + marketPropertyFilters + `
 ), paired AS (
- SELECT c.source,a.external_id,a.fields AS old_values,b.fields AS new_values, names.first_district AS district
- FROM coverage c JOIN offer_observations a ON a.run_id=c.first_id AND a.source=c.source
- JOIN offer_observations b ON b.run_id=c.last_id AND b.source=c.source AND b.external_id=a.external_id
- CROSS JOIN LATERAL (
-   SELECT coalesce(@aliases::jsonb->>lower(trim(a.fields->>'neighborhood')),trim(a.fields->>'neighborhood')) AS first_district,
-          coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS last_district
- ) names
- WHERE c.gap IS NULL AND first_district<>'' AND first_district=last_district
-   AND (@district::text='' OR first_district=@district)
+ SELECT c.source,a.external_id,a.fields AS old_values,b.fields AS new_values,a.district
+ FROM coverage c JOIN eligible a ON a.run_id=c.first_id AND a.source=c.source
+ JOIN eligible b ON b.run_id=c.last_id AND b.source=c.source AND b.external_id=a.external_id AND b.district=a.district
+ WHERE c.gap IS NULL
 ), matched AS MATERIALIZED (
  SELECT source,external_id,district,
    100*((new_values->>'price_eur')::numeric/(old_values->>'price_eur')::numeric-1) AS net
@@ -58,7 +60,9 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
    count(*) FILTER (WHERE change<0) AS cuts,count(*) FILTER (WHERE change>0) AS rises
  FROM coverage c JOIN trend_runs r ON r.source=c.source AND r.observed_at>c.first_at AND r.observed_at<=c.last_at
  JOIN offer_events e ON e.run_id=r.id
- JOIN offer_observations o ON o.id=e.observation_id AND o.source=c.source
+ JOIN LATERAL (
+   SELECT external_id,source FROM offer_observations WHERE id=e.observation_id OFFSET 0
+ ) o ON o.source=c.source
  JOIN matched m ON m.source=c.source AND m.external_id=o.external_id
  CROSS JOIN LATERAL (
    SELECT CASE WHEN e.transition='price_changed' AND coalesce(e.old_values->>'currency','EUR')='EUR'
@@ -67,6 +71,7 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
      AND ` + comparableTerms + `
      THEN (e.new_values->>'price_eur')::numeric-(e.old_values->>'price_eur')::numeric END AS change
  ) movement
+ WHERE c.gap IS NULL AND e.transition<>'terms_changed'
  GROUP BY m.source,m.external_id
 ), district_changes AS (
  SELECT source,district,count(*) AS sample,coalesce(sum(cuts),0) AS cuts,coalesce(sum(rises),0) AS rises,

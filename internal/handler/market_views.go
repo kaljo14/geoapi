@@ -45,7 +45,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 	}
 	switch view {
-	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas", "comparables", "neighborhood":
+	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "analytics-history", "detail", "version", "watchlist", "facets", "areas", "comparables", "neighborhood":
 	default:
 		return false
 	}
@@ -81,7 +81,9 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	case "areas":
 		query += marketAreasResult
 	case "analytics":
-		query += marketEvents + marketMeta + marketAnalyticsResult
+		query += marketMeta + marketAnalyticsResult
+	case "analytics-history":
+		query = marketHistory
 	case "detail":
 		query += marketDetail(sale)
 		if sale && !oblast && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
@@ -102,7 +104,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	// Current observation fields are needed for property filters and cards only.
 	// Counts, grids, and unfiltered event membership can use the offers table alone.
 	hasPropertyFilter := q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
-		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches")
+		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches") ||
+		q.Get("min_price") != "" || q.Get("max_area") != "" || q.Get("min_rate") != "" || q.Get("vat") != ""
 	if !hasPropertyFilter {
 		query = strings.ReplaceAll(query, "JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id",
 			"JOIN winners l ON l.source=obs.source AND l.external_id=obs.external_id AND "+marketLocationFilters)
@@ -136,6 +139,21 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		poolWait = time.Since(acquireStarted)
 		if _, err := tx.Exec(ctx, "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout',$1,true), set_config('jit','off',true)", statementLimit); err != nil {
 			return err
+		}
+		// A generic prepared plan cannot discard unused optional predicates.
+		// The same query serves everything from one district to both full markets.
+		if view == "analytics" || view == "analytics-history" {
+			if _, err := tx.Exec(ctx, "SET LOCAL plan_cache_mode = force_custom_plan"); err != nil {
+				return err
+			}
+		}
+		// Combined JSON-field predicates can make the planner predict a single
+		// listing and rescan the event history once per match. Keep the planner
+		// override local to this filtered aggregate, never the connection pool.
+		if view == "analytics" && (hasPropertyFilter || q.Get("location") != "" || q.Get("polygon") != "" || q.Get("source") != "") {
+			if _, err := tx.Exec(ctx, "SET LOCAL enable_nestloop = off"); err != nil {
+				return err
+			}
 		}
 		return tx.QueryRow(ctx, query, args).Scan(&body)
 	})
@@ -229,7 +247,22 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		}
 	}
 	var nums = make(map[string]*float64)
-	for _, name := range []string{"min", "max", "rate", "percent"} {
+	if view == "analytics" || view == "analytics-history" {
+		if from != nil && through != nil && !from.Before(*through) {
+			return nil, invalid
+		}
+		if q.Has("before_day") {
+			if _, err := time.Parse(time.DateOnly, q.Get("before_day")); err != nil || view != "analytics-history" {
+				return nil, invalid
+			}
+		}
+	}
+	switch q.Get("vat") {
+	case "", "included", "excluded", "unknown":
+	default:
+		return nil, invalid
+	}
+	for _, name := range []string{"min", "max", "rate", "percent", "min_price", "max_area", "min_rate"} {
 		if raw := q.Get(name); raw != "" {
 			value, err := strconv.ParseFloat(raw, 64)
 			if err != nil || math.IsNaN(value) || math.IsInf(value, 0) || value < 0 {
@@ -332,6 +365,10 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		Max      *float64    `json:"max"`
 		Min      *float64    `json:"min"`
 		Rate     *float64    `json:"rate"`
+		MinPrice *float64    `json:"min_price"`
+		MaxArea  *float64    `json:"max_area"`
+		MinRate  *float64    `json:"min_rate"`
+		VAT      string      `json:"vat"`
 	}
 	searches := []savedFilter{}
 	if raw := q.Get("searches"); raw != "" {
@@ -365,8 +402,9 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		reviewed = []string{}
 	}
 	return pgx.NamedArgs{
-		"aliases": aliases,
-		"sources": sources, "source": source, "view": view, "limit": limit,
+		"beforeDay": q.Get("before_day"),
+		"aliases":   aliases,
+		"sources":   sources, "source": source, "view": view, "limit": limit,
 		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
 		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
 		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),
@@ -374,6 +412,7 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		"kind": q.Get("kind"), "query": search,
 		"district": district, "type": marketType(q.Get("type")), "location": q.Get("location"),
 		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],
+		"min_price": nums["min_price"], "max_area": nums["max_area"], "min_rate": nums["min_rate"], "vat": q.Get("vat"),
 		"polygon": polygon, "bounds": bounds, "cluster": q.Get("cluster") == "1", "pins": q.Get("pins") == "1",
 		"watched": watched, "stars": stars, "searches": string(encodedSearches), "reviewed": reviewed,
 	}, nil

@@ -2,6 +2,37 @@ package handler
 
 // Use the same winner ordering as the legacy listing endpoint. Build JSON only
 // after selecting a page. Card joins use the current observation's primary key.
+const marketCategory = `CASE WHEN lower(trim(property_type)) IN ('къща','къща/вила','вила','етаж от къща','house','houses','villa','villas','къщи')
+    THEN 'Houses' ELSE CASE property_type
+    WHEN 'Едностаен апартамент' THEN 'Studio'
+    WHEN 'Двустаен апартамент' THEN '1-bedroom apartment'
+    WHEN 'Тристаен апартамент' THEN '2-bedroom apartment'
+    WHEN 'Четиристаен апартамент' THEN '3-bedroom apartment'
+    WHEN 'Многостаен апартамент' THEN 'Large apartment'
+    WHEN 'Многостаен' THEN 'Large apartment'
+    WHEN '3-bedroom apartments' THEN '3-bedroom apartment'
+    WHEN '1-bedroom apartments' THEN '1-bedroom apartment'
+    WHEN '2-bedroom apartments' THEN '2-bedroom apartment'
+    WHEN 'Large apartments' THEN 'Large apartment'
+    WHEN 'Магазин' THEN 'Shop'
+    WHEN 'Офис' THEN 'Office'
+    WHEN 'Offices' THEN 'Office'
+    WHEN 'Цех/Склад' THEN 'Workshop / warehouse'
+    WHEN 'Парцел/Терен' THEN 'Land'
+    WHEN 'Офис Сграда/Търговски център' THEN 'Commercial building'
+    ELSE coalesce(property_type,'Other') END END`
+
+const marketPropertyFilters = `(@district::text='' OR neighborhood=@district)
+   AND (@type::text='' OR category=@type)
+   AND (@max::float8 IS NULL OR price_eur<=@max)
+   AND (@min::float8 IS NULL OR coalesce(area_max_sqm,area_sqm,0)>=@min)
+   AND (@rate::float8 IS NULL OR price_per_sqm<=@rate)
+   AND (@min_price::float8 IS NULL OR price_eur>=@min_price)
+   AND (@max_area::float8 IS NULL OR area_sqm<=@max_area)
+   AND (@min_rate::float8 IS NULL OR price_per_sqm>=@min_rate)
+   AND (@vat::text='' OR coalesce(nullif(vat,''),'unknown')=@vat)
+   AND (@query::text='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),@query)>0)`
+
 const marketBase = `WITH grouped AS (
  SELECT o.source, o.external_id, o.property_group,
    row_number() OVER (PARTITION BY o.property_group ORDER BY
@@ -26,41 +57,19 @@ const marketBase = `WITH grouped AS (
  FROM winners o JOIN offer_observations b ON b.id=o.current_observation
  /* rental archive */
 ), categorized AS NOT MATERIALIZED (
- SELECT l.*, CASE WHEN lower(trim(property_type)) IN ('къща','къща/вила','вила','етаж от къща','house','houses','villa','villas','къщи')
-    THEN 'Houses' ELSE CASE property_type
-    WHEN 'Едностаен апартамент' THEN 'Studio'
-    WHEN 'Двустаен апартамент' THEN '1-bedroom apartment'
-    WHEN 'Тристаен апартамент' THEN '2-bedroom apartment'
-    WHEN 'Четиристаен апартамент' THEN '3-bedroom apartment'
-    WHEN 'Многостаен апартамент' THEN 'Large apartment'
-    WHEN 'Многостаен' THEN 'Large apartment'
-    WHEN '3-bedroom apartments' THEN '3-bedroom apartment'
-    WHEN '1-bedroom apartments' THEN '1-bedroom apartment'
-    WHEN '2-bedroom apartments' THEN '2-bedroom apartment'
-    WHEN 'Large apartments' THEN 'Large apartment'
-    WHEN 'Магазин' THEN 'Shop'
-    WHEN 'Офис' THEN 'Office'
-    WHEN 'Offices' THEN 'Office'
-    WHEN 'Цех/Склад' THEN 'Workshop / warehouse'
-    WHEN 'Парцел/Терен' THEN 'Land'
-    WHEN 'Офис Сграда/Търговски център' THEN 'Commercial building'
-    ELSE coalesce(property_type,'Other') END END AS category,
+ SELECT l.*, ` + marketCategory + ` AS category,
     CASE WHEN NOT price_from AND area_max_sqm IS NULL THEN round(price_eur/nullif(area_sqm,0),2) END AS price_per_sqm
  FROM listings l
 ), filtered AS NOT MATERIALIZED (
  SELECT l.* FROM categorized l
  WHERE (@source::text='' OR l.source=@source)
-   AND (@district::text='' OR neighborhood=@district)
-   AND (@type::text='' OR category=@type)
+   AND ` + marketPropertyFilters + `
    AND (@location::text='' OR (location IS NOT NULL)=(@location='mapped'))
-   AND (@max::float8 IS NULL OR price_eur<=@max)
-   AND (@min::float8 IS NULL OR coalesce(area_max_sqm,area_sqm,0)>=@min)
-   AND (@rate::float8 IS NULL OR price_per_sqm<=@rate)
-   AND (@query::text='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),@query)>0)
    AND (@polygon::text IS NULL OR ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(@polygon::text)),location))
    AND (NOT @watched::boolean OR (split_part(l.source,'_',1)||':'||external_id)=ANY(@stars::text[])
         OR EXISTS (
-        SELECT FROM jsonb_to_recordset(@searches::jsonb) AS f(source text,type text,district text,location text,query text,max numeric,min numeric,rate numeric,polygon jsonb)
+        SELECT FROM jsonb_to_recordset(@searches::jsonb) AS f(source text,type text,district text,location text,query text,max numeric,min numeric,rate numeric,polygon jsonb,
+          min_price numeric,max_area numeric,min_rate numeric,vat text)
         WHERE (coalesce(f.source,'')='' OR f.source=split_part(l.source,'_',1))
           AND (coalesce(f.district,'')='' OR neighborhood=f.district)
           AND (coalesce(f.type,'')='' OR category=f.type)
@@ -68,6 +77,10 @@ const marketBase = `WITH grouped AS (
           AND (f.max IS NULL OR price_eur<=f.max)
           AND (f.min IS NULL OR coalesce(area_max_sqm,area_sqm,0)>=f.min)
           AND (f.rate IS NULL OR price_per_sqm<=f.rate)
+          AND (f.min_price IS NULL OR price_eur>=f.min_price)
+          AND (f.max_area IS NULL OR area_sqm<=f.max_area)
+          AND (f.min_rate IS NULL OR price_per_sqm>=f.min_rate)
+          AND (coalesce(f.vat,'')='' OR coalesce(nullif(l.vat,''),'unknown')=f.vat)
           AND (CASE WHEN jsonb_array_length(f.polygon)>=3 THEN ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(
             jsonb_build_object('type','Polygon','coordinates',jsonb_build_array(f.polygon||(f.polygon->0))))),l.location)
             ELSE true END)
@@ -119,36 +132,43 @@ const comparableTerms = `coalesce((e.old_values->>'price_from')::boolean,false)=
 // Filter runs and baseline events before reading observations. Without the
 // lateral barrier PostgreSQL probes the event index for every observation.
 // The summary shares this result between the counts and the visible cards.
-const marketEvents = `, first_inventory AS (
+const firstInventory = `, first_inventory AS (
  SELECT DISTINCT ON (source,scope_hash) id
  FROM ingestion_runs WHERE source=ANY(@sources) AND status='complete'
  ORDER BY source,scope_hash,observed_at,id
-), event_changes AS MATERIALIZED (
- SELECT e.id, run.observed_at AS at, l.source, l.external_id, e.transition AS kind,
-    e.old_values AS before, e.new_values AS after,
-    CASE WHEN e.transition='price_changed'
+)`
+
+const marketMovement = `CASE WHEN e.transition='price_changed'
       AND prices.previous>0 AND prices.current>0
       AND ` + comparableTerms + `
-      THEN 100*(prices.current/prices.previous-1) END AS movement
- FROM ingestion_runs run JOIN offer_events e ON e.run_id=run.id
+      THEN 100*(prices.current/prices.previous-1) END`
+
+const marketEventJoins = ` FROM ingestion_runs run JOIN offer_events e ON e.run_id=run.id
  JOIN LATERAL (
     SELECT source,external_id FROM offer_observations WHERE id=e.observation_id OFFSET 0
  ) obs ON true
- JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
  CROSS JOIN LATERAL (
    SELECT CASE WHEN e.old_values->>'currency'='USD' THEN 'price_usd' ELSE 'price_eur' END AS field
  ) price_field
  CROSS JOIN LATERAL (
    SELECT (e.old_values->>price_field.field)::numeric AS previous,
           (e.new_values->>price_field.field)::numeric AS current
- ) prices
- WHERE run.source=ANY(@sources) AND run.status='complete' AND run.mode='collect'
+ ) prices`
+
+const marketEventConditions = ` WHERE run.source=ANY(@sources) AND run.status='complete' AND run.mode='collect'
    AND (e.transition<>'new' OR NOT EXISTS (SELECT FROM first_inventory WHERE id=run.id))
    AND run.observed_at IS NOT NULL
-   AND (@from::timestamptz IS NULL OR run.observed_at>=@from)
    AND (@through::timestamptz IS NULL OR run.observed_at<@through)
    AND (@publishedFrom::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)>=@publishedFrom)
-   AND (@publishedThrough::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)<@publishedThrough)
+   AND (@publishedThrough::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)<@publishedThrough)`
+
+const marketEvents = firstInventory + `, event_changes AS MATERIALIZED (
+ SELECT e.id, run.observed_at AS at, l.source, l.external_id, e.transition AS kind,
+    e.old_values AS before, e.new_values AS after, ` + marketMovement + ` AS movement
+ ` + marketEventJoins + `
+ JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
+ ` + marketEventConditions + `
+   AND (@from::timestamptz IS NULL OR run.observed_at>=@from)
 ), changes AS NOT MATERIALIZED (
  SELECT e.*, CASE WHEN movement<0 THEN 'cut' WHEN movement>0 THEN 'increase' ELSE kind END AS label
  FROM event_changes e
@@ -292,7 +312,10 @@ const marketViewportResult = `
 // Use the same grouped inventory and location rule as the map. Count each
 // listing once, independently of how often it was observed in the trend period.
 const marketListingStats = `, listing_stats AS MATERIALIZED (
- SELECT split_part(f.source,'_',1) AS portal,f.neighborhood,f.price_per_sqm,f.lifecycle,f.location IS NOT NULL AS pinned,
+ SELECT f.source,f.external_id,split_part(f.source,'_',1) AS portal,f.neighborhood,f.category,
+    CASE WHEN NOT f.price_from AND f.price_usd IS NULL AND f.price_eur>0 THEN f.price_eur END AS ask,
+   CASE WHEN f.price_per_sqm>0 AND f.price_usd IS NULL AND f.area_sqm>0 THEN f.price_per_sqm END AS price_per_sqm,
+   coalesce(nullif(f.vat,''),'unknown') AS terms,f.missing_count,f.lifecycle,f.location IS NOT NULL AS pinned,
    f.location IS NOT NULL AND o.location IS NULL AS reviewed,
    greatest(0,floor(extract(epoch FROM (f.last_seen-o.first_seen))/86400)) AS span
  FROM filtered f JOIN offers o USING(source,external_id)
@@ -304,45 +327,114 @@ const marketListingStats = `, listing_stats AS MATERIALIZED (
  FROM listing_stats
 )`
 
-const marketAnalyticsResult = marketTrends + marketListingStats + `, period_scans AS (
+const marketRates = `count(price_per_sqm) AS n,
+   round((percentile_cont(.25) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS low,
+   round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median,
+   round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS high`
+
+// Reuse narrow listing_stats for event membership. Aggregate directly instead
+// of spooling all old/new event JSON and joining the current inventory twice.
+const analyticsDaily = `, period AS (
+ SELECT coalesce(
+   ((@from::timestamptz AT TIME ZONE 'Europe/Sofia') -
+     (((@through::timestamptz - interval '1 microsecond') AT TIME ZONE 'Europe/Sofia')::date
+       - (@from AT TIME ZONE 'Europe/Sofia')::date + 1) * interval '1 day') AT TIME ZONE 'Europe/Sofia',
+   @from) AS since
+), movements AS (
+ SELECT run.observed_at AS at,e.transition AS kind,l.portal,l.external_id,l.neighborhood,` + marketMovement + ` AS movement
+ ` + marketEventJoins + `
+ JOIN listing_stats l ON l.source=obs.source AND l.external_id=obs.external_id
+ CROSS JOIN period
+ ` + marketEventConditions + `
+   AND (@source='' OR run.source=@source) AND (since IS NULL OR run.observed_at>=since)
+ ), reductions AS (
+  SELECT portal,external_id,neighborhood,count(*) AS edits,round(min(movement),2) AS largest
+  FROM movements WHERE movement<0 AND (@from::timestamptz IS NULL OR at>=@from)
+  GROUP BY portal,external_id,neighborhood ORDER BY largest,portal,external_id LIMIT 10
+ ), district_activity AS (
+  SELECT neighborhood,count(*) FILTER (WHERE movement<0) AS cuts,
+    count(*) FILTER (WHERE kind='new') AS new_count,count(*) FILTER (WHERE kind='withdrawn') AS withdrawn
+  FROM movements WHERE @from::timestamptz IS NULL OR at>=@from GROUP BY neighborhood
+ ), daily AS (
+ SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,
+   coalesce(at<@from,false) AS previous,
+   CASE WHEN movement<0 THEN 'cut' WHEN movement>0 THEN 'increase' ELSE kind END AS label,count(*)
+ FROM movements GROUP BY 1,2,3 ORDER BY day DESC,label LIMIT 6000
+)`
+
+const marketAnalyticsResult = firstInventory + marketTrends + marketListingStats + analyticsDaily + `, period_scans AS (
  SELECT split_part(source,'_',1) AS source,coalesce(observed_at,started_at) AS at,status,
+   coalesce(coalesce(observed_at,started_at)<@from,false) AS previous,
    counts->'total' AS total,counts->'unplaced' AS unplaced,
    EXISTS (SELECT FROM first_inventory f WHERE f.id=ingestion_runs.id) AS baseline
- FROM ingestion_runs WHERE source=ANY(@sources) AND mode='collect' AND (@source='' OR source=@source)
-   AND (@from::timestamptz IS NULL OR coalesce(observed_at,started_at)>=@from)
+ FROM ingestion_runs CROSS JOIN period WHERE source=ANY(@sources) AND mode='collect' AND (@source='' OR source=@source)
+   AND (since IS NULL OR coalesce(observed_at,started_at)>=since)
    AND (@through::timestamptz IS NULL OR coalesce(observed_at,started_at)<@through)
 ), recent_scans AS (
- SELECT * FROM period_scans
+ SELECT * FROM period_scans WHERE NOT previous
  ORDER BY at DESC LIMIT 50
 ), scan_days AS (
- SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,
+ SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,previous,
    count(*) FILTER (WHERE status='complete') AS completed,
    count(DISTINCT source) FILTER (WHERE status='complete') AS portals,
    count(*) FILTER (WHERE baseline) AS baselines
- FROM period_scans GROUP BY day ORDER BY day DESC LIMIT 3000
-), daily AS (
- SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,label,count(*) FROM changes GROUP BY day,label
- ORDER BY day DESC,label LIMIT 3000
+ FROM period_scans GROUP BY day,previous ORDER BY day DESC LIMIT 3000
+), scan_coverage AS (
+ SELECT s.source,min(day) FILTER (WHERE status='complete') AS first_day,
+   max(day) FILTER (WHERE status='complete') AS last_day,
+   count(DISTINCT day) FILTER (WHERE status='complete') AS days,
+   count(*) FILTER (WHERE status='complete') AS completed,count(*) FILTER (WHERE status='failed') AS failed
+ FROM (SELECT split_part(name,'_',1) AS source FROM unnest(@sources::text[]) name WHERE @source='' OR name=@source) s
+ LEFT JOIN (SELECT source,status,(at AT TIME ZONE 'Europe/Sofia')::date AS day FROM period_scans WHERE NOT previous) p USING(source)
+ GROUP BY s.source
+ ), pricing AS (
+ SELECT ` + marketRates + `,
+   round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask))::numeric,2) AS total_median,count(ask) AS total_n,
+   round((percentile_cont(.1) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS p10,
+   round((percentile_cont(.9) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS p90,
+   round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2) AS span,
+   count(price_per_sqm) AS priced,count(*) AS offers,min(price_per_sqm) AS lo,max(price_per_sqm) AS hi
+ FROM active_stats
+), histogram AS (
+ SELECT lo+(hi-lo)*i/10 AS low,lo+(hi-lo)*(i+1)/10 AS high,coalesce(b.total,0) AS count
+ FROM pricing CROSS JOIN LATERAL generate_series(0,CASE WHEN lo=hi THEN 0 ELSE 9 END) i
+ LEFT JOIN (
+   SELECT CASE WHEN lo=hi THEN 0 ELSE least(9,width_bucket(price_per_sqm,lo,hi,10)-1) END AS bucket,count(*) AS total
+   FROM active_stats CROSS JOIN pricing WHERE price_per_sqm IS NOT NULL GROUP BY 1
+ ) b ON bucket=i WHERE priced>0
 )
  SELECT to_jsonb(meta)||jsonb_build_object(
+   'coverage',(SELECT jsonb_agg(to_jsonb(c) ORDER BY source) FROM scan_coverage c),
+   'reductions',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY largest,portal,external_id) FROM reductions r),'[]'::jsonb),
+   'by_type',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY count DESC,category) FROM
+     (SELECT category,count(*),` + marketRates + ` FROM active_stats GROUP BY category) t),'[]'::jsonb),
+   'duration',(SELECT jsonb_build_array(count(*) FILTER (WHERE span<7),count(*) FILTER (WHERE span>=7 AND span<30),
+     count(*) FILTER (WHERE span>=30 AND span<90),count(*) FILTER (WHERE span>=90)) FROM active_stats),
+   'lifecycle',(SELECT jsonb_build_object('active',count(*) FILTER (WHERE lifecycle='active'),
+     'missing',count(*) FILTER (WHERE lifecycle='active' AND missing_count>0),
+     'withdrawn',count(*) FILTER (WHERE lifecycle='withdrawn')) FROM listing_stats),
+   'vat',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY count DESC,terms) FROM
+     (SELECT terms,count(*),` + marketRates + ` FROM active_stats GROUP BY terms) v),'[]'::jsonb),
+   'histogram',coalesce((SELECT jsonb_agg(to_jsonb(h) ORDER BY low) FROM histogram h),'[]'::jsonb),
    'listing_coverage',(SELECT to_jsonb(c) FROM listing_coverage c),
    'portal_coverage',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY active DESC,portal) FROM
      (SELECT portal,count(*) AS active,count(*) FILTER (WHERE pinned) AS pinned,
              count(*) FILTER (WHERE reviewed) AS reviewed
       FROM active_stats GROUP BY portal) p),'[]'::jsonb),
    'trends',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY source) FROM trend_results t),'[]'::jsonb),
-   'daily',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC,label) FROM daily d),'[]'::jsonb),
-   'scans',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
-   'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC) FROM scan_days d),'[]'::jsonb),
+   'daily',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC,label) FROM daily d WHERE NOT previous),'[]'::jsonb),
+   'previous_daily',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC,label) FROM daily d WHERE previous),'[]'::jsonb),
+   'scans',coalesce((SELECT jsonb_agg(to_jsonb(r)-'previous' ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
+   'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC) FROM scan_days d WHERE NOT previous),'[]'::jsonb),
+   'previous_scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC) FROM scan_days d WHERE previous),'[]'::jsonb),
    'districts',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY count DESC,name)
-     FROM (SELECT neighborhood AS name,count(*),count(*) FILTER (WHERE NOT pinned) AS unpinned,count(price_per_sqm) AS n,
-            round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median
-           FROM active_stats WHERE neighborhood<>'' GROUP BY neighborhood) d),'[]'::jsonb),
-   'pricing',(SELECT jsonb_build_object(
-       'low',round((percentile_cont(.25) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2),
-       'high',round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2),
-       'span',round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2),
-       'priced',count(price_per_sqm),'offers',count(*)) FROM active_stats)
+      FROM (SELECT neighborhood AS name,count(*),count(*) FILTER (WHERE NOT pinned) AS unpinned,` + marketRates + `,
+             round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask))::numeric,2) AS total_median,
+             round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2) AS span,
+             coalesce(max(cuts),0) AS cuts,coalesce(max(new_count),0) AS new_count,coalesce(max(withdrawn),0) AS withdrawn
+            FROM active_stats LEFT JOIN district_activity USING(neighborhood)
+            WHERE neighborhood<>'' GROUP BY neighborhood) d),'[]'::jsonb),
+   'pricing',(SELECT to_jsonb(p)-'lo'-'hi' FROM pricing p)
  ) FROM meta`
 
 func marketDetail(sale bool) string {
