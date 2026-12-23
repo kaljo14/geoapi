@@ -196,11 +196,12 @@ def read_district(load, url, refresh=None):
         return list(district_pages(refresh or load, url))
 
 
-def collect(districts, load, observed, sale, refresh=None, *, oblast=False):
+def collect(districts, load, observed, sale, refresh=None, *, oblast=False, refresh_index=None):
     base = OBLAST if oblast else SALE if sale else RENT
     seen, signatures, positions = {}, {}, {}
     total_raw = 0
     counts = []
+    districts = districts.copy()
     pending = list(districts)
     completed = 0
     for position, slug in enumerate(pending):
@@ -211,9 +212,14 @@ def collect(districts, load, observed, sale, refresh=None, *, oblast=False):
             batches = read_district(load, url, refresh)
             # A resumed district may contain intact pages with stale totals.
             # Refresh before merging so a retry cannot double-count listings.
-            if sale and refresh:
+            if refresh:
                 codes = {item["code"] for batch in batches for item in batch}
                 if abs(len(codes) - expected) > max(4, expected // 25):
+                    if refresh_index:
+                        updated = refresh_index()
+                        if updated.keys() != districts.keys():
+                            raise ValueError("Imot district list changed")
+                        districts[slug] = expected = updated[slug]
                     batches = read_district(refresh, url)
         except recovery.Recoverable as error:
             if not sale or position >= len(districts) or len(pending) >= len(districts) + 3:
@@ -282,7 +288,8 @@ def live(fetch, sale, cache=None, *, oblast=False):
         path = cache / url.split('/obiavi/')[1].replace('/', '_')
         return recovery.checkpoint(path, observed, lambda: page_data(fetch(url), url), fresh)
 
-    result = collect(districts, load, observed, sale, refresh=lambda url: load(url, fresh=True), oblast=oblast)
+    result = collect(districts, load, observed, sale, refresh=lambda url: load(url, fresh=True), oblast=oblast,
+                     refresh_index=lambda: index(fetch(base), base))
     if cache:
         (cache / (name + ".start")).unlink()
     return result

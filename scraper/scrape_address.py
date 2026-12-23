@@ -143,7 +143,7 @@ def document(html):
     return soup
 
 
-def search_page(html, page, *, max_pages=MAX_PAGES, max_offers=MAX_OFFERS):
+def search_page(html, page, *, max_pages=MAX_PAGES, max_offers=MAX_OFFERS, sale_catalogue=False):
     nodes = document(html).find_all(attrs={":offers-object": True})
     if len(nodes) != 1:
         raise ValueError("missing or ambiguous search data")
@@ -154,6 +154,11 @@ def search_page(html, page, *, max_pages=MAX_PAGES, max_offers=MAX_OFFERS):
             or current != page or not page <= last <= max_pages
             or not isinstance(rows, list) or not 0 < len(rows) <= total <= max_offers):
         raise ValueError("invalid page coverage")
+    if sale_catalogue:
+        size = payload.get("per_page", 20)
+        if (type(size) is not int or size < 1 or last != (total + size - 1) // size
+                or len(rows) != min(size, total - (page - 1) * size)):
+            raise ValueError(f"incomplete Address catalogue page={page} size={size} rows={len(rows)} total={total}")
     return last, total, rows
 
 

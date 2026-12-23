@@ -28,9 +28,8 @@ def scan(source, search, counts, rows, observed):
 
 def address_page(fetch, page, observed):
     url = f"{ADDRESS}&sort=price&page={page}"
-    last, total, items = address.search_page(fetch(url), page, max_pages=500, max_offers=10000)
-    if last != (total + 19) // 20 or len(items) != min(20, total - (page - 1) * 20):
-        raise ValueError("incomplete Address catalogue")
+    last, total, items = address.search_page(fetch(url), page, max_pages=500, max_offers=10000,
+                                               sale_catalogue=True)
     cards = {}
     for item in items:
         key = str(item["id"])

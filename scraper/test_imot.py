@@ -81,6 +81,20 @@ class ImotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(imot.district_pages(lambda _: (41, [sample()]), URL))
 
+    def test_stale_rental_index(self):
+        items = [dict(sample(i), code=f"2d{170000000000000+i}", title="Дава под наем ОФИС",
+                      url=f"//www.imot.bg/obiava-2d{170000000000000+i}-dava-pod-naem-ofis-grad-sofiya-tsentar",
+                      signature=None) for i in range(144)]
+        def load(url):
+            start = (int(url[-1])-1)*40 if "/p-" in url else 0
+            return 144, items[start:start+40]
+        def run(count):
+            return imot.collect({"mladost-3": 138}, load, NOW, False, refresh=load,
+                                refresh_index=lambda: {"mladost-3": count})
+        self.assertEqual(run(144)[0]["pages"], [40, 40, 40, 24])
+        with self.assertRaisesRegex(ValueError, "district coverage"):
+            run(138)
+
     def test_more_than_40(self):
         items = [sample(i) for i in range(41)]
         pages = {URL: (41, items[:40]), URL+'/p-2': (41, items[40:])}

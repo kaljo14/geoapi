@@ -22,6 +22,18 @@ class SaleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 collect(bad)
 
+    def test_address_reported_page_size(self):
+        rows = [dict(item(i), operation_id=1, estateTypeLabel="Двустаен апартамент")
+                for i in range(1, 27)]
+        def fetch(url):
+            n = int(url.split("=")[-1])
+            return page(n, rows[:24] if n == 1 else rows[24:], 2, 26).replace(
+                "{", "{&quot;per_page&quot;:24,", 1)
+        self.assertEqual(sales.address_sales(fetch, TIME)[0]["pages"], [24, 2])
+        rows.pop(0)
+        with self.assertRaisesRegex(ValueError, "page=2"):
+            sales.address_sales(fetch, TIME)
+
     def test_address_invalid_pin_stays_unplaced(self):
         row = dict(item(101), operation_id=1, estateTypeLabel="Двустаен апартамент",
                    latitude=42.7, longitude=25.3)
