@@ -45,6 +45,9 @@ type History = {
 ```
 
 Per-portal last completed scan per day, not deduplicated across portals.
+With `pool=1` and no source filter, each day has one `source="all"` row.
+Percentiles use the combined listing sample after property filters.
+Any portal gap leaves the combined day blank.
 Never sum partial days or average medians. Gap rows have null active/prices
 and n=0. Historical pins, polygon and watch filters unsupported. Sparse scans
 omit unchanged observations. Scope changes relative to the newest selected

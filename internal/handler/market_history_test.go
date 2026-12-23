@@ -38,6 +38,7 @@ func TestAnalyticsHistoryCoverage(t *testing.T) {
 		t.Fatal(err)
 	}
 	type row struct {
+		Source string
 		Day    string
 		Gap    string
 		Active *int
@@ -45,7 +46,10 @@ func TestAnalyticsHistoryCoverage(t *testing.T) {
 	}
 	query := func(filter string) []row {
 		t.Helper()
-		params, _ := url.ParseQuery("view=analytics-history&source=address&" + filter)
+		params, _ := url.ParseQuery("view=analytics-history&" + filter)
+		if !params.Has("pool") {
+			params.Set("source", "address")
+		}
 		args, err := marketParams(params, false)
 		if err != nil {
 			t.Fatal(err)
@@ -71,5 +75,28 @@ func TestAnalyticsHistoryCoverage(t *testing.T) {
 	}
 	if got := query("location=mapped&before_day=2026-03-29"); len(got) != 3 || got[2].Gap != "unsupported" {
 		t.Fatalf("historical pin filter or cursor ignored: %+v", got)
+	}
+
+	_, err = conn.Exec(ctx, `
+ INSERT INTO ingestion_runs(id,source,scope_hash,observed_at,counts)
+ SELECT id,source,'new','2026-03-29 12:00Z','{"total":1}'
+ FROM (VALUES (5,'home2u'),(6,'bgproperties'),(7,'imoti'),(8,'imot')) p(id,source);
+ INSERT INTO offer_observations
+ SELECT id,source,id::text,jsonb_build_object('price_eur',id*100,'area_sqm',50,
+     'property_type','Офис','neighborhood',CASE WHEN id=8 THEN 'Лагера' ELSE 'Лозенец' END)
+ FROM ingestion_runs WHERE id>=5;`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pooled := query("pool=1")
+	if len(pooled) != 4 || pooled[2].Active != nil || pooled[2].Gap == "" {
+		t.Fatalf("partial coverage must leave a gap: %+v", pooled)
+	}
+	// Rates 10, 10, 12, 14, 16, 40 have median 13, unlike the portal medians.
+	if r := pooled[3]; r.Source != "all" || r.Active == nil || *r.Active != 6 || r.Median == nil || *r.Median != 13 {
+		t.Fatalf("incorrect combined sample: %+v", r)
+	}
+	if r := query("pool=1&type=Office&district=Лозенец")[3]; r.Active == nil || *r.Active != 3 || r.Median == nil || *r.Median != 12 {
+		t.Fatalf("incorrect filtered sample: %+v", r)
 	}
 }

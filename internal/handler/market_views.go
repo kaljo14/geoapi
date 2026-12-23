@@ -409,9 +409,10 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		reviewed = []string{}
 	}
 	return pgx.NamedArgs{
-		"beforeDay": q.Get("before_day"),
-		"aliases":   aliases,
-		"sources":   sources, "source": source, "view": view, "limit": limit,
+		"beforeDay":   q.Get("before_day"),
+		"poolHistory": q.Get("pool") == "1" && source == "",
+		"aliases":     aliases,
+		"sources":     sources, "source": source, "view": view, "limit": limit,
 		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
 		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
 		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),

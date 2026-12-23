@@ -58,13 +58,19 @@ const marketHistory = `WITH runs AS MATERIALIZED (
         WHEN coalesce(r.total,0)<=0 OR r.total<>(SELECT count(*) FROM offer_observations WHERE run_id=r.id)
           THEN 'sparse' END AS gap
  FROM page d CROSS JOIN portals p LEFT JOIN runs r ON r.source=p.source AND r.day=d.day
+), samples AS (
+ -- Pool the underlying listings, never the portal medians. A gap on
+ -- any selected portal makes the entire daily sample unavailable.
+ SELECT day, CASE WHEN @poolHistory::boolean THEN 'all' ELSE source END AS name,
+   array_agg(id) AS run_ids, max(gap) AS gap
+ FROM snapshots GROUP BY 1,2
 ), series AS (
- SELECT s.day,split_part(s.source,'_',1) AS source,s.gap,
+ SELECT s.day,split_part(s.name,'_',1) AS source,s.gap,
    CASE WHEN s.gap IS NULL THEN stats.active END AS active,stats.n,stats.low,stats.median,stats.high
- FROM snapshots s CROSS JOIN LATERAL (
+ FROM samples s CROSS JOIN LATERAL (
    SELECT count(*) AS active,` + marketRates + `
    FROM offer_observations o ` + historicalListings + `
-   WHERE s.gap IS NULL AND o.run_id=s.id AND o.source=s.source AND ` + marketPropertyFilters + `
+   WHERE s.gap IS NULL AND o.run_id=ANY(s.run_ids) AND ` + marketPropertyFilters + `
  ) stats
 )
  SELECT jsonb_build_object(
