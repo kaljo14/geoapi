@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"math"
@@ -119,15 +120,24 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		  WHERE rm.source=p.source AND rm.external_id=p.external_id AND p.lifecycle='active')`)
 	}
 
+	// Whole-history analytics can exceed the normal map budget on the Pi.
+	// Keep room for the queue and response under the 15s HTTP write limit.
+	budget := 5 * time.Second
+	if view == "analytics" {
+		budget = 13 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), budget)
+	defer cancel()
+	statementLimit := strconv.FormatInt((budget - 500*time.Millisecond).Milliseconds(), 10)
 	var body []byte
 	acquireStarted := time.Now()
 	var poolWait time.Duration
-	err = pgx.BeginTxFunc(r.Context(), pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+	err = pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		poolWait = time.Since(acquireStarted)
-		if _, err := tx.Exec(r.Context(), "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true), set_config('jit','off',true)"); err != nil {
+		if _, err := tx.Exec(ctx, "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout',$1,true), set_config('jit','off',true)", statementLimit); err != nil {
 			return err
 		}
-		return tx.QueryRow(r.Context(), query, args).Scan(&body)
+		return tx.QueryRow(ctx, query, args).Scan(&body)
 	})
 	if err != nil {
 		log.Warn("market read failed", zap.String("view", view), zap.Bool("sale", sale), zap.Duration("elapsed", time.Since(started)), zap.Error(err))

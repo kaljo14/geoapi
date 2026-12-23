@@ -58,13 +58,13 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 		}
 		queueWait := time.Since(queuedAt)
 
-		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
-		defer cancel()
-		r = r.WithContext(ctx)
 		if !addressOnly && readMarketView(w, r, pool, logger, sale, queueWait) {
 			return
 		}
 
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+		r = r.WithContext(ctx)
 		if r.Method != http.MethodGet {
 			http.Error(w, "Unknown market view", http.StatusBadRequest)
 			return
