@@ -31,16 +31,18 @@ def number(value, suffix):
     return common.amount(match[1].replace(" ", "").replace(",", "."))
 
 
-def card_data(card, sale, observed):
+def card_data(card, sale, observed, *, oblast=False):
     title = card.select_one('[data-mh="offer_title"]')
     kind = text(title)
     city, district = text(card.select_one(".btext")).split(", ", 1)
-    url = unquote(title["href"]).removesuffix("/di:софия")
+    slug = "софия-област" if oblast else "софия"
+    url = unquote(title["href"]).removesuffix("/di:" + slug)
     prefix = (SALE if sale else RENT).removesuffix("di:софия")
-    match = re.fullmatch(re.escape(prefix) + r"[\w-]+/софия/[\w-]+-([1-9][0-9]*)\.htm", url)
-    if city != "София" or not match:
+    match = re.fullmatch(re.escape(prefix) + r"[\w-]+/" + slug + r"/[\w-]+-([1-9][0-9]*)\.htm", url)
+    if city != ("София област" if oblast else "София") or not match:
         raise ValueError("wrong Imoti scope")
-    if kind not in (APARTMENTS if sale else COMMERCIAL):
+    allowed = {"Къща", "Вила", "Етаж от къща", "Парцел", "Нива", "Земеделска земя"} if oblast else (APARTMENTS if sale else COMMERCIAL)
+    if kind not in allowed:
         return int(match[1]), None
     area = number(text(card.select_one('[title="площ"]').parent), "кв.м.")
     price = number(text(card.select_one(".product-classic-price")), "EUR" if sale else r"EUR\месец")

@@ -28,7 +28,7 @@ def parse(html, category, kind, observed):
     yield from parse_cards(cards, kind, observed)
 
 
-def parse_cards(cards, kind, observed, *, sale=False):
+def parse_cards(cards, kind, observed, *, sale=False, region="Sofia"):
     for card in cards:
         url = card.select_one(".card-property__gallery a")["href"]
         if sale and url.startswith(BASE + "project/"):
@@ -37,14 +37,14 @@ def parse_cards(cards, kind, observed, *, sale=False):
         if not re.fullmatch(re.escape(BASE) + "property/" + slug + "/", url):
             raise ValueError("unexpected listing URL")
         location = text(card.select_one(".card-property__body-meta"))
-        district, city = (None, "Sofia") if sale and location == "Sofia" else location.rsplit(" | ", 1)
-        if sale and district == "Sofia":
+        district, city = (None, region) if sale and location == region else location.rsplit(" | ", 1)
+        if sale and district == region:
             district, city = city, district
         price = re.fullmatch(r"€\s*([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)", text(card.select_one(".card-property__body-price strong")))
         details = text(card.select_one(".card-property__body-details"))
         area = re.search(r"Area ([0-9]+(?:\.\d+)?) m\s*2", details)
         floor = re.search(r"Floor (Ground floor|-?\d+)", details)
-        if city != "Sofia" or not price or (not area and not sale):
+        if city != region or not price or (not area and not sale):
             raise ValueError("incomplete or out-of-scope Home2U card")
         row = dict(offer_id=int(card.select_one(".js-follow")["data-post-id"]), url=url,
                    property_type=kind, neighborhood=district, area_sqm=f"{Decimal(area[1]):.2f}" if area else "",

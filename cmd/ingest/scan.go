@@ -36,7 +36,41 @@ var bgSaleURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za
 
 func (p portal) sale() bool { return strings.HasSuffix(p.key, "_sale") }
 
-var portals = map[string]portal{address.key: address, bulgarian.key: bulgarian, home2u.key: home2u, addressSale.key: addressSale, bgSale.key: bgSale, homeSale.key: homeSale, imoti.key: imoti, imotiSale.key: imotiSale, imot.key: imot, imotSale.key: imotSale}
+var addressOblast = portal{"address_oblast_sale", "https://address.bg/sale/sofiya/r22?estateTypes=6,15", "address_oblast_sale-v1"}
+var bgOblast = portal{"bgproperties_oblast_sale", "https://www.bulgarianproperties.com/Properties_near_the_town_of_Sofia/index.html", "bgproperties_oblast_sale-v1"}
+var homeOblast = portal{"home2u_oblast_sale", "https://home2u.bg/en/?offer_type=907&city=1096&property_type=922,925", "home2u_oblast_sale-v1"}
+var imotiOblast = portal{"imoti_oblast_sale", "https://imoti.bg/продажби/di:софия-област", "imoti_oblast_sale-v1"}
+var imotOblast = portal{"imot_oblast_sale", "https://www.imot.bg/obiavi/prodazhbi/oblast-sofiya", "imot_oblast_sale-v1"}
+
+var imotOblastURL = regexp.MustCompile(`^https://www\.imot\.bg/obiava-(1)[a-z]([0-9]{15})-(prodava)-[a-z0-9-]+-oblast-sofiya-[a-z0-9-]+$`)
+var imotiOblastURL = regexp.MustCompile(`^https://imoti\.bg/(продажби)/[\pL0-9_-]+/софия-област/[\pL0-9_-]+-([1-9][0-9]*)\.htm$`)
+var bgOblastURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z0-9_()-]+_for_sale_(?:near_Sofia|in_[A-Za-z_]+)\.html$`)
+
+func (p portal) oblast() bool { return strings.HasSuffix(p.key, "_oblast_sale") }
+
+func (p portal) imotPattern() *regexp.Regexp {
+	if p == imotOblast {
+		return imotOblastURL
+	}
+	return imotURL
+}
+
+var regionalKinds = map[portal]*regexp.Regexp{
+	addressOblast: regexp.MustCompile(`^(Къща/Вила|Парцел/Терен)$`),
+	bgOblast:      regexp.MustCompile(`^(Houses?|Villa|Agricultural land|Investment land|Regulated plot|Industrial plot|Land)$`),
+	homeOblast:    regexp.MustCompile(`^(Къща|Парцел/Терен)$`),
+	imotiOblast:   regexp.MustCompile(`^(Къща|Вила|Етаж от къща|Парцел|Нива|Земеделска земя)$`),
+	imotOblast:    regexp.MustCompile(`^(Къща|Вила|Етаж от къща|Парцел/Терен|Земеделска земя)$`),
+}
+
+var portals = map[string]portal{
+	addressOblast.key: addressOblast,
+	bgOblast.key:      bgOblast,
+	homeOblast.key:    homeOblast,
+	imotiOblast.key:   imotiOblast,
+	imotOblast.key:    imotOblast,
+	address.key:       address, bulgarian.key: bulgarian, home2u.key: home2u, addressSale.key: addressSale, bgSale.key: bgSale, homeSale.key: homeSale, imoti.key: imoti, imotiSale.key: imotiSale, imot.key: imot, imotSale.key: imotSale,
+}
 var bgURL = regexp.MustCompile(`^https://www\.bulgarianproperties\.com/[A-Za-z_]+_in_Bulgaria/AD([1-9][0-9]*)BG_[A-Za-z_]+_for_rent_in_Sofia\.html$`)
 
 type manifest struct {
@@ -63,7 +97,7 @@ func (p portal) cover(raw string) string {
 	if raw == "" || len(raw) > 2048 || strings.Contains(raw, "..") {
 		return ""
 	}
-	prefix := coverPaths[strings.TrimSuffix(p.key, "_sale")].FindString(raw)
+	prefix := coverPaths[strings.TrimSuffix(strings.TrimSuffix(p.key, "_sale"), "_oblast")].FindString(raw)
 	if prefix == "" || !coverFile.MatchString(raw[len(prefix):]) {
 		return ""
 	}
@@ -108,35 +142,44 @@ func validLabel(s string) bool {
 	return strings.TrimSpace(s) != "" && len(s) <= 640 && !strings.ContainsRune(s, 0)
 }
 func (o observation) valid(t time.Time, p portal) bool {
+	if p.oblast() && (!regionalKinds[p].MatchString(o.Kind) || (p != homeOblast && o.District == nil)) {
+		return false
+	}
 	transaction, period := "rent", "month"
 	if p.sale() {
 		transaction, period = "sale", "total"
 	}
-	if p == imot || p == imotSale {
-		match := imotURL.FindStringSubmatch(o.URL)
+	if p == imot || p == imotSale || p == imotOblast {
+		match := p.imotPattern().FindStringSubmatch(o.URL)
 		if len(match) != 4 || (match[1] == "1") != p.sale() || (match[3] == "prodava") != p.sale() ||
 			match[2] != strconv.FormatInt(o.ID, 10) || o.District == nil || o.Geo != "none" ||
 			(o.VAT != "unknown" && o.VAT != "included" && o.VAT != "excluded") || o.PriceFrom || o.AreaMax != "" {
 			return false
 		}
-	} else if p == imoti || p == imotiSale {
-		match := imotiURL.FindStringSubmatch(o.URL)
+	} else if p == imoti || p == imotiSale || p == imotiOblast {
+		pattern := imotiURL
+		if p == imotiOblast {
+			pattern = imotiOblastURL
+		}
+		match := pattern.FindStringSubmatch(o.URL)
 		if len(match) != 3 || (match[1] == "продажби") != p.sale() || match[2] != strconv.FormatInt(o.ID, 10) ||
 			o.District == nil || o.Geo != "none" || o.VAT != "unknown" || o.PriceFrom || o.AreaMax != "" {
 			return false
 		}
-	} else if p == home2u || p == homeSale {
+	} else if p == home2u || p == homeSale || p == homeOblast {
 		pattern := homeURL
-		if p == homeSale {
+		if p == homeSale || p == homeOblast {
 			pattern = homeSaleURL
 		}
 		if !pattern.MatchString(o.URL) || o.Geo != "none" || o.Price == nil || (p == home2u && o.District == nil) || o.VAT != "unknown" || o.PriceFrom || o.AreaMax != "" {
 			return false
 		}
-	} else if p == bulgarian || p == bgSale {
+	} else if p == bulgarian || p == bgSale || p == bgOblast {
 		pattern := bgURL
 		if p == bgSale {
 			pattern = bgSaleURL
+		} else if p == bgOblast {
+			pattern = bgOblastURL
 		}
 		match := pattern.FindStringSubmatch(o.URL)
 		if len(match) != 2 || match[1] != strconv.FormatInt(o.ID, 10) || (o.VAT != "unknown" && o.VAT != "excluded" && o.VAT != "included") || (o.PriceFrom && o.Price == nil) || o.Geo == "search_api" {
@@ -155,12 +198,12 @@ func (o observation) valid(t time.Time, p portal) bool {
 
 	currency := "EUR"
 	if o.PriceUSD != nil {
-		if (p != imot && p != imotSale) || o.Price != nil || !validAmount(*o.PriceUSD) {
+		if (p != imot && p != imotSale && p != imotOblast) || o.Price != nil || !validAmount(*o.PriceUSD) {
 			return false
 		}
 		currency = "USD"
 	}
-	areaOptional := (p == bgSale || p == homeSale || p == imot || p == imotSale) && o.Area == "" && o.AreaMax == ""
+	areaOptional := (p == bgOblast || p == homeOblast || p == bgSale || p == homeSale || p == imot || p == imotSale || p == imotOblast) && o.Area == "" && o.AreaMax == ""
 	if o.ID <= 0 || !o.Scraped.Equal(t) || !validLabel(o.Kind) ||
 		(o.District != nil && !validLabel(*o.District)) || (!areaOptional && !validAmount(o.Area)) || (o.Price != nil && !validAmount(*o.Price)) ||
 		o.Transaction != transaction || o.Period != period || o.Currency != currency {
@@ -168,6 +211,9 @@ func (o observation) valid(t time.Time, p portal) bool {
 	}
 	if o.Lat == nil || o.Lng == nil {
 		return o.Lat == nil && o.Lng == nil && o.Geo == "none"
+	}
+	if p.oblast() {
+		return p == addressOblast && o.Geo == "search_api" && *o.Lat >= 42 && *o.Lat <= 43.3 && *o.Lng >= 22.4 && *o.Lng <= 24.5
 	}
 	return (o.Geo == "search_api" || o.Geo == "listing_page") && *o.Lat >= 42.45 && *o.Lat <= 42.95 && *o.Lng >= 23 && *o.Lng <= 23.65
 }
@@ -198,7 +244,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 	lines := bufio.NewScanner(r)
 	var s scan
 	maxPages, maxOffers := 100, 2000
-	if p == imot || p == imotSale {
+	if p == imot || p == imotSale || p == imotOblast {
 		maxPages, maxOffers = 5000, 150000
 	} else if p.sale() {
 		maxPages, maxOffers = 500, 10000
@@ -209,7 +255,7 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 	}
 	total := 0
 	for _, n := range s.Pages {
-		if n < 0 || ((p == imot || p == imotSale) && n > 40) || (n == 0 && p != bulgarian && p != imoti && p != imot && !p.sale()) {
+		if n < 0 || ((p == imot || p == imotSale || p == imotOblast) && n > 40) || (n == 0 && p != bulgarian && p != imoti && p != imot && !p.sale()) {
 			return nil, errors.New("empty page")
 		}
 		total += int(n)
@@ -224,11 +270,11 @@ func (p portal) parse(r io.Reader) (*scan, error) {
 			return nil, fmt.Errorf("invalid or duplicate observation on line %d", len(s.Rows)+2)
 		}
 		if len(o.Reposts) > 0 {
-			if p != imot && p != imotSale {
+			if p != imot && p != imotSale && p != imotOblast {
 				return nil, errors.New("unexpected reposts")
 			}
 			for _, link := range o.Reposts {
-				m := imotURL.FindStringSubmatch(link)
+				m := p.imotPattern().FindStringSubmatch(link)
 				if len(m) != 4 || (m[1] == "1") != p.sale() || (m[3] == "prodava") != p.sale() {
 					return nil, errors.New("invalid Imot repost URL")
 				}

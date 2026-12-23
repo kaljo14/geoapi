@@ -15,3 +15,5 @@ scraper/*
 !scraper/scrape_sales.py
 !scraper/scrape_imot.py
 !scraper/scrape_imoti.py
+!scraper/scrape_oblast.py
+!scraper/sofia_oblast.txt

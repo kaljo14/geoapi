@@ -219,7 +219,7 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		}
 		// Reuse identical Imot snapshots. Keep the last-seen clock and
 		// missing counters current without copying 50k observations per cycle.
-		if (source == imot.key || source == imotSale.key) && found && prev.lifecycle == "active" && prev.hash == hash && sameMedia {
+		if (source == imot.key || source == imotSale.key || source == imotOblast.key) && found && prev.lifecycle == "active" && prev.hash == hash && sameMedia {
 			unchanged = append(unchanged, key)
 			continue
 		}

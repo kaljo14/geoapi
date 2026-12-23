@@ -18,6 +18,8 @@ import scrape_address as common
 
 ROOT = "https://www.imot.bg"
 SALE = ROOT + "/obiavi/prodazhbi/grad-sofiya"
+OBLAST = ROOT + "/obiavi/prodazhbi/oblast-sofiya"
+REGIONAL_TYPES = {"Къща", "Вила", "Етаж от къща", "Парцел/Терен", "Земеделска земя"}
 RENT = ROOT + "/obiavi/naemi/grad-sofiya"
 
 
@@ -42,7 +44,7 @@ def index(body, base):
     return districts
 
 
-def card(node):
+def card(node, *, oblast=False):
     a, = node.xpath('.//a[contains(@class,"title")]/location/..')
     price, = node.xpath('.//div[starts-with(@class,"price")]')
     info, = node.xpath('.//div[@class="info"]')
@@ -50,10 +52,15 @@ def card(node):
     words = re.findall(r'\w+', details.casefold())
     signature = hashlib.sha256(' '.join(words).encode()).hexdigest() if len(set(words)) >= 17 else None
     size = re.match(r'^(\d+(?:[.,]\d+)?)\s*кв\.м', details)
+    area = size[1] if size else None
+    if oblast and a.text.strip() == "Продава ЗЕМЕДЕЛСКА ЗЕМЯ" and not area:
+        decares = re.search(r"(?:^|, )(\d+(?:[.,]\d+)?) дка\b", details[:85])
+        if decares:
+            area = str(Decimal(decares[1].replace(",", ".")) * 1000)
     floor = re.search(r', (-?\d{1,2})-[а-я]+ ет\.', details[:85])
     photos = node.xpath('.//img[@class="pic"]/@src')
     return dict(code=node.get('id')[3:], url=a.get('href'), title=a.text.strip(),
-                district=text(a.find('location')), price=text(price), area=size[1] if size else None,
+                district=text(a.find('location')), price=text(price), area=area,
                 floor=int(floor[1]) if floor else None, photo=photos[0] if photos else '',
                 signature=signature)
 
@@ -80,7 +87,7 @@ def page_data(body, url):
         raise ValueError(f"wrong Imot page {url}: {line[:64]}")
     if len(nodes) != int(match[2])-int(match[1])+1:
         raise ValueError(f"wrong Imot card count {url} {len(nodes)}")
-    return (None if match[4] else int(match[3])), [card(node) for node in nodes]
+    return (None if match[4] else int(match[3])), [card(node, oblast=url.startswith(OBLAST + "/")) for node in nodes]
 
 
 class CatalogueMoved(recovery.Recoverable):
@@ -138,14 +145,17 @@ TYPES = {'1-СТАЕН': 'Едностаен апартамент', '2-СТАЕ�
 PHOTO = re.compile(r'//(?:imotstatic[1-4]|cdn3)\.focus\.bg/imot/photosimotbg/[12]/[0-9]+/[a-zA-Z0-9_-]+\.(?:jpe?g|png|webp)')
 
 
-def adapt(item, observed, sale):
+def adapt(item, observed, sale, *, oblast=False):
     code = item['code']
     operation, slug, prefix = ('1', 'prodava', 'Продава ') if sale else ('2', 'dava-pod-naem', 'Дава под наем ')
+    region = 'oblast-sofiya' if oblast else 'grad-sofiya'
+    location = item['district']
+    in_scope = location.endswith(', област София') if oblast else location.startswith('град София, ')
     if (not re.fullmatch(operation + r'[a-z][0-9]{15}', code)
-            or not re.fullmatch(r'//www\.imot\.bg/obiava-' + code + '-' + slug + r'-[a-z0-9-]+-grad-sofiya(?:-[a-z0-9-]+)?', item['url'])
-            or not item['title'].startswith(prefix) or not item['district'].startswith('град София, ')):
+            or not re.fullmatch(r'//www\.imot\.bg/obiava-' + code + '-' + slug + r'-[a-z0-9-]+-' + region + r'(?:-[a-z0-9-]+)?', item['url'])
+            or not item['title'].startswith(prefix) or not in_scope):
         raise ValueError(f"wrong Imot listing scope {code}")
-    district = common.label(item['district'].removeprefix('град София, '))
+    district = common.label(location.removesuffix(', област София') if oblast else location.removeprefix('град София, '))
     kind = common.label(item['title'].removeprefix(prefix))
     kind = TYPES.get(kind, kind.capitalize())
     value = item['price']
@@ -186,8 +196,8 @@ def read_district(load, url, refresh=None):
         return list(district_pages(refresh or load, url))
 
 
-def collect(districts, load, observed, sale, refresh=None):
-    base = SALE if sale else RENT
+def collect(districts, load, observed, sale, refresh=None, *, oblast=False):
+    base = OBLAST if oblast else SALE if sale else RENT
     seen, signatures, positions = {}, {}, {}
     total_raw = 0
     counts = []
@@ -216,7 +226,7 @@ def collect(districts, load, observed, sale, refresh=None):
             counts.append(0)
             for item in items:
                 total_raw += 1
-                row = adapt(item, observed, sale)
+                row = adapt(item, observed, sale, oblast=oblast)
                 key = row['offer_id']
                 local.add(key)
                 if key in seen:
@@ -238,6 +248,8 @@ def collect(districts, load, observed, sale, refresh=None):
     kept, fingerprints = [], {}
     for key in sorted(seen):
         row = seen[key]
+        if oblast and row['property_type'] not in REGIONAL_TYPES:
+            continue
         terms = (row['neighborhood'].casefold(), row['property_type'], row['area_sqm'],
                  row['price_eur'], row['vat'], row['floor'], signatures[key])
         if signatures[key] and row['price_eur'] and row['area_sqm'] and row['floor'] is not None:
@@ -250,12 +262,12 @@ def collect(districts, load, observed, sale, refresh=None):
         kept.append(row)
     kept.sort(key=lambda r: positions[r['offer_id']])
     print(f"Imot cards={total_raw} ids={len(seen)} kept={len(kept)}", file=sys.stderr)
-    return [dict(version="imot_sale-v1" if sale else "imot-v1", search=base, pages=counts,
+    return [dict(version="imot_oblast_sale-v1" if oblast else "imot_sale-v1" if sale else "imot-v1", search=base, pages=counts,
                  last_page=len(counts), total=len(kept), observed_at=observed), *kept]
 
 
-def live(fetch, sale, cache=None):
-    base = SALE if sale else RENT
+def live(fetch, sale, cache=None, *, oblast=False):
+    base = OBLAST if oblast else SALE if sale else RENT
     districts = index(fetch(base), base)
     now = datetime.now(timezone.utc)
     observed = now.isoformat()
@@ -270,7 +282,7 @@ def live(fetch, sale, cache=None):
         path = cache / url.split('/obiavi/')[1].replace('/', '_')
         return recovery.checkpoint(path, observed, lambda: page_data(fetch(url), url), fresh)
 
-    result = collect(districts, load, observed, sale, refresh=lambda url: load(url, fresh=True))
+    result = collect(districts, load, observed, sale, refresh=lambda url: load(url, fresh=True), oblast=oblast)
     if cache:
         (cache / (name + ".start")).unlink()
     return result

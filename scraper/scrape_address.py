@@ -63,13 +63,13 @@ def label(value):
     return " ".join(value.split())
 
 
-def coordinates(lat, lng):
+def coordinates(lat, lng, *, oblast=False):
     if lat in (None, "", "null") and lng in (None, "", "null"):
         return None, None
     if lat is None or lng is None:
         raise ValueError("partial coordinates")
     lat, lng = float(lat), float(lng)
-    if not (42.45 <= lat <= 42.95 and 23 <= lng <= 23.65):
+    if not (42 <= lat <= 43.3 and 22.4 <= lng <= 24.5 if oblast else 42.45 <= lat <= 42.95 and 23 <= lng <= 23.65):
         raise ValueError("coordinates outside Sofia")
     return lat, lng
 
@@ -83,20 +83,21 @@ def listing_url(raw):
     return ROOT + url.path
 
 
-def adapt(item, observed, detail=None, *, sale=False):
+def adapt(item, observed, detail=None, *, sale=False, oblast=False):
     """Pure conversion. Reject a bad row instead of silently shrinking a scan."""
     key = item["id"]
     if type(key) is not int or not 0 < key < 2**63:
         raise ValueError("invalid offer ID")
     quarter = ((item.get("quarter") or {}).get("translated") or {}).get("name")
-    if item["operation_id"] != (1 if sale else 2) or item["location_id"] != 4451 or item["is_active"] != 1:
+    in_scope = sale and item["region_id"] == 22 if oblast else item["location_id"] == 4451
+    if not in_scope or item["operation_id"] != (1 if sale else 2) or item["is_active"] != 1:
         raise ValueError("unexpected listing scope")
     if item["price_hidden"] not in (0, 1):
         raise ValueError("unknown price visibility")
     if item["currency"] not in ("EUR", "€") or (item.get("period") is not None if sale else item.get("period", "month") != "month"):
         raise ValueError("unexpected price units")
     try:
-        lat, lng = coordinates(item.get("latitude"), item.get("longitude"))
+        lat, lng = coordinates(item.get("latitude"), item.get("longitude"), oblast=oblast)
     except (ValueError, TypeError):
         if not sale:
             raise
@@ -109,6 +110,8 @@ def adapt(item, observed, detail=None, *, sale=False):
         if lat is None and dlat is not None:
             lat, lng = coordinates(dlat, dlng)
             source = "listing_page"
+    if oblast:
+        quarter = label(item["location"]["translated"]["name"])
     return Observation(key, listing_url(item["url"]), label(item["estateTypeLabel"]),
                        label(quarter) if quarter else None, amount(item["square"]),
                        None if item["price_hidden"] or item["price"] is None or (sale and item["price"] == 0) else amount(item["price"]),

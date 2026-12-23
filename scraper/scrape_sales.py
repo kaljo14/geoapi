@@ -84,7 +84,7 @@ def address_sales(fetch, observed, cache=None):
             recovery.progress("recovering")
 
 
-def assemble_address(load, observed):
+def assemble_address(load, observed, *, source="address", search=ADDRESS):
     rows, counts = [], []
     seen = {}
     overlap = 0
@@ -123,13 +123,14 @@ def assemble_address(load, observed):
             break
     if abs(len(seen) - total) > tolerance:
         raise ValueError("incomplete Address inventory")
-    return scan("address", ADDRESS, counts, rows, observed)
+    return scan(source, search, counts, rows, observed)
 
 
-def home_sales(fetch, observed):
+def home_sales(fetch, observed, *, oblast=False):
     rows, counts = [], []
-    for slug, kind in CATEGORIES.items():
-        url = home.BASE + slug + "-apartments-in-sofia/"
+    categories = {"houses": "Къща", "plots-and-lands": "Парцел/Терен"} if oblast else CATEGORIES
+    for slug, kind in categories.items():
+        url = home.BASE + slug + ("-in-sofia/" if oblast else "-apartments-in-sofia/")
         soup = address.document(fetch(url))
         listing = soup.select_one(".js-properties-listing")
         filters = {a["data-filter-type"]: int(a["data-filter-value"])
@@ -138,9 +139,13 @@ def home_sales(fetch, observed):
         mapping, = [m for m in json.loads(listing["data-url-mappings"]) if m["url"] == url]
         if filters["city"] != 878 or set(mapping["terms"]) != {sale, 878, filters["property_type"]}:
             raise ValueError("unexpected Home2U scope")
+        if oblast:
+            if (sale != 907 or filters["property_type"] != {"houses": 922, "plots-and-lands": 925}[slug]
+                    or not any(home.text(o) == "Sofiya, province" for o in soup.select('option[value="1096"]'))):
+                raise ValueError("unexpected Home2U regional filters")
         for page in range(1, 101):
             # Use the same public pagination call for page one to avoid stale cached cards.
-            query = urlencode({"offer_type": sale, "city": 878, "property_type[]": filters["property_type"],
+            query = urlencode({"offer_type": sale, "city": 1096 if oblast else 878, "property_type[]": filters["property_type"],
                                "properties_page": page, "listing_type": "cards", "sort": "newest",
                                "post_id": mapping["post_id"], "lang": "en", "action": "filter_properties"})
             result = json.loads(fetch("https://home2u.bg/wp-admin/admin-ajax.php?" + query,
@@ -159,12 +164,14 @@ def home_sales(fetch, observed):
                     len(cards) > 16 or (page < last and len(cards) != 16) or (not pages and len(cards) == 16)):
                 raise ValueError("incomplete Home2U catalogue")
             start = len(rows)
-            rows.extend(home.parse_cards(cards, kind, observed, sale=True))
+            rows.extend(home.parse_cards(cards, kind, observed, sale=True, region="Sofiya, province" if oblast else "Sofia"))
             counts.append(len(rows) - start)
             if page == last:
                 break
         if not sum(counts[-last:]):
             raise ValueError("empty Home2U category")
+    if oblast:
+        return scan("home2u_oblast", "https://home2u.bg/en/?offer_type=907&city=1096&property_type=922,925", counts, rows, observed)
     return scan("home2u", HOME, counts, rows, observed)
 
 

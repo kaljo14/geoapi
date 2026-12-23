@@ -169,6 +169,8 @@ func run(ctx context.Context, args []string) error {
 		}
 		// Only fixed portal commands can run, even when the source comes from a scheduler.
 		switch p {
+		case addressOblast, bgOblast, homeOblast, imotiOblast, imotOblast:
+			cmd.Args = append(cmd.Args, "scraper/scrape_oblast.py", "--live", p.key)
 		case address, bulgarian, home2u, imot, imoti:
 			cmd.Args = append(cmd.Args, "scraper/scrape_"+p.key+".py", "--live")
 		case imotSale:

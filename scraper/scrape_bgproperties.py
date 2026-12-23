@@ -43,13 +43,16 @@ SALE_PATH = re.compile(r"/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9]\d*)BG_[A-Za-z0-9
 APARTMENT = re.compile(r"(?:(?:[0-9]+-bedroom |large )?apartments?(?: \(various types\))?|studio|(?:two-level )?penthouse)", re.I)
 
 
-def parse_rent(card, observed, *, sale=False):
+REGIONAL_PATH = re.compile(r"/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9]\d*)BG_[A-Za-z0-9_()-]+_for_sale_(?:near_Sofia|in_[A-Za-z_]+)\.html")
+
+
+def parse_rent(card, observed, *, sale=False, settlement=None):
     url = urljoin(ROOT, card.select_one("a.title")["href"])
-    match = (SALE_PATH if sale else CARD_PATH).fullmatch(url.removeprefix(ROOT))
+    match = (REGIONAL_PATH if settlement else SALE_PATH if sale else CARD_PATH).fullmatch(url.removeprefix(ROOT))
     if not url.startswith(ROOT + "/") or not match or match[1] != card["data-preference-prop-id"]:
         raise ValueError("unexpected offer identity")
     location = re.fullmatch(r"Sofia(?:\s*,\s*Quarter (.+))?", text(card.select_one("span.location")))
-    if not location:
+    if not location and not settlement:
         raise ValueError("unexpected location")
     kind = label(text(card.select_one(".type")).removeprefix("Type of property: "))
     size = text(card.select_one(".size"))
@@ -81,7 +84,7 @@ def parse_rent(card, observed, *, sale=False):
     price = decimal(pricing[2] or pricing[3]) if pricing[2] or pricing[3] else None
     note = text(prices).lower()
     vat = "excluded" if "without vat" in note else "included" if "with vat" in note else "unknown"
-    row = asdict(Observation(int(match[1]), url, kind, label(location[1]) if location[1] else None,
+    row = asdict(Observation(int(match[1]), url, kind, settlement or (label(location[1]) if location[1] else None),
                             lower, price, None, None, "none", floor, observed, vat=vat))
     if sale:
         row.update(transaction="sale", period="total")
