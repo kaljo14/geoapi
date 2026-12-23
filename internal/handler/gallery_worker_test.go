@@ -56,7 +56,7 @@ func TestGalleryPersistence(t *testing.T) {
 		}
 	}
 	pending(1)
-	target := galleryTarget{"address", "123", "https://address.bg/offer123"}
+	target := galleryTarget{"address", "123", "https://address.bg/offer123", 1}
 	for _, data := range []string{`["first","second"]`, "[]", "null"} {
 		if err := storeGallery(ctx, pool, target, []byte(data)); err != nil {
 			t.Fatal(err)

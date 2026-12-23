@@ -6,16 +6,16 @@ const marketBase = `WITH grouped AS (
  SELECT o.source, o.external_id, o.property_group,
    row_number() OVER (PARTITION BY o.property_group ORDER BY
      o.missing_count, o.location IS NULL, b.fields->>'price_eur' IS NULL, o.source,o.external_id) AS rank
- FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+ FROM located_offers o JOIN offer_observations b ON b.id=o.current_observation
  WHERE o.property_group IS NOT NULL AND o.lifecycle='active' AND o.source=ANY(@sources)
 ), winners AS NOT MATERIALIZED (
- SELECT o.* FROM offers o
+ SELECT o.* FROM located_offers o
  WHERE o.source=ANY(@sources)
    AND ((@view::text IN ('detail','comparables') AND o.source=@offerSource::text AND o.external_id=@offer::text)
         OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
 ), listings AS NOT MATERIALIZED (
  SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
-    b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls,
+    coalesce(o.location_rule,b.geo_source) AS geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls,
     b.fields->'reposts' AS reposts, b.fields->>'property_type' AS property_type,
     coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS neighborhood, b.fields->>'address_text' AS address_text,
     nullif(b.fields->>'area_sqm','')::numeric AS area_sqm,
@@ -289,10 +289,22 @@ const marketViewportResult = `
    'unplaced',(SELECT unplaced FROM viewport_counts)
  ) FROM meta`
 
-const marketAnalyticsResult = marketTrends + `, active_stats AS MATERIALIZED (
- SELECT neighborhood,price_per_sqm,greatest(0,floor(extract(epoch FROM (last_seen-first_seen))/86400)) AS span
- FROM (SELECT f.*, o.first_seen FROM filtered f JOIN offers o USING(source,external_id) WHERE f.lifecycle='active') a
-), period_scans AS (
+// Use the same grouped inventory and location rule as the map. Count each
+// listing once, independently of how often it was observed in the trend period.
+const marketListingStats = `, listing_stats AS MATERIALIZED (
+ SELECT split_part(f.source,'_',1) AS portal,f.neighborhood,f.price_per_sqm,f.lifecycle,f.location IS NOT NULL AS pinned,
+   f.location IS NOT NULL AND o.location IS NULL AS reviewed,
+   greatest(0,floor(extract(epoch FROM (f.last_seen-o.first_seen))/86400)) AS span
+ FROM filtered f JOIN offers o USING(source,external_id)
+), active_stats AS MATERIALIZED (
+ SELECT * FROM listing_stats WHERE lifecycle='active'
+), listing_coverage AS (
+ SELECT count(*) AS scraped, count(*) FILTER (WHERE lifecycle='active') AS active,
+   count(*) FILTER (WHERE lifecycle='active' AND pinned) AS pinned
+ FROM listing_stats
+)`
+
+const marketAnalyticsResult = marketTrends + marketListingStats + `, period_scans AS (
  SELECT split_part(source,'_',1) AS source,coalesce(observed_at,started_at) AS at,status,
    counts->'total' AS total,counts->'unplaced' AS unplaced,
    EXISTS (SELECT FROM first_inventory f WHERE f.id=ingestion_runs.id) AS baseline
@@ -313,12 +325,17 @@ const marketAnalyticsResult = marketTrends + `, active_stats AS MATERIALIZED (
  ORDER BY day DESC,label LIMIT 3000
 )
  SELECT to_jsonb(meta)||jsonb_build_object(
+   'listing_coverage',(SELECT to_jsonb(c) FROM listing_coverage c),
+   'portal_coverage',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY active DESC,portal) FROM
+     (SELECT portal,count(*) AS active,count(*) FILTER (WHERE pinned) AS pinned,
+             count(*) FILTER (WHERE reviewed) AS reviewed
+      FROM active_stats GROUP BY portal) p),'[]'::jsonb),
    'trends',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY source) FROM trend_results t),'[]'::jsonb),
    'daily',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC,label) FROM daily d),'[]'::jsonb),
    'scans',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
    'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC) FROM scan_days d),'[]'::jsonb),
    'districts',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY count DESC,name)
-     FROM (SELECT neighborhood AS name,count(*),count(price_per_sqm) AS n,
+     FROM (SELECT neighborhood AS name,count(*),count(*) FILTER (WHERE NOT pinned) AS unpinned,count(price_per_sqm) AS n,
             round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median
            FROM active_stats WHERE neighborhood<>'' GROUP BY neighborhood) d),'[]'::jsonb),
    'pricing',(SELECT jsonb_build_object(

@@ -48,10 +48,11 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 	defer cancel()
 	var url string
 	var saved []byte
+	var observation int64
 	// Never fetch a client-supplied URL. The collector also enforces a fixed
 	// HTTPS origin, robots policy, response size and no redirects.
-	err = pool.QueryRow(ctx, `SELECT b.canonical_url,`+galleryURLs+` FROM offers o JOIN offer_observations b
- ON b.id=o.current_observation LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url WHERE o.source=$1 AND o.external_id=$2 AND o.lifecycle='active'`, source, args["offer"]).Scan(&url, &saved)
+	err = pool.QueryRow(ctx, `SELECT b.canonical_url,o.current_observation,`+galleryURLs+` FROM offers o JOIN offer_observations b
+ ON b.id=o.current_observation LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url WHERE o.source=$1 AND o.external_id=$2 AND o.lifecycle='active'`, source, args["offer"]).Scan(&url, &observation, &saved)
 	if err != nil {
 		http.Error(w, "Listing unavailable", 404)
 		return
@@ -71,13 +72,18 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 	}
 	entry := reader.cache[url]
 	if time.Now().After(entry.expires) {
-		body, err := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py", portal, url).Output()
-		if err != nil || len(body) > 1<<20 || !json.Valid(body) {
+		raw, err := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py", portal, url, "--locations").Output()
+		body, info, parseErr := splitGallery(raw)
+		if err != nil || parseErr != nil || len(raw) > 1<<20 || !json.Valid(body) {
 			http.Error(w, "Gallery unavailable", 502)
 			return
 		}
-		if os.Getenv("COLLECT_GALLERIES") == "1" && len(body) > 3 {
-			_ = storeGallery(ctx, pool, galleryTarget{source, args["offer"].(string), url}, body)
+		if os.Getenv("COLLECT_GALLERIES") == "1" {
+			target := galleryTarget{source, args["offer"].(string), url, observation}
+			_ = storeEvidence(ctx, pool, target, info)
+			if len(body) > 3 {
+				_ = storeGallery(ctx, pool, target, body)
+			}
 		}
 		entry = galleryEntry{body, time.Now().Add(6 * time.Hour)}
 		// Bound retained response bodies to 4 MiB per portal. Large galleries

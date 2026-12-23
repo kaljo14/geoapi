@@ -8,6 +8,7 @@ from urllib.parse import urljoin
 import httpx
 from lxml import etree
 from scrape_address import AGENT, Reader
+from location_evidence import property_evidence, RULE
 
 PORTALS = {
     "address": ("https://address.bg", "utf-8"),
@@ -18,7 +19,7 @@ PORTALS = {
 }
 
 
-def photos(source, url, body):
+def photos(source, url, body, *, locations=False):
     # Parse in libxml2 without building a Python object for every tag.
     doc = etree.HTML(body.encode("utf-8"), parser=etree.HTMLParser(encoding="utf-8", no_network=True))
     if doc is None:
@@ -49,26 +50,35 @@ def photos(source, url, body):
                          "//*[contains(concat(' ',normalize-space(@class),' '),' slide__image ')]//img")
         images = (src for tag in tags for attr in ("data-lazy-src", "data-src", "src")
                   if (src := tag.get(attr, "")).startswith("https://home2u.skyholding.media/"))
-    return list(dict.fromkeys(src for src in images if len(src) <= 2048 and ".." not in src
+    urls = list(dict.fromkeys(src for src in images if len(src) <= 2048 and ".." not in src
                               and re.fullmatch(r"https://[a-zA-Z0-9_/%().+-]+\.(?:jpe?g|png|webp|avif)", src, re.I)))
 
+    if locations and source == "imot" and "-grad-sofiya" in url:
+        info = (property_evidence(doc, url) if doc.xpath('//*[@class="obTitle"]//h1')
+                else {"rule": RULE, "category": "unavailable"})
+        return {"photos": urls, "location": info}
+    return urls
 
-def process_batch(source, reader, lines):
+
+def process_batch(source, reader, lines, *, locations=False):
     for line in lines:
         url = json.loads(line)
         try:
-            result = photos(source, url, reader.fetch(url))
+            result = photos(source, url, reader.fetch(url), locations=locations)
         except (ValueError, TypeError, KeyError, IndexError) as error:
             # Let the worker back off on throttling, challenges and outages.
             if isinstance(error, ValueError) and str(error) not in ("HTTP 404", "HTTP 410", "HTTP 301", "HTTP 302"):
                 print("null", flush=True)
                 return
             result = []
+            if locations and source == "imot" and "-grad-sofiya" in url:
+                result = {"photos": [], "location": {"rule": RULE, "category": "unavailable"}}
         print(json.dumps(result), flush=True)
 
 
 if __name__ == "__main__":
-    source, url = sys.argv[1:]
+    source, url = sys.argv[1:3]
+    locations = sys.argv[3:] == ["--locations"]
     root, encoding = PORTALS[source]
     if url != "--batch" and not url.startswith(root + "/"):
         sys.exit("invalid listing origin")
@@ -77,6 +87,6 @@ if __name__ == "__main__":
         reader.delays = ()
         if url == "--batch":
             os.nice(10)
-            process_batch(source, reader, sys.stdin)
+            process_batch(source, reader, sys.stdin, locations=locations)
         else:
-            print(json.dumps(photos(source, url, reader.fetch(url))))
+            print(json.dumps(photos(source, url, reader.fetch(url), locations=locations)))

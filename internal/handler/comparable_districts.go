@@ -13,17 +13,8 @@ var cityAliases = func() map[string]string {
 		{"в.з. Бункера", "в.з.Бункера", "Bunkera"},
 		{"м-т Детски град", "Detski grad area"},
 		{"СПЗ Слатина", "Industrial Zone Slatina"},
-		{"гр. Банкя", "Bankya"},
-		{"гр. Бухово", "city Buhovo"},
 		{"гр. Ботевград", "city Botevgrad"},
-		{"гр. Нови Искър", "city Novi Iskar"},
-		{"с. Бистрица", "village Bistritsa"},
-		{"с. Казичене", "village Kazichene"},
-		{"с. Кривина", "Krivina Village"},
 		{"с. Неделево", "village Nedelevo"},
-		{"с. Панчарево", "village Pancharevo"},
-		{"с. Подгумер", "village Podgumer"},
-		{"с. Владая", "village Vladaya"},
 		{"Бъкстон", "Bakston", "Buxton"},
 		{"Банишора", "Banishora"},
 		{"Белите брези", "Бели брези", "Beli brezi", "Belite brezi", "Belite Brezi"},
@@ -144,6 +135,37 @@ var cityAliases = func() map[string]string {
 			for _, prefix := range []string{"", "ж.к. ", "жк. ", "кв. "} {
 				names[prefix+strings.ToLower(name)] = group[0]
 			}
+		}
+	}
+	// Sofia municipality settlements appear with and without a prefix in
+	// portal headings. Keep villa zones and the Oblast aliases independent.
+	for bg, en := range map[string]string{
+		"Банкя": "Bankya", "Бухово": "Buhovo", "Нови Искър": "Novi Iskar",
+	} {
+		for _, name := range []string{strings.ToLower(bg), strings.ToLower(en)} {
+			for _, prefix := range []string{"", "гр.", "гр. ", "град ", "city "} {
+				names[prefix+name] = "гр. " + bg
+			}
+		}
+	}
+	for bg, en := range map[string]string{
+		"Балша": "Balsha", "Бистрица": "Bistritsa", "Бусманци": "Busmantsi",
+		"Владая": "Vladaya", "Войнеговци": "Voynegovtsi", "Волуяк": "Voluyak",
+		"Герман": "German", "Горни Богров": "Gorni Bogrov", "Горни Лозен": "Gorni Lozen",
+		"Доброславци": "Dobroslavtsi", "Долни Богров": "Dolni Bogrov", "Долни Лозен": "Dolni Lozen",
+		"Долни Пасарел": "Dolni Pasarel", "Железница": "Zheleznitsa", "Желява": "Zhelyava",
+		"Житен": "Zhiten", "Иваняне": "Ivanyane", "Казичене": "Kazichene",
+		"Клисура": "Klisura", "Кокаляне": "Kokalyane", "Кривина": "Krivina",
+		"Кубратово": "Kubratovo", "Кътина": "Katina", "Локорско": "Lokorsko",
+		"Мало Бучино": "Malo Buchino", "Мировяне": "Mirovyane", "Мрамор": "Mramor",
+		"Мърчаево": "Marchaevo", "Негован": "Negovan", "Панчарево": "Pancharevo",
+		"Подгумер": "Podgumer", "Световрачене": "Svetovrachene", "Чепинци": "Chepintsi", "Яна": "Yana",
+	} {
+		for _, name := range []string{strings.ToLower(bg), strings.ToLower(en)} {
+			for _, prefix := range []string{"", "с.", "с. ", "село ", "village ", "village of "} {
+				names[prefix+name] = "с. " + bg
+			}
+			names[name+" village"] = "с. " + bg
 		}
 	}
 	return names

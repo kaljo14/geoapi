@@ -22,7 +22,7 @@ ENTRYPOINT ["/ingest", "collect", "--live", "--shadow"]
 
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
-COPY scraper/gallery.py scraper/scrape_address.py scraper/recovery.py /scraper/
+COPY scraper/gallery.py scraper/location_evidence.py scraper/scrape_address.py scraper/recovery.py /scraper/
 COPY --from=build /geopulse /geopulse
 EXPOSE 8080
 CMD ["/geopulse"]

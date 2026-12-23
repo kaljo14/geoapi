@@ -163,7 +163,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 				inventoryTail += " AND o.location IS NOT NULL"
 				// Count the unplaced group winners without joining observations.
 				result += `,
-    'unplaced', (SELECT count(*) FROM offers o
+    'unplaced', (SELECT count(*) FROM located_offers o
         WHERE o.source=ANY($2) AND o.lifecycle='active' AND o.location IS NULL
           AND NOT EXISTS (SELECT FROM grouped g
               WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))`
@@ -185,7 +185,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
            row_number() OVER (PARTITION BY o.property_group ORDER BY
                o.missing_count, o.location IS NULL, b.fields->>'price_eur' IS NULL,
                o.source,o.external_id) AS rank
-    FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+    FROM located_offers o JOIN offer_observations b ON b.id=o.current_observation
     WHERE o.property_group IS NOT NULL AND o.lifecycle='active'
       AND o.source=ANY($2) AND (NOT $1 OR o.source='address')
  ), inventory AS (
@@ -195,12 +195,12 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
            b.fields->>'property_type' AS property_type, b.fields->>'neighborhood' AS neighborhood,
            nullif(b.fields->>'area_sqm','')::numeric AS area_sqm, (b.fields->>'price_eur')::numeric AS price_eur,
            (b.fields->>'floor')::int AS floor, ST_Y(o.location) AS lat, ST_X(o.location) AS lng,
-           b.geo_source, o.last_seen AS scraped_at, o.missing_count, o.lifecycle,
+           coalesce(o.location_rule,b.geo_source) AS geo_source, o.last_seen AS scraped_at, o.missing_count, o.lifecycle,
            (SELECT jsonb_agg(jsonb_build_object('source',split_part(alt.source,'_',1),
                      'url',alt.canonical_url,'offer_id',alt.external_id::bigint) ORDER BY alt.rank)
             FROM grouped alt WHERE alt.property_group=o.property_group AND alt.rank>1
               AND o.lifecycle='active') AS other_listings
-    FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+    FROM located_offers o JOIN offer_observations b ON b.id=o.current_observation
     LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url
     WHERE o.source=ANY($2) AND (NOT $1 OR o.source='address')
     AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)

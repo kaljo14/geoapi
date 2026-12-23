@@ -1,0 +1,9 @@
+DROP VIEW located_offers;
+DROP FUNCTION release_location_rule(text,text);
+DROP VIEW latest_location_reviews;
+DROP FUNCTION review_listing_location(text,text,text,text);
+DROP TABLE listing_location_releases,listing_location_reviews;
+DROP VIEW listing_location_candidates;
+DROP FUNCTION location_street(text),location_district(text);
+DROP TABLE listing_location_evidence;
+DROP INDEX location_group_members;

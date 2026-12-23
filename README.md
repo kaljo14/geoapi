@@ -6,6 +6,10 @@ Run `scraper/export_observations.sql` with psql and a read-only database role to
 
 Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for the database tests.
 
+## Listing location evidence
+
+See [Sofia listing location review](scraper/location_review.md) for the pilot, review queue, publication checks and rollback. Migration 61 is required for inventory and analytics queries. Derived pins remain disabled until a rule is released and the individual proposal is approved.
+
 ## Listing photos
 
 Active rental and sale cards return one preview in `image_urls` when a saved detail gallery exists. Otherwise they retain the catalogue photos. Archived cards include all available saved links. `image_url` remains the cover for older clients and scans. Collectors store URLs from catalogue galleries and any detail pages they already visit. Photos remain on the portals and may expire. Photo changes do not create market events or history entries.

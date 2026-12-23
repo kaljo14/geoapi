@@ -14,7 +14,10 @@ import (
 	"go.uber.org/zap"
 )
 
-type galleryTarget struct{ Source, ID, URL string }
+type galleryTarget struct {
+	Source, ID, URL string
+	Observation     int64
+}
 
 // Select keys first so a batch only reads 100 observation bodies, even on Imot.
 const pendingGalleries = `WITH pending AS MATERIALIZED (
@@ -24,7 +27,7 @@ const pendingGalleries = `WITH pending AS MATERIALIZED (
  AND (g.retry_at IS NULL OR g.retry_at<=now() OR o.last_changed>g.checked_at)
  ORDER BY g.checked_at NULLS FIRST, o.first_seen DESC, o.source, o.external_id LIMIT 100
 )
-SELECT p.source,p.external_id,b.canonical_url FROM pending p
+SELECT p.source,p.external_id,b.canonical_url,p.current_observation FROM pending p
 JOIN offer_observations b ON b.id=p.current_observation`
 
 // A temporary failure must never replace a good gallery with a cover.
@@ -63,6 +66,38 @@ const galleryURLs = `CASE WHEN g.image_prefix IS NULL THEN g.image_urls ELSE
 
 const galleryPreview = `CASE WHEN g.image_urls IS NOT NULL THEN
  jsonb_build_array(coalesce(g.image_prefix,'') || (g.image_urls->>0)) END`
+
+// Only the array crosses the HTTP/cache boundary. A completed page may
+// contain useful location signals even when the photo gallery is empty.
+func splitGallery(body []byte) (json.RawMessage, json.RawMessage, error) {
+	if len(body) == 0 || body[0] != '{' {
+		return body, nil, nil
+	}
+	var page struct {
+		Photos   json.RawMessage
+		Location json.RawMessage
+	}
+	if err := json.Unmarshal(body, &page); err != nil {
+		return nil, nil, err
+	}
+	if len(page.Photos) == 0 || page.Photos[0] != '[' {
+		return nil, nil, errors.New("invalid gallery envelope")
+	}
+	return page.Photos, page.Location, nil
+}
+
+func storeEvidence(ctx context.Context, pool *pgxpool.Pool, t galleryTarget, info json.RawMessage) error {
+	if len(info) == 0 || (t.Source != "imot" && t.Source != "imot_sale") {
+		return nil
+	}
+	_, err := pool.Exec(ctx, `INSERT INTO listing_location_evidence AS e(source,external_id,observation_id,evidence)
+  SELECT source,external_id,current_observation,$4::jsonb FROM offers
+  WHERE source=$1 AND external_id=$2 AND current_observation=$3 AND lifecycle='active' AND location IS NULL
+  ON CONFLICT(source,external_id) DO UPDATE SET observation_id=excluded.observation_id,
+   evidence=excluded.evidence,checked_at=now() WHERE e.observation_id<=excluded.observation_id`,
+		t.Source, t.ID, t.Observation, info)
+	return err
+}
 
 func storeGallery(ctx context.Context, pool *pgxpool.Pool, t galleryTarget, body []byte) error {
 	var urls []string
@@ -125,7 +160,7 @@ func galleryBatch(parent context.Context, pool *pgxpool.Pool, portal string, rea
 	if err != nil || len(targets) == 0 {
 		return 0, err
 	}
-	cmd := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py", portal, "--batch")
+	cmd := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py", portal, "--batch", "--locations")
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return 0, err
@@ -153,7 +188,14 @@ func galleryBatch(parent context.Context, pool *pgxpool.Pool, portal string, rea
 		if !ok {
 			return i, errors.New("gallery reader stopped")
 		}
-		if err = storeGallery(ctx, pool, t, scan.Bytes()); err != nil {
+		photos, info, err := splitGallery(scan.Bytes())
+		if err != nil {
+			return i, err
+		}
+		if err = storeEvidence(ctx, pool, t, info); err != nil {
+			return i, err
+		}
+		if err = storeGallery(ctx, pool, t, photos); err != nil {
 			return i, err
 		}
 		if scan.Text() == "null" {

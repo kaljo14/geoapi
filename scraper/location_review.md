@@ -1,0 +1,49 @@
+# Sofia listing location review
+
+Migration 61 creates the evidence, review and release tables. No location rule starts enabled. The gallery collector reads Imot.bg city property evidence during normal visits. This requires `COLLECT_GALLERIES=1`. Existing galleries are checked on their regular refresh schedule. On-demand gallery reads return only the photo array. No description or page HTML is stored.
+
+## Audit
+
+From the API repository, run the following against a local snapshot with the scraper dependencies installed. Use a private destination for audit IDs. Requests run serially through the existing reader and respect its robots and crawl-delay checks. A failed or throttled request stops collection.
+
+```sh
+umask 077
+psql -XAt -v ON_ERROR_STOP=1 "$DATABASE_URL" -f scraper/location_sample.sql |
+  python3 -B scraper/audit_locations.py > location-audit.jsonl
+```
+
+The sample interleaves markets and spreads selection across property types, neighborhoods and URL hints. The reader stops at 100 accessible listings per market, with 25 reserves. To resume, pass the previous JSONL file as the first argument and write to a new file. Only listing identifiers, market, URL hint flag and outcome are retained. The categories describe what the extractor recognized. A street mention can refer to a nearby landmark.
+
+The 23 December 2026 pilot examined 208 distinct listings from the local inventory. Seven rentals and one sale were unavailable. Among the 100 readable rentals, 52 had street hints and 48 had generic address information only. For the 100 readable sales those figures were 53 and 47. URL hints were present on 35 rentals and 34 sales. No page supplied a recognized property point, explicit building ID or full street address with the number sign. This stratified sample cannot establish a portal-wide rate.
+
+## Review and release
+
+Run these queries in psql as a trusted database operator. Keep the queue off the public API. The candidate query uses the current dataset and neighborhood geometry, so run it outside interactive map requests.
+
+```sql
+SELECT source, evidence->>'category' AS category, count(*)
+FROM listing_location_evidence GROUP BY 1,2 ORDER BY 1,2;
+
+SELECT c.source,c.external_id,c.canonical_url,c.district,c.validation,c.rule,
+       c.building_id,c.donor_source,c.donor_id,c.evidence,
+       ST_AsText(c.pt) AS proposed_point,c.fingerprint,r.decision
+FROM listing_location_candidates c
+LEFT JOIN latest_location_reviews r USING(source,external_id,fingerprint)
+ORDER BY c.rule,c.source,c.external_id;
+```
+
+Check the published listing, property identity, exact district and point independently. Verify that a numbered address identifies the property itself. Agency addresses and nearby landmarks are invalid. When reviewing a shared point, verify both ads and the existing property group. A building point is the cadastral footprint's point on surface and conveys no unit-level precision.
+
+Use psql variables for a single inspected proposal. An approval requires the current fingerprint and a pending validation result. A rejection holds the entire rule version. A removal withdraws an earlier approval even after the evidence changes. Choose one decision per review.
+
+```sql
+SELECT review_listing_location(:'fingerprint', :'decision', :'reviewer', :'reason');
+```
+
+Use `approve`, `reject` or `remove`. Review the first 100 eligible proposals per rule or all when fewer are available. After a successful manual trial, a separate operator action releases that rule. Release only publishes individually approved points. A rejected rule needs investigation and a corrected rule version before reuse.
+
+```sql
+SELECT release_location_rule(:'rule', :'reviewer');
+```
+
+To immediately disable all derived points for a rule while keeping decisions and source observations, delete its entry from `listing_location_releases`. For rollback, restore the previous application before dropping the new views. Preserve evidence and reviews before running the down migration, which removes these tables.

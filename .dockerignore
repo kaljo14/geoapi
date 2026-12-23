@@ -19,3 +19,5 @@ scraper/*
 !scraper/sofia_oblast.txt
 !scraper/settlements.go
 !scraper/gallery.py
+
+!scraper/location_evidence.py

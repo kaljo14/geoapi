@@ -67,7 +67,7 @@ const saleResolution = `(SELECT jsonb_build_object(
  'status',CASE WHEN p.category='Land' THEN 'land' WHEN o.location IS NULL THEN 'unlocated'
                WHEN nearby.items IS NULL THEN 'approximate' ELSE 'needs_review' END,
  'candidates',coalesce(nearby.items,'[]'::jsonb))
- FROM offers o JOIN offer_observations obs ON obs.id=o.current_observation CROSS JOIN cadastre_current c
+ FROM located_offers o JOIN offer_observations obs ON obs.id=o.current_observation CROSS JOIN cadastre_current c
  LEFT JOIN LATERAL (
    SELECT jsonb_agg(jsonb_build_object('building_id',building_id,'address',address,
      'covers',covers_pin,'distance',round(metres::numeric,1),'lat',ST_Y(pt),'lng',ST_X(pt))
