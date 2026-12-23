@@ -1,13 +1,14 @@
 package handler
 
-// Keep the full history table out of the peer search. Fetch only each
-// winner's current observation by PK, then materialize listings for the
-// subject's district before evaluating category and price expressions.
-const comparableListings = `FROM winners o
+// Keep expensive JSON predicates above the current observation lookup.
+// Otherwise a selective filter can be applied to every historical snapshot.
+const currentListingLookup = `FROM winners o
  CROSS JOIN LATERAL (
    SELECT fields,geo_source,canonical_url FROM offer_observations
    WHERE id=o.current_observation OFFSET 0
- ) b
+ ) b`
+
+const comparableListings = currentListingLookup + `
  WHERE o.lifecycle='active' AND o.missing_count=0
    AND (@source::text='' OR o.source=@source OR (o.source=@offerSource AND o.external_id=@offer))
    AND coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood'))=(

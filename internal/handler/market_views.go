@@ -106,6 +106,9 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	hasPropertyFilter := q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
 		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches") ||
 		q.Get("min_price") != "" || q.Get("max_area") != "" || q.Get("min_rate") != "" || q.Get("vat") != ""
+	if view == "analytics" && hasPropertyFilter {
+		query = strings.Replace(query, "FROM winners o JOIN offer_observations b ON b.id=o.current_observation", currentListingLookup, 1)
+	}
 	if !hasPropertyFilter {
 		query = strings.ReplaceAll(query, "JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id",
 			"JOIN winners l ON l.source=obs.source AND l.external_id=obs.external_id AND "+marketLocationFilters)
