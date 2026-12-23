@@ -66,6 +66,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 			query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", saleResolution)
 		}
 	case "comparables":
+		query = strings.Replace(query, "listings AS NOT MATERIALIZED", "listings AS MATERIALIZED", 1)
+		query = strings.Replace(query, "FROM winners o JOIN offer_observations b ON b.id=o.current_observation", comparableListings, 1)
 		query += marketMeta + marketComparables
 	case "version":
 		query = "WITH " + strings.TrimPrefix(marketMeta, ", ") + " SELECT to_jsonb(meta) FROM meta"

@@ -1,5 +1,22 @@
 package handler
 
+// Keep the full history table out of the peer search. Fetch only each
+// winner's current observation by PK, then materialize listings for the
+// subject's district before evaluating category and price expressions.
+const comparableListings = `FROM winners o
+ CROSS JOIN LATERAL (
+   SELECT fields,geo_source,canonical_url FROM offer_observations
+   WHERE id=o.current_observation OFFSET 0
+ ) b
+ WHERE o.lifecycle='active' AND o.missing_count=0
+   AND (@source::text='' OR o.source=@source OR (o.source=@offerSource AND o.external_id=@offer))
+   AND b.fields->>'neighborhood'=(
+      SELECT obs.fields->>'neighborhood' FROM offers target
+      JOIN offer_observations obs ON obs.id=target.current_observation
+      WHERE target.source=@offerSource AND target.external_id=@offer AND target.lifecycle='active'
+        AND target.missing_count=0 AND obs.fields->>'neighborhood'<>''
+   )`
+
 // Use the full active market for the benchmark, independently of the visible
 // inventory page. Limit the contributor page only after counting the sample.
 const marketComparables = `, eligible AS NOT MATERIALIZED (

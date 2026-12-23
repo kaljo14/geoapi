@@ -569,7 +569,9 @@ func TestPublication(t *testing.T) {
 	small := bounded(subject+"&band=10", "comparables")["comparison"].(map[string]any)
 	require.EqualValues(t, 9, small["sample"])
 	require.Nil(t, small["median"])
-	require.Empty(t, bounded(subject+"&source=imoti", "comparables")["offers"])
+	filteredPeers := bounded(subject+"&source=imoti", "comparables")
+	require.Empty(t, filteredPeers["offers"])
+	require.EqualValues(t, 0, filteredPeers["comparison"].(map[string]any)["sample"])
 	require.Nil(t, bounded(subject, "detail")["offers"].([]any)[0].(map[string]any)["resolution"])
 	resolution := func(id string) map[string]any {
 		return bounded("&offer_source=address&offer="+id+"&cadastre=1", "detail")["offers"].([]any)[0].(map[string]any)["resolution"].(map[string]any)
