@@ -11,7 +11,7 @@ const marketBase = `WITH grouped AS (
 ), winners AS NOT MATERIALIZED (
  SELECT o.* FROM offers o
  WHERE o.source=ANY(@sources)
-   AND ((@view::text='detail' AND o.source=@offerSource::text AND o.external_id=@offer::text)
+   AND ((@view::text IN ('detail','comparables') AND o.source=@offerSource::text AND o.external_id=@offer::text)
         OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
 ), listings AS NOT MATERIALIZED (
  SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
@@ -30,6 +30,10 @@ const marketBase = `WITH grouped AS (
     WHEN 'Едностаен апартамент' THEN 'Studio'
     WHEN 'Двустаен апартамент' THEN '1-bedroom apartment'
     WHEN 'Тристаен апартамент' THEN '2-bedroom apartment'
+    WHEN 'Четиристаен апартамент' THEN '3-bedroom apartment'
+    WHEN 'Многостаен апартамент' THEN 'Large apartment'
+    WHEN 'Многостаен' THEN 'Large apartment'
+    WHEN '3-bedroom apartments' THEN '3-bedroom apartment'
     WHEN '1-bedroom apartments' THEN '1-bedroom apartment'
     WHEN '2-bedroom apartments' THEN '2-bedroom apartment'
     WHEN 'Large apartments' THEN 'Large apartment'

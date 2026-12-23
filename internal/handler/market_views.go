@@ -33,7 +33,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 	view := q.Get("view")
 	switch view {
-	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas":
+	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas", "comparables":
 	default:
 		return false
 	}
@@ -62,6 +62,11 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		query += marketEvents + marketMeta + marketAnalyticsResult
 	case "detail":
 		query += marketDetail(sale)
+		if sale && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
+			query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", saleResolution)
+		}
+	case "comparables":
+		query += marketMeta + marketComparables
 	case "version":
 		query = "WITH " + strings.TrimPrefix(marketMeta, ", ") + " SELECT to_jsonb(meta) FROM meta"
 	case "viewport":
@@ -85,7 +90,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 	}
 
-	if !sale && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
+	if !sale && view != "comparables" && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
 		// The cadastre view aggregates candidate buildings. Resolve only selected cards.
 		query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", `(SELECT rm.resolution FROM rental_map rm
 		  WHERE rm.source=p.source AND rm.external_id=p.external_id AND p.lifecycle='active')`)
@@ -230,7 +235,15 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	if offerSource != "" && sale {
 		offerSource += "_sale"
 	}
-	if view == "detail" {
+	band := 20
+	if view == "comparables" && q.Get("band") != "" {
+		value, err := strconv.Atoi(q.Get("band"))
+		if err != nil || (value != 10 && value != 20 && value != 30) {
+			return nil, invalid
+		}
+		band = value
+	}
+	if view == "detail" || view == "comparables" {
 		id, err := strconv.ParseInt(q.Get("offer"), 10, 64)
 		if !slices.Contains(sources, offerSource) || err != nil || id < 1 {
 			return nil, invalid
@@ -285,7 +298,7 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
 		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
 		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),
-		"offerSource": offerSource, "offer": q.Get("offer"),
+		"offerSource": offerSource, "offer": q.Get("offer"), "band": band,
 		"kind": q.Get("kind"), "query": strings.ToLower(strings.TrimSpace(q.Get("query"))),
 		"district": q.Get("district"), "type": q.Get("type"), "location": q.Get("location"),
 		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],

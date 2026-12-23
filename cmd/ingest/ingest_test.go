@@ -524,6 +524,71 @@ func TestPublication(t *testing.T) {
 	sql(`UPDATE ingestion_runs SET counts='{"total":6}', scope_hash='different-scope'
       WHERE scope_hash='trend-fixture' AND observed_at>'2026-05-03'`)
 	require.Equal(t, "scope", trend(dates)["gap"])
+	migrate("000048_cadastre", "up")
+	migrate("000049_cadastre_floors", "up")
+	migrate("000050_rental_matches", "up")
+	t.Setenv("CADASTRE_ENABLED", "1")
+	sql(`INSERT INTO cadastre_datasets VALUES ('v','test',current_date);
+ INSERT INTO cadastre_current(dataset_id) VALUES ('v');
+ INSERT INTO cadastre_buildings(dataset_id,building_id,geom) VALUES
+ ('v','1.2.3.4',ST_Multi(ST_MakeEnvelope(23.3,42.7,23.301,42.701,4326)));
+ WITH fixture AS (
+   INSERT INTO ingestion_runs(source,scope_hash,mode,parser_version,status,observed_at,counts)
+   VALUES ('address_sale','comparison','collect','test','complete','2026-05-07 10:00Z','{"total":18}') RETURNING *
+ ), observations AS (
+   INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
+   SELECT r.id,r.source,n::text,r.observed_at,'https://address.bg/offer'||n,jsonb_build_object(
+      'neighborhood',CASE WHEN n=8812 THEN 'West' ELSE 'East' END,
+      'property_type',CASE WHEN n=8800 THEN 'Четиристаен апартамент' WHEN n=8813 THEN 'Office' ELSE '3-bedroom apartment' END,
+      'area_sqm',CASE WHEN n=8810 THEN 120 ELSE 100 END,
+      'price_eur',CASE WHEN n=8810 THEN 420000 WHEN n=8803 THEN 50000 ELSE 100000 END,
+      'price_from',n=8814,'vat',CASE WHEN n=8815 THEN 'excluded' ELSE 'unknown' END),
+      'test','none','unknown'
+   FROM fixture r CROSS JOIN generate_series(8800,8817) n RETURNING *
+ )
+ INSERT INTO offers(source,external_id,first_seen,last_seen,last_changed,last_complete_run,lifecycle,current_observation,
+   location,missing_count,property_group)
+ SELECT source,external_id,observed_at,observed_at,observed_at,run_id,'active',id,
+    CASE WHEN external_id IN ('8800','8801') THEN ST_SetSRID(ST_Point(23.3005,42.7005),4326) END,
+    CASE WHEN external_id='8811' THEN 1 ELSE 0 END,
+    CASE WHEN external_id IN ('8800','8816','8817') THEN '00000000-0000-0000-0000-000000000003'::uuid END
+ FROM observations`)
+	const subject = "&offer_source=address&offer=8800"
+	comparison := bounded(subject+"&band=20&limit=3", "comparables")
+	require.Len(t, comparison["offers"], 3)
+	secondaryStats := bounded("&offer_source=address&offer=8816", "comparables")["comparison"].(map[string]any)
+	require.EqualValues(t, 10, secondaryStats["sample"])
+	stats := comparison["comparison"].(map[string]any)
+	require.EqualValues(t, 10, stats["sample"])
+	require.EqualValues(t, 1000, stats["median"])
+	require.Equal(t, "3-bedroom apartment", stats["category"])
+	require.NotEmpty(t, stats["latest"])
+	nextPage := comparison["next_offer"].(map[string]any)
+	pageTwo := bounded(subject+"&after_source="+nextPage["after_source"].(string)+"&after_offer="+nextPage["after_offer"].(string), "comparables")
+	require.Len(t, pageTwo["offers"], 7)
+	small := bounded(subject+"&band=10", "comparables")["comparison"].(map[string]any)
+	require.EqualValues(t, 9, small["sample"])
+	require.Nil(t, small["median"])
+	require.Empty(t, bounded(subject+"&source=imoti", "comparables")["offers"])
+	require.Nil(t, bounded(subject, "detail")["offers"].([]any)[0].(map[string]any)["resolution"])
+	resolution := func(id string) map[string]any {
+		return bounded("&offer_source=address&offer="+id+"&cadastre=1", "detail")["offers"].([]any)[0].(map[string]any)["resolution"].(map[string]any)
+	}
+	hit := resolution("8800")
+	require.Equal(t, "needs_review", hit["status"])
+	require.True(t, hit["shared"].(bool))
+	require.Len(t, hit["candidates"], 1)
+	require.Len(t, hit["fingerprint"], 64)
+	require.Nil(t, hit["building_id"])
+	require.Nil(t, hit["unit_id"])
+	require.Equal(t, "unlocated", resolution("8802")["status"])
+	sql(`UPDATE offers SET location=ST_SetSRID(ST_Point(23.5,42.71),4326) WHERE external_id='8800'`)
+	changed := resolution("8800")
+	require.Equal(t, "approximate", changed["status"])
+	require.NotEqual(t, hit["fingerprint"], changed["fingerprint"])
+	migrate("000050_rental_matches", "down")
+	migrate("000049_cadastre_floors", "down")
+	migrate("000048_cadastre", "down")
 	migrate("000055_imot", "down")
 	migrate("000054_imoti", "down")
 	migrate("000053_apartment_sales", "down")
