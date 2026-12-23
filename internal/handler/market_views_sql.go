@@ -17,7 +17,7 @@ const marketBase = `WITH grouped AS (
  SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
     b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
     b.fields->'reposts' AS reposts, b.fields->>'property_type' AS property_type,
-    b.fields->>'neighborhood' AS neighborhood, b.fields->>'address_text' AS address_text,
+    coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS neighborhood, b.fields->>'address_text' AS address_text,
     nullif(b.fields->>'area_sqm','')::numeric AS area_sqm,
     nullif(b.fields->>'area_max_sqm','')::numeric AS area_max_sqm,
     coalesce((b.fields->>'price_from')::boolean,false) AS price_from, b.fields->>'vat' AS vat,
@@ -26,9 +26,8 @@ const marketBase = `WITH grouped AS (
  FROM winners o JOIN offer_observations b ON b.id=o.current_observation
  /* rental archive */
 ), categorized AS NOT MATERIALIZED (
- SELECT l.*, CASE property_type
-    WHEN 'Къща' THEN 'Houses' WHEN 'Къща/Вила' THEN 'Houses' WHEN 'Вила' THEN 'Houses'
-    WHEN 'Етаж от къща' THEN 'Houses' WHEN 'House' THEN 'Houses' WHEN 'Villa' THEN 'Houses'
+ SELECT l.*, CASE WHEN lower(trim(property_type)) IN ('къща','къща/вила','вила','етаж от къща','house','houses','villa','villas','къщи')
+    THEN 'Houses' ELSE CASE property_type
     WHEN 'Едностаен апартамент' THEN 'Studio'
     WHEN 'Двустаен апартамент' THEN '1-bedroom apartment'
     WHEN 'Тристаен апартамент' THEN '2-bedroom apartment'
@@ -45,7 +44,7 @@ const marketBase = `WITH grouped AS (
     WHEN 'Цех/Склад' THEN 'Workshop / warehouse'
     WHEN 'Парцел/Терен' THEN 'Land'
     WHEN 'Офис Сграда/Търговски център' THEN 'Commercial building'
-    ELSE coalesce(property_type,'Other') END AS category,
+    ELSE coalesce(property_type,'Other') END END AS category,
     CASE WHEN NOT price_from AND area_max_sqm IS NULL THEN round(price_eur/nullif(area_sqm,0),2) END AS price_per_sqm
  FROM listings l
 ), filtered AS NOT MATERIALIZED (
@@ -79,7 +78,7 @@ const marketBase = `WITH grouped AS (
 const marketRentalArchive = `UNION ALL (
  SELECT DISTINCT ON (a.source,a.offer_id)
     a.source,a.offer_id::text,'historical',NULL::geometry,a.scraped_at,0,NULL::uuid,
-    'unknown',a.url,NULL::text,NULL::jsonb,a.property_type,a.neighborhood,NULL::text,
+    'unknown',a.url,NULL::text,NULL::jsonb,a.property_type,coalesce(@aliases::jsonb->>lower(trim(a.neighborhood)),trim(a.neighborhood)),NULL::text,
     a.area_sqm,NULL::numeric,false,NULL::text,a.price_eur,NULL::numeric,a.floor
  FROM rental_baselines a
  WHERE a.source=ANY(@sources) AND a.offer_id IS NOT NULL
@@ -206,8 +205,13 @@ const marketSummaryFields = `,
 const marketEventCardsEnd = ` ) FROM meta`
 
 const marketFacetsResult = `
- SELECT jsonb_build_object('types',(SELECT coalesce(jsonb_agg(category ORDER BY category),'[]'::jsonb)
- FROM (SELECT DISTINCT category FROM categorized WHERE lifecycle='active' AND (@source::text='' OR source=@source)) t))`
+, choices AS MATERIALIZED (
+ SELECT category,neighborhood FROM categorized WHERE lifecycle='active' AND (@source::text='' OR source=@source)
+ )
+ SELECT jsonb_build_object('types',coalesce(jsonb_agg(DISTINCT category ORDER BY category),'[]'::jsonb),
+   'areas',(SELECT coalesce(jsonb_agg(to_jsonb(a) ORDER BY neighborhood),'[]'::jsonb)
+     FROM (SELECT neighborhood,count(*) FROM choices WHERE neighborhood<>'' GROUP BY neighborhood) a))
+ FROM choices`
 
 const marketAreasResult = `
  SELECT jsonb_build_object('areas',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.count DESC,a.neighborhood)
@@ -362,3 +366,24 @@ func marketDetail(sale bool) string {
        jsonb_build_object('history',coalesce((SELECT points FROM history),'[]'::jsonb))) FROM target p),'[]'::jsonb),
    'events',coalesce((SELECT items FROM events),'[]'::jsonb))`
 }
+
+// Compare the entire city with one district, independent of paging and viewport.
+const neighborhoodResult = `, priced AS MATERIALIZED (
+ SELECT neighborhood, category, coalesce(vat,'unknown') AS terms, price_per_sqm AS rate, source, last_seen
+ FROM categorized WHERE lifecycle='active' AND missing_count=0 AND price_per_sqm>0
+   AND price_usd IS NULL AND area_sqm>0 AND neighborhood<>''
+   AND category IN ('Studio','1-bedroom apartment','2-bedroom apartment','3-bedroom apartment','Large apartment','Houses')
+   AND (@type::text='' OR category=@type)
+), city AS (
+ SELECT category,terms,count(*) AS city_n,round(percentile_cont(.5) WITHIN GROUP (ORDER BY rate)) AS city_median
+ FROM priced GROUP BY category,terms
+), local_prices AS (
+ SELECT category,terms,count(*) AS n,count(DISTINCT source) AS portals,max(last_seen) AS latest,
+   CASE WHEN count(*)>=10 THEN round(percentile_cont(.25) WITHIN GROUP (ORDER BY rate)) END AS low,
+   CASE WHEN count(*)>=10 THEN round(percentile_cont(.5) WITHIN GROUP (ORDER BY rate)) END AS median,
+   CASE WHEN count(*)>=10 THEN round(percentile_cont(.75) WITHIN GROUP (ORDER BY rate)) END AS high
+ FROM priced WHERE neighborhood=@district GROUP BY category,terms
+)
+ SELECT jsonb_build_object('benchmarks',coalesce(jsonb_agg(to_jsonb(b) ORDER BY n DESC,category,terms),'[]'::jsonb))
+ FROM (SELECT l.*,city_n,CASE WHEN city_n>=10 THEN city_median END AS city_median
+ FROM local_prices l JOIN city USING(category,terms)) b`

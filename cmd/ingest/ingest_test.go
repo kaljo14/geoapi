@@ -386,10 +386,11 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, err)
 	}
 	regional := "&region=oblast&settlement=Kostinbrod"
-	for _, kind := range []string{"Houses", "Къща", "Къща/Вила", "House", "Villa"} {
+	for _, kind := range []string{"Houses", "Къща", "Къща/Вила", "House", "Villa", "къща", "HOUSE"} {
 		require.Len(t, bounded(regional+"&type="+kind, "inventory")["offers"], 3)
 	}
 	require.Len(t, bounded("&type=Houses&source=imoti", "inventory")["offers"], 1)
+	require.Len(t, bounded("&query=къща&source=imoti", "inventory")["offers"], 1)
 	regionPage := bounded(regional+"&limit=2", "inventory")
 	require.Len(t, regionPage["offers"], 2)
 	regionCursor := regionPage["next_offer"].(map[string]any)
@@ -630,11 +631,11 @@ func TestPublication(t *testing.T) {
 	require.Equal(t, "approximate", changed["status"])
 	require.NotEqual(t, hit["fingerprint"], changed["fingerprint"])
 	// Source spelling must not split a district or merge nearby subdivisions.
-	for _, labels := range [][4]string{
-		{"Център", "Tsentar", "Center", "Люлин Център"},
-		{"Malinova Dolina", "Малинова долина", "Malinova dolina", "в.з. Малинова долина"},
-		{"Младост 1", "Mladost 1", "Младост 1", "Младост 1А"},
-		{"New Name", "New Name", "New Name", "Other Name"},
+	for _, labels := range [][5]string{
+		{"Център", "Tsentar", "Center", "Люлин Център", "Център"},
+		{"Malinova Dolina", "Малинова долина", "Malinova dolina", "в.з. Малинова долина", "Малинова долина"},
+		{"Младост 1", "Mladost 1", "Младост 1", "Младост 1А", "Младост 1"},
+		{"New Name", "New Name", "New Name", "Other Name", "New Name"},
 	} {
 		_, err := db.Exec(ctx, `UPDATE offer_observations SET fields=jsonb_set(fields,'{neighborhood}',
 		   to_jsonb(CASE external_id WHEN '8800' THEN $1::text WHEN '8801' THEN $2::text
@@ -643,7 +644,27 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, err)
 		result := bounded(subject+"&district="+url.QueryEscape(labels[3]), "comparables")
 		require.EqualValues(t, 10, result["comparison"].(map[string]any)["sample"])
-		require.Equal(t, labels[0], result["comparison"].(map[string]any)["district"])
+		require.Equal(t, labels[4], result["comparison"].(map[string]any)["district"])
+		var choices []string
+		for _, area := range bounded("", "facets")["areas"].([]any) {
+			choices = append(choices, area.(map[string]any)["neighborhood"].(string))
+		}
+		require.Contains(t, choices, labels[4])
+		for _, alias := range labels[:3] {
+			if alias != labels[4] {
+				require.NotContains(t, choices, alias)
+			}
+		}
+		for _, name := range labels[:3] {
+			district := "&district=" + url.QueryEscape(name)
+			report := bounded(district+"&type=3-bedroom+apartment", "neighborhood")["benchmarks"].([]any)
+			row := report[0].(map[string]any)
+			require.EqualValues(t, 11, row["n"])
+			require.EqualValues(t, 1000, row["median"])
+			require.EqualValues(t, 12, row["city_n"])
+			require.Nil(t, report[1].(map[string]any)["median"])
+			require.Len(t, bounded(district+"&type=3-bedroom+apartment", "inventory")["offers"], 14)
+		}
 		for _, raw := range result["offers"].([]any) {
 			require.NotEqual(t, labels[3], raw.(map[string]any)["neighborhood"])
 		}

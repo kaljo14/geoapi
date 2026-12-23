@@ -10,13 +10,12 @@ const comparableListings = `FROM winners o
  ) b
  WHERE o.lifecycle='active' AND o.missing_count=0
    AND (@source::text='' OR o.source=@source OR (o.source=@offerSource AND o.external_id=@offer))
-   AND b.fields->>'neighborhood'=ANY((
-      SELECT coalesce(d.names,ARRAY[obs.fields->>'neighborhood']) FROM offers target
+   AND coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood'))=(
+      SELECT coalesce(@aliases::jsonb->>lower(trim(obs.fields->>'neighborhood')),trim(obs.fields->>'neighborhood')) FROM offers target
       JOIN offer_observations obs ON obs.id=target.current_observation
-      LEFT JOIN ` + comparableDistricts + ` d(names) ON obs.fields->>'neighborhood'=ANY(d.names)
       WHERE target.source=@offerSource AND target.external_id=@offer AND target.lifecycle='active'
         AND target.missing_count=0 AND obs.fields->>'neighborhood'<>''
-   )::text[])`
+   )`
 
 // Use the full active market for the benchmark, independently of the visible
 // inventory page. Limit the contributor page only after counting the sample.

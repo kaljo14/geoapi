@@ -54,9 +54,7 @@ func settlementName(raw string) string {
 // Restrict settlement normalization to regional reads. The city district checks and the
 // raw portal labels stored in observations are intentionally unchanged.
 func oblastBase() string {
-	query := strings.Replace(marketBase, "b.fields->>'neighborhood' AS neighborhood",
-		"coalesce(@aliases::jsonb->>lower(b.fields->>'neighborhood'),b.fields->>'neighborhood') AS neighborhood", 1)
-	query = strings.Replace(query, "neighborhood=@district", "lower(neighborhood)=lower(@district)", 1)
+	query := strings.Replace(marketBase, "neighborhood=@district", "lower(neighborhood)=lower(@district)", 1)
 	return strings.Replace(query, "CASE property_type", `CASE property_type
     WHEN 'Парцел' THEN 'Land' WHEN 'Нива' THEN 'Land' WHEN 'Земеделска земя' THEN 'Land'
     WHEN 'Agricultural land' THEN 'Land' WHEN 'Investment land' THEN 'Land'

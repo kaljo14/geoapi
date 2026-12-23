@@ -36,14 +36,17 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
  LEFT JOIN endpoints a ON a.source=d.source AND a.day=first_day
  LEFT JOIN endpoints b ON b.source=d.source AND b.day=last_day
 ), paired AS (
- SELECT c.source,a.external_id,a.fields AS old_values,b.fields AS new_values
+ SELECT c.source,a.external_id,a.fields AS old_values,b.fields AS new_values, names.first_district AS district
  FROM coverage c JOIN offer_observations a ON a.run_id=c.first_id AND a.source=c.source
  JOIN offer_observations b ON b.run_id=c.last_id AND b.source=c.source AND b.external_id=a.external_id
- WHERE c.gap IS NULL AND a.fields->>'neighborhood'<>''
-   AND a.fields->>'neighborhood'=b.fields->>'neighborhood'
-   AND (@district::text='' OR a.fields->>'neighborhood'=@district)
+ CROSS JOIN LATERAL (
+   SELECT coalesce(@aliases::jsonb->>lower(trim(a.fields->>'neighborhood')),trim(a.fields->>'neighborhood')) AS first_district,
+          coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS last_district
+ ) names
+ WHERE c.gap IS NULL AND first_district<>'' AND first_district=last_district
+   AND (@district::text='' OR first_district=@district)
 ), matched AS MATERIALIZED (
- SELECT source,external_id,old_values->>'neighborhood' AS district,
+ SELECT source,external_id,district,
    100*((new_values->>'price_eur')::numeric/(old_values->>'price_eur')::numeric-1) AS net
  FROM paired e
  WHERE coalesce(old_values->>'currency','EUR')='EUR'

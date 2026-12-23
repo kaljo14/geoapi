@@ -44,7 +44,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 	}
 	switch view {
-	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas", "comparables":
+	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "detail", "version", "watchlist", "facets", "areas", "comparables", "neighborhood":
 	default:
 		return false
 	}
@@ -75,6 +75,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		} else {
 			query += marketFacetsResult
 		}
+	case "neighborhood":
+		query += neighborhoodResult
 	case "areas":
 		query += marketAreasResult
 	case "analytics":
@@ -148,8 +150,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 }
 
 func marketType(kind string) string {
-	switch kind {
-	case "Къща", "Къща/Вила", "Вила", "Етаж от къща", "House", "Villa":
+	switch strings.ToLower(strings.TrimSpace(kind)) {
+	case "къща", "къща/вила", "вила", "етаж от къща", "house", "houses", "villa", "villas", "къщи":
 		return "Houses"
 	}
 	return kind
@@ -160,8 +162,12 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
 	invalid := errors.New("invalid parameters")
 	suffix := ""
-	district := q.Get("district")
-	search := strings.ToLower(strings.TrimSpace(q.Get("query")))
+	aliases := cityAliases
+	district := cityName(q.Get("district"))
+	if view == "neighborhood" && (!sale || district == "") {
+		return nil, invalid
+	}
+	search := strings.ToLower(marketType(strings.TrimSpace(q.Get("query"))))
 	if sale {
 		suffix = "_sale"
 	}
@@ -169,6 +175,8 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		if !sale || q.Get("region") != "oblast" || (q.Has("settlement") && q.Has("district")) || len(q.Get("settlement")) > 128 {
 			return nil, invalid
 		}
+		aliases = settlementAliases
+		district = q.Get("district")
 		suffix = "_oblast_sale"
 		if q.Has("settlement") {
 			district = q.Get("settlement")
@@ -177,6 +185,8 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		if search != "" {
 			search = strings.ToLower(settlementName(search))
 		}
+	} else {
+		search = strings.ToLower(cityName(search))
 	}
 	for i := range sources {
 		sources[i] += suffix
@@ -321,6 +331,10 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	}
 	for i, saved := range searches {
 		searches[i].Type = marketType(saved.Type)
+		if !q.Has("region") {
+			searches[i].District = cityName(saved.District)
+			searches[i].Query = marketType(cityName(saved.Query))
+		}
 		if len(saved.Polygon) > 200 {
 			return nil, invalid
 		}
@@ -341,7 +355,7 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		reviewed = []string{}
 	}
 	return pgx.NamedArgs{
-		"aliases": settlementAliases,
+		"aliases": aliases,
 		"sources": sources, "source": source, "view": view, "limit": limit,
 		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
 		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
