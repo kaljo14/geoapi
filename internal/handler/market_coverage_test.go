@@ -53,7 +53,7 @@ func TestListingCoverage(t *testing.T) {
 			t.Fatal(err)
 		}
 		var got [3]int
-		err = conn.QueryRow(ctx, marketBase+marketListingStats+" SELECT scraped,active,pinned FROM listing_coverage", args).Scan(&got[0], &got[1], &got[2])
+		err = conn.QueryRow(ctx, analyticsBase+marketListingStats+" SELECT scraped,active,pinned FROM listing_coverage", args).Scan(&got[0], &got[1], &got[2])
 		if err != nil || got != tc.want {
 			t.Errorf("%+v: got %v, error %v", tc, got, err)
 		}

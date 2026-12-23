@@ -53,3 +53,22 @@ and n=0. Historical pins, polygon and watch filters unsupported. Sparse scans
 omit unchanged observations. Scope changes relative to the newest selected
 scope are gaps. No interpolation. For historical comparison request the
 preceding period separately.
+
+## Optional analytics projections
+
+Both city endpoints accept `part` alongside `view=analytics` in the GET query
+or POST filter body. Omitting `part` keeps the full response. Older servers
+ignore it and return all fields. The `X-Market-View` header remains `analytics`.
+
+| Part | Returned fields | Use |
+| --- | --- | --- |
+| `overview` | All original analytics fields except `trends` | Initial load and filter changes |
+| `trends` | `version`, `trends` | Expand same-listing prices using the overview filters |
+| `comparison` | `version`, `coverage`, `daily`, `scan_days` | Request just the comparison window with its own date bounds |
+
+Use the same market and filters on every part. Ignore delayed trend results
+after a filter change or version mismatch. For a full calendar comparison,
+reuse `previous_daily` and `previous_scan_days` if the bounds match and the
+combined results are below the 6,000 activity and 3,000 scan row caps.
+Rolling and partial-day comparisons still need explicit bounds. Snapshot
+history remains separately paginated. Send watch filters in the POST body.

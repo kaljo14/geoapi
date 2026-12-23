@@ -33,7 +33,16 @@ const marketPropertyFilters = `(@district::text='' OR neighborhood=@district)
    AND (@vat::text='' OR coalesce(nullif(vat,''),'unknown')=@vat)
    AND (@query::text='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),@query)>0)`
 
-const marketBase = `WITH grouped AS (
+const marketBase = marketWinners + `, listings AS NOT MATERIALIZED (
+ SELECT ` + marketListingFields
+
+// located_offers already carries first_seen and only supplies a location rule
+// when the original pin is absent. Avoid joining every winner back to offers.
+// Keep these internal fields out of card JSON and the rental archive UNION.
+const analyticsBase = marketWinners + `, listings AS NOT MATERIALIZED (
+ SELECT o.first_seen, o.location_rule, ` + marketListingFields
+
+const marketWinners = `WITH grouped AS (
  SELECT o.source, o.external_id, o.property_group,
    row_number() OVER (PARTITION BY o.property_group ORDER BY
      o.missing_count, o.location IS NULL, b.fields->>'price_eur' IS NULL, o.source,o.external_id) AS rank
@@ -44,8 +53,9 @@ const marketBase = `WITH grouped AS (
  WHERE o.source=ANY(@sources)
    AND ((@view::text IN ('detail','comparables') AND o.source=@offerSource::text AND o.external_id=@offer::text)
         OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
-), listings AS NOT MATERIALIZED (
- SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
+)`
+
+const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
     coalesce(o.location_rule,b.geo_source) AS geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls,
     b.fields->'reposts' AS reposts, b.fields->>'property_type' AS property_type,
     coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS neighborhood, b.fields->>'address_text' AS address_text,
@@ -190,7 +200,9 @@ const marketEventPage = `, event_page AS MATERIALIZED (
  SELECT ` + marketCard + ` AS card FROM categorized p JOIN card_keys USING (source,external_id)
 )`
 
-const marketMeta = `, meta AS (
+const marketMeta = ", " + marketMetaCTE
+const marketMetaQuery = "WITH " + marketMetaCTE
+const marketMetaCTE = `meta AS (
  SELECT coalesce(jsonb_object_agg(split_part(s.source,'_',1),s.last_successful_cursor),'{}'::jsonb) AS clocks,
    coalesce(jsonb_object_agg(split_part(s.source,'_',1),latest.status),'{}'::jsonb) AS scan_status,
    coalesce(jsonb_object_agg(split_part(s.source,'_',1),latest.counts)
@@ -325,18 +337,20 @@ const marketViewportResult = `
 // Use the same grouped inventory and location rule as the map. Count each
 // listing once, independently of how often it was observed in the trend period.
 const marketListingStats = `, listing_stats AS MATERIALIZED (
- SELECT f.source,f.external_id,split_part(f.source,'_',1) AS portal,f.neighborhood,f.category,
-    CASE WHEN NOT f.price_from AND f.price_usd IS NULL AND f.price_eur>0 THEN f.price_eur END AS ask,
-   CASE WHEN f.price_per_sqm>0 AND f.price_usd IS NULL AND f.area_sqm>0 THEN f.price_per_sqm END AS price_per_sqm,
+ SELECT f.source,f.external_id,f.neighborhood,f.category,
+   CASE WHEN NOT f.price_from AND f.price_usd IS NULL AND f.price_eur>0 THEN f.price_eur END AS ask,
+   CASE WHEN f.price_usd IS NULL AND f.area_sqm>0 AND f.price_eur>0 THEN nullif(f.price_per_sqm,0) END AS price_per_sqm,
    coalesce(nullif(f.vat,''),'unknown') AS terms,f.missing_count,f.lifecycle,f.location IS NOT NULL AS pinned,
-   f.location IS NOT NULL AND o.location IS NULL AS reviewed,
-   greatest(0,floor(extract(epoch FROM (f.last_seen-o.first_seen))/86400)) AS span
- FROM filtered f JOIN offers o USING(source,external_id)
-), active_stats AS MATERIALIZED (
+   f.location IS NOT NULL AND f.location_rule IS NOT NULL AS reviewed,
+   greatest(0,floor(extract(epoch FROM (f.last_seen-f.first_seen))/86400)) AS span
+ FROM filtered f
+), active_stats AS NOT MATERIALIZED (
  SELECT * FROM listing_stats WHERE lifecycle='active'
 ), listing_coverage AS (
  SELECT count(*) AS scraped, count(*) FILTER (WHERE lifecycle='active') AS active,
-   count(*) FILTER (WHERE lifecycle='active' AND pinned) AS pinned
+   count(*) FILTER (WHERE lifecycle='active' AND pinned) AS pinned,
+   count(*) FILTER (WHERE lifecycle='active' AND missing_count>0) AS missing,
+   count(*) FILTER (WHERE lifecycle='withdrawn') AS withdrawn
  FROM listing_stats
 )`
 
@@ -345,21 +359,27 @@ const marketRates = `count(price_per_sqm) AS n,
    round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median,
    round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS high`
 
-// Reuse narrow listing_stats for event membership. Aggregate directly instead
-// of spooling all old/new event JSON and joining the current inventory twice.
+// Keep the event lookup inside the period query. Without the OFFSET barrier
+// PostgreSQL can move the listing_stats join inside the lateral observation
+// lookup and rescan the entire filtered inventory once per event.
+const analyticsEvents = `, period_events AS (
+ SELECT run.observed_at AS at,e.transition AS kind,obs.source,obs.external_id,` + marketMovement + ` AS movement
+ ` + marketEventJoins + `
+ CROSS JOIN period
+ ` + marketEventConditions + `
+   AND (@source='' OR run.source=@source) AND (since IS NULL OR run.observed_at>=since)
+ OFFSET 0
+)`
+
 const analyticsDaily = `, period AS (
  SELECT coalesce(
    ((@from::timestamptz AT TIME ZONE 'Europe/Sofia') -
      (((@through::timestamptz - interval '1 microsecond') AT TIME ZONE 'Europe/Sofia')::date
        - (@from AT TIME ZONE 'Europe/Sofia')::date + 1) * interval '1 day') AT TIME ZONE 'Europe/Sofia',
    @from) AS since
-), movements AS (
- SELECT run.observed_at AS at,e.transition AS kind,l.portal,l.external_id,l.neighborhood,` + marketMovement + ` AS movement
- ` + marketEventJoins + `
- JOIN listing_stats l ON l.source=obs.source AND l.external_id=obs.external_id
- CROSS JOIN period
- ` + marketEventConditions + `
-   AND (@source='' OR run.source=@source) AND (since IS NULL OR run.observed_at>=since)
+)` + analyticsEvents + `, movements AS (
+ SELECT e.at,e.kind,split_part(l.source,'_',1) AS portal,l.external_id,l.neighborhood,e.movement
+ FROM period_events e JOIN listing_stats l USING(source,external_id)
  ), reductions AS (
   SELECT portal,external_id,neighborhood,count(*) AS edits,round(min(movement),2) AS largest
   FROM movements WHERE movement<0 AND (@from::timestamptz IS NULL OR at>=@from)
@@ -368,14 +388,16 @@ const analyticsDaily = `, period AS (
   SELECT neighborhood,count(*) FILTER (WHERE movement<0) AS cuts,
     count(*) FILTER (WHERE kind='new') AS new_count,count(*) FILTER (WHERE kind='withdrawn') AS withdrawn
   FROM movements WHERE @from::timestamptz IS NULL OR at>=@from GROUP BY neighborhood
- ), daily AS (
+ )`
+
+const analyticsDays = `, daily AS (
  SELECT (at AT TIME ZONE 'Europe/Sofia')::date AS day,
    coalesce(at<@from,false) AS previous,
    CASE WHEN movement<0 THEN 'cut' WHEN movement>0 THEN 'increase' ELSE kind END AS label,count(*)
  FROM movements GROUP BY 1,2,3 ORDER BY day DESC,label LIMIT 6000
 )`
 
-const marketAnalyticsResult = firstInventory + marketTrends + marketListingStats + analyticsDaily + `, period_scans AS (
+const analyticsScans = `, period_scans AS (
  SELECT split_part(source,'_',1) AS source,coalesce(observed_at,started_at) AS at,status,
    coalesce(coalesce(observed_at,started_at)<@from,false) AS previous,
    counts->'total' AS total,counts->'unplaced' AS unplaced,
@@ -400,13 +422,35 @@ const marketAnalyticsResult = firstInventory + marketTrends + marketListingStats
  FROM (SELECT split_part(name,'_',1) AS source FROM unnest(@sources::text[]) name WHERE @source='' OR name=@source) s
  LEFT JOIN (SELECT source,status,(at AT TIME ZONE 'Europe/Sofia')::date AS day FROM period_scans WHERE NOT previous) p USING(source)
  GROUP BY s.source
- ), pricing AS (
+ )`
+
+const analyticsTimelineFields = `
+   'coverage',(SELECT jsonb_agg(to_jsonb(c) ORDER BY source) FROM scan_coverage c),
+   'daily',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC,label) FROM daily d WHERE NOT previous),'[]'::jsonb),
+   'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC) FROM scan_days d WHERE NOT previous),'[]'::jsonb)`
+
+const analyticsTrendFields = `
+   'trends',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY source) FROM trend_results t),'[]'::jsonb)`
+
+// The comparison chart needs only events and scan coverage in the supplied
+// window. Skip the additional previous window, pricing, and snapshot matching.
+const analyticsComparison = firstInventory + `, period AS (
+ SELECT @from::timestamptz AS since
+)` + analyticsEvents + `, movements AS (
+ SELECT obs.at,obs.kind,obs.movement FROM period_events obs
+ JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
+)` + analyticsDays + analyticsScans + `
+ SELECT jsonb_build_object('version',meta.version,` + analyticsTimelineFields + `) FROM meta`
+
+const analyticsOverview = firstInventory + marketListingStats + analyticsDaily + analyticsDays + analyticsScans + `, pricing AS (
  SELECT ` + marketRates + `,
    round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask))::numeric,2) AS total_median,count(ask) AS total_n,
    round((percentile_cont(.1) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS p10,
    round((percentile_cont(.9) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS p90,
    round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2) AS span,
-   count(price_per_sqm) AS priced,count(*) AS offers,min(price_per_sqm) AS lo,max(price_per_sqm) AS hi
+   count(price_per_sqm) AS priced,count(*) AS offers,min(price_per_sqm) AS lo,max(price_per_sqm) AS hi,
+   jsonb_build_array(count(*) FILTER (WHERE span<7),count(*) FILTER (WHERE span>=7 AND span<30),
+     count(*) FILTER (WHERE span>=30 AND span<90),count(*) FILTER (WHERE span>=90)) AS duration
  FROM active_stats
 ), histogram AS (
  SELECT lo+(hi-lo)*i/10 AS low,lo+(hi-lo)*(i+1)/10 AS high,coalesce(b.total,0) AS count
@@ -416,29 +460,22 @@ const marketAnalyticsResult = firstInventory + marketTrends + marketListingStats
    FROM active_stats CROSS JOIN pricing WHERE price_per_sqm IS NOT NULL GROUP BY 1
  ) b ON bucket=i WHERE priced>0
 )
- SELECT to_jsonb(meta)||jsonb_build_object(
-   'coverage',(SELECT jsonb_agg(to_jsonb(c) ORDER BY source) FROM scan_coverage c),
+ SELECT to_jsonb(meta)||jsonb_build_object(` + analyticsTimelineFields + `,
    'reductions',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY largest,portal,external_id) FROM reductions r),'[]'::jsonb),
    'by_type',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY count DESC,category) FROM
      (SELECT category,count(*),` + marketRates + ` FROM active_stats GROUP BY category) t),'[]'::jsonb),
-   'duration',(SELECT jsonb_build_array(count(*) FILTER (WHERE span<7),count(*) FILTER (WHERE span>=7 AND span<30),
-     count(*) FILTER (WHERE span>=30 AND span<90),count(*) FILTER (WHERE span>=90)) FROM active_stats),
-   'lifecycle',(SELECT jsonb_build_object('active',count(*) FILTER (WHERE lifecycle='active'),
-     'missing',count(*) FILTER (WHERE lifecycle='active' AND missing_count>0),
-     'withdrawn',count(*) FILTER (WHERE lifecycle='withdrawn')) FROM listing_stats),
+   'duration',(SELECT duration FROM pricing),
+   'lifecycle',(SELECT jsonb_build_object('active',active,'missing',missing,'withdrawn',withdrawn) FROM listing_coverage),
    'vat',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY count DESC,terms) FROM
      (SELECT terms,count(*),` + marketRates + ` FROM active_stats GROUP BY terms) v),'[]'::jsonb),
    'histogram',coalesce((SELECT jsonb_agg(to_jsonb(h) ORDER BY low) FROM histogram h),'[]'::jsonb),
-   'listing_coverage',(SELECT to_jsonb(c) FROM listing_coverage c),
+   'listing_coverage',(SELECT jsonb_build_object('scraped',scraped,'active',active,'pinned',pinned) FROM listing_coverage),
    'portal_coverage',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY active DESC,portal) FROM
-     (SELECT portal,count(*) AS active,count(*) FILTER (WHERE pinned) AS pinned,
+     (SELECT split_part(source,'_',1) AS portal,count(*) AS active,count(*) FILTER (WHERE pinned) AS pinned,
              count(*) FILTER (WHERE reviewed) AS reviewed
       FROM active_stats GROUP BY portal) p),'[]'::jsonb),
-   'trends',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY source) FROM trend_results t),'[]'::jsonb),
-   'daily',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC,label) FROM daily d WHERE NOT previous),'[]'::jsonb),
    'previous_daily',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC,label) FROM daily d WHERE previous),'[]'::jsonb),
    'scans',coalesce((SELECT jsonb_agg(to_jsonb(r)-'previous' ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
-   'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC) FROM scan_days d WHERE NOT previous),'[]'::jsonb),
    'previous_scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC) FROM scan_days d WHERE previous),'[]'::jsonb),
    'districts',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY count DESC,name)
       FROM (SELECT neighborhood AS name,count(*),count(*) FILTER (WHERE NOT pinned) AS unpinned,` + marketRates + `,
@@ -447,8 +484,23 @@ const marketAnalyticsResult = firstInventory + marketTrends + marketListingStats
              coalesce(max(cuts),0) AS cuts,coalesce(max(new_count),0) AS new_count,coalesce(max(withdrawn),0) AS withdrawn
             FROM active_stats LEFT JOIN district_activity USING(neighborhood)
             WHERE neighborhood<>'' GROUP BY neighborhood) d),'[]'::jsonb),
-   'pricing',(SELECT to_jsonb(p)-'lo'-'hi' FROM pricing p)
- ) FROM meta`
+   'pricing',(SELECT to_jsonb(p)-'lo'-'hi'-'duration' FROM pricing p)
+ )`
+
+// Keep the full response for existing clients. Each optional part is a
+// separate SQL statement so unopened sections cost no planning or query work.
+func marketAnalyticsQuery(part string) string {
+	switch part {
+	case "overview":
+		return analyticsBase + marketMeta + analyticsOverview + " FROM meta"
+	case "trends":
+		return marketMetaQuery + marketTrends + ` SELECT jsonb_build_object('version',meta.version,` + analyticsTrendFields + `) FROM meta`
+	case "comparison":
+		return marketBase + marketMeta + analyticsComparison
+	default:
+		return analyticsBase + marketMeta + marketTrends + analyticsOverview + ` || jsonb_build_object(` + analyticsTrendFields + `) FROM meta`
+	}
+}
 
 func marketDetail(sale bool) string {
 	baseline := ""

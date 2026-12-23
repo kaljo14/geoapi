@@ -2,8 +2,8 @@ package handler
 
 // Keep expensive JSON predicates above the current observation lookup.
 // Otherwise a selective filter can be applied to every historical snapshot.
-const currentListingLookup = `FROM winners o
- CROSS JOIN LATERAL (
+const currentListingLookup = "FROM winners o " + currentObservationLookup
+const currentObservationLookup = `CROSS JOIN LATERAL (
    SELECT fields,geo_source,canonical_url FROM offer_observations
    WHERE id=o.current_observation OFFSET 0
  ) b`

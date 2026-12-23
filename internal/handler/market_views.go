@@ -81,7 +81,12 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	case "areas":
 		query += marketAreasResult
 	case "analytics":
-		query += marketMeta + marketAnalyticsResult
+		part := q.Get("part")
+		switch part {
+		case "overview", "comparison", "trends":
+			log = log.With(zap.String("part", part))
+		}
+		query = marketAnalyticsQuery(part)
 	case "analytics-history":
 		query = marketHistory
 	case "detail":
@@ -94,7 +99,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		query = strings.Replace(query, "FROM winners o JOIN offer_observations b ON b.id=o.current_observation", comparableListings, 1)
 		query += marketMeta + marketComparables
 	case "version":
-		query = "WITH " + strings.TrimPrefix(marketMeta, ", ") + " SELECT to_jsonb(meta) FROM meta"
+		query = marketMetaQuery + " SELECT to_jsonb(meta) FROM meta"
 	case "viewport":
 		if !oblast && q.Get("cluster") == "neighborhood" {
 			query += marketMeta + marketNeighborhoodCounts
@@ -110,8 +115,13 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	hasPropertyFilter := q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
 		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches") ||
 		q.Get("min_price") != "" || q.Get("max_area") != "" || q.Get("min_rate") != "" || q.Get("vat") != ""
-	if view == "analytics" && hasPropertyFilter {
-		query = strings.Replace(query, "FROM winners o JOIN offer_observations b ON b.id=o.current_observation", currentListingLookup, 1)
+	// Use indexed current observations for every filtered plan. With nested
+	// loops disabled a source-only read could otherwise hash all historical
+	// observation JSON even for a portal with just a handful of listings.
+	filteredAnalytics := view == "analytics" && (hasPropertyFilter || q.Get("location") != "" || q.Get("polygon") != "" || q.Get("source") != "")
+	if filteredAnalytics {
+		// Both the duplicate ranking and winner projection use this lookup.
+		query = strings.ReplaceAll(query, "JOIN offer_observations b ON b.id=o.current_observation", currentObservationLookup)
 	}
 	if !hasPropertyFilter {
 		query = strings.ReplaceAll(query, "JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id",
@@ -157,7 +167,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		// Combined JSON-field predicates can make the planner predict a single
 		// listing and rescan the event history once per match. Keep the planner
 		// override local to this filtered aggregate, never the connection pool.
-		if view == "analytics" && (hasPropertyFilter || q.Get("location") != "" || q.Get("polygon") != "" || q.Get("source") != "") {
+		if filteredAnalytics {
 			if _, err := tx.Exec(ctx, "SET LOCAL enable_nestloop = off"); err != nil {
 				return err
 			}
