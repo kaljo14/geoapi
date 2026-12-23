@@ -588,6 +588,25 @@ func TestPublication(t *testing.T) {
 	changed := resolution("8800")
 	require.Equal(t, "approximate", changed["status"])
 	require.NotEqual(t, hit["fingerprint"], changed["fingerprint"])
+	// Source spelling must not split a district or merge nearby subdivisions.
+	for _, labels := range [][4]string{
+		{"Център", "Tsentar", "Center", "Люлин Център"},
+		{"Malinova Dolina", "Малинова долина", "Malinova dolina", "в.з. Малинова долина"},
+		{"Младост 1", "Mladost 1", "Младост 1", "Младост 1А"},
+		{"New Name", "New Name", "New Name", "Other Name"},
+	} {
+		_, err := db.Exec(ctx, `UPDATE offer_observations SET fields=jsonb_set(fields,'{neighborhood}',
+		   to_jsonb(CASE external_id WHEN '8800' THEN $1::text WHEN '8801' THEN $2::text
+		              WHEN '8812' THEN $4::text ELSE $3::text END))
+		   WHERE source='address_sale' AND external_id BETWEEN '8800' AND '8817'`, labels[0], labels[1], labels[2], labels[3])
+		require.NoError(t, err)
+		result := bounded(subject+"&district="+url.QueryEscape(labels[3]), "comparables")
+		require.EqualValues(t, 10, result["comparison"].(map[string]any)["sample"])
+		require.Equal(t, labels[0], result["comparison"].(map[string]any)["district"])
+		for _, raw := range result["offers"].([]any) {
+			require.NotEqual(t, labels[3], raw.(map[string]any)["neighborhood"])
+		}
+	}
 	migrate("000050_rental_matches", "down")
 	migrate("000049_cadastre_floors", "down")
 	migrate("000048_cadastre", "down")
