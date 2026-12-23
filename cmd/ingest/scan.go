@@ -176,9 +176,10 @@ func (o observation) valid(t time.Time, p portal) bool {
 		}
 	} else if p == bulgarian || p == bgSale || p == bgOblast {
 		pattern := bgURL
-		if p == bgSale {
+		switch p {
+		case bgSale:
 			pattern = bgSaleURL
-		} else if p == bgOblast {
+		case bgOblast:
 			pattern = bgOblastURL
 		}
 		match := pattern.FindStringSubmatch(o.URL)
