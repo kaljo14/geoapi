@@ -465,7 +465,65 @@ func TestPublication(t *testing.T) {
 	related := groupedMap["offers"].([]any)[0].(map[string]any)["other_listings"].([]any)
 	require.Len(t, related, 1)
 	require.Equal(t, "imoti", related[0].(map[string]any)["source"])
+	// Inventory still counts a single property, but each ad has its own history.
+	require.Len(t, bounded("", "inventory")["offers"], 1)
+	secondary := bounded("&offer_source=imoti&offer=901", "detail")["offers"].([]any)
+	require.Len(t, secondary, 1)
+	ad := secondary[0].(map[string]any)
+	require.Equal(t, "imoti", ad["source"])
+	require.EqualValues(t, 901, ad["offer_id"])
+	require.Len(t, ad["history"], 1)
+	require.EqualValues(t, 150000, ad["history"].([]any)[0].(map[string]any)["price_eur"])
+	require.Equal(t, "address", ad["other_listings"].([]any)[0].(map[string]any)["source"])
 	require.Contains(t, saleResponse("?view=map&activity=1", ""), "events")
+	// Independent historical sales, including one reversal, an unchanged ad,
+	// a relisting, changed and missing areas, and a district with a lasting reduction.
+	sql(`INSERT INTO ingestion_runs(source,scope_hash,mode,parser_version,status,observed_at,counts)
+ SELECT 'address_sale','trend-fixture','collect','test','complete',d,'{"total":6}'
+ FROM unnest(ARRAY['2026-04-30 22:00Z','2026-05-02 10:00Z','2026-05-04 10:00Z']::timestamptz[]) AS d;
+ INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
+ SELECT r.run,r.source,id::text,r.observed_at,'https://example.test',
+    jsonb_build_object('neighborhood',CASE WHEN id=5 THEN 'East' ELSE 'West' END,
+      'area_sqm',CASE WHEN id=6 THEN '' WHEN id=4 AND day=4 THEN '90' ELSE '80' END,
+      'price_eur',CASE WHEN id=1 AND day=2 OR id=5 AND day=4 THEN 900 ELSE 1000 END,
+      'period','total','transaction','sale','currency','EUR'),'test','none','unknown'
+ FROM (SELECT id AS run,source,observed_at,extract(day FROM observed_at AT TIME ZONE 'Europe/Sofia') AS day
+       FROM ingestion_runs WHERE scope_hash='trend-fixture') r CROSS JOIN generate_series(1,6) AS id;
+ INSERT INTO offer_events(observation_id,run_id,transition,old_values,new_values)
+ SELECT id,run_id,CASE WHEN external_id='3' THEN 'relisted' ELSE 'price_changed' END,previous,fields
+ FROM (SELECT *,lag(fields) OVER (PARTITION BY external_id ORDER BY observed_at) AS previous
+       FROM offer_observations WHERE content_hash='test' AND source='address_sale') o
+ WHERE previous IS NOT NULL AND (previous->>'price_eur'<>fields->>'price_eur' OR external_id='3')`)
+	const dates = "&source=address&from=2026-04-30T21:00:00Z&through=2026-05-04T21:00:00Z"
+	trend := func(q string) map[string]any {
+		t.Helper()
+		rows := bounded(q, "analytics")["trends"].([]any)
+		require.Len(t, rows, 1)
+		return rows[0].(map[string]any)
+	}
+	sample := trend(dates)
+	require.Nil(t, sample["gap"])
+	require.Equal(t, "2026-05-01", sample["first_day"])
+	require.Equal(t, "2026-05-04", sample["last_day"])
+	require.EqualValues(t, 1, sample["missing_days"])
+	districts := sample["districts"].([]any)
+	require.Len(t, districts, 2)
+	west := districts[0].(map[string]any)
+	require.Equal(t, "West", west["district"])
+	require.EqualValues(t, 2, west["sample"])
+	require.EqualValues(t, 1, west["cuts"])
+	require.EqualValues(t, 1, west["rises"])
+	require.EqualValues(t, 0, west["median_net"])
+	require.EqualValues(t, -10, districts[1].(map[string]any)["median_net"])
+	require.Len(t, trend(dates + "&district=East")["districts"], 1)
+	require.Equal(t, "missing", trend(strings.Replace(dates, "05-04", "05-03", 1))["gap"])
+	require.Equal(t, "single", trend(strings.Replace(dates, "05-04", "05-01", 1))["gap"])
+	sql(`UPDATE ingestion_runs SET counts='{"total":7}' WHERE scope_hash='trend-fixture'`)
+	require.Equal(t, "sparse", trend(dates)["gap"])
+	require.Empty(t, trend(dates)["districts"])
+	sql(`UPDATE ingestion_runs SET counts='{"total":6}', scope_hash='different-scope'
+      WHERE scope_hash='trend-fixture' AND observed_at>'2026-05-03'`)
+	require.Equal(t, "scope", trend(dates)["gap"])
 	migrate("000055_imot", "down")
 	migrate("000054_imoti", "down")
 	migrate("000053_apartment_sales", "down")

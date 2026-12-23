@@ -11,7 +11,8 @@ const marketBase = `WITH grouped AS (
 ), winners AS NOT MATERIALIZED (
  SELECT o.* FROM offers o
  WHERE o.source=ANY(@sources)
-   AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
+   AND ((@view::text='detail' AND o.source=@offerSource::text AND o.external_id=@offer::text)
+        OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
 ), listings AS NOT MATERIALIZED (
  SELECT o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
     b.geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url,
@@ -91,7 +92,22 @@ const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_
      'offer_id',g.external_id::bigint,'url',obs.canonical_url) ORDER BY g.rank)
      FROM grouped g JOIN offers alt USING(source,external_id)
      JOIN offer_observations obs ON obs.id=alt.current_observation
-     WHERE g.property_group=p.property_group AND g.rank>1 AND p.lifecycle='active'))`
+     WHERE g.property_group=p.property_group AND (g.source,g.external_id)<>(p.source,p.external_id)
+       AND p.lifecycle='active'))`
+
+// Endpoint matches and individual price changes must agree on comparable terms.
+const comparableTerms = `coalesce((e.old_values->>'price_from')::boolean,false)=coalesce((e.new_values->>'price_from')::boolean,false)
+      AND e.old_values->>'vat' IS NOT DISTINCT FROM e.new_values->>'vat'
+      AND e.old_values->>'currency' IS NOT DISTINCT FROM e.new_values->>'currency'
+      AND coalesce(e.old_values->>'currency','EUR') IN ('EUR','USD')
+      AND e.old_values->>'period' IS NOT DISTINCT FROM e.new_values->>'period'
+      AND e.old_values->>'transaction' IS NOT DISTINCT FROM e.new_values->>'transaction'
+      AND e.old_values->>'property_type' IS NOT DISTINCT FROM e.new_values->>'property_type'
+      AND (e.old_values->>'floor' IS NULL OR e.new_values->>'floor' IS NULL
+        OR (e.old_values->>'floor')::numeric=(e.new_values->>'floor')::numeric)
+      AND nullif(e.old_values->>'area_sqm','')::numeric>0
+      AND nullif(e.old_values->>'area_sqm','')::numeric=nullif(e.new_values->>'area_sqm','')::numeric
+      AND e.old_values->>'area_max_sqm' IS NULL AND e.new_values->>'area_max_sqm' IS NULL`
 
 const marketEvents = `, first_inventory AS (
  SELECT DISTINCT ON (source,scope_hash) id
@@ -102,18 +118,7 @@ const marketEvents = `, first_inventory AS (
     e.old_values AS before, e.new_values AS after,
     CASE WHEN e.transition='price_changed'
       AND prices.previous>0 AND prices.current>0
-      AND coalesce((e.old_values->>'price_from')::boolean,false)=coalesce((e.new_values->>'price_from')::boolean,false)
-      AND e.old_values->>'vat' IS NOT DISTINCT FROM e.new_values->>'vat'
-      AND e.old_values->>'currency' IS NOT DISTINCT FROM e.new_values->>'currency'
-      AND coalesce(e.old_values->>'currency','EUR') IN ('EUR','USD')
-      AND e.old_values->>'period' IS NOT DISTINCT FROM e.new_values->>'period'
-      AND e.old_values->>'transaction' IS NOT DISTINCT FROM e.new_values->>'transaction'
-      AND e.old_values->>'property_type' IS NOT DISTINCT FROM e.new_values->>'property_type'
-      AND (e.old_values->>'floor' IS NULL OR e.new_values->>'floor' IS NULL
-        OR (e.old_values->>'floor')::numeric=(e.new_values->>'floor')::numeric)
-      AND (e.old_values->>'area_sqm')::numeric>0
-      AND (e.old_values->>'area_sqm')::numeric=(e.new_values->>'area_sqm')::numeric
-      AND e.old_values->>'area_max_sqm' IS NULL AND e.new_values->>'area_max_sqm' IS NULL
+      AND ` + comparableTerms + `
       THEN 100*(prices.current/prices.previous-1) END AS movement
  FROM ingestion_runs run JOIN offer_events e ON e.run_id=run.id
  JOIN offer_observations obs ON obs.id=e.observation_id
@@ -267,7 +272,7 @@ const marketViewportResult = `
    'unplaced',(SELECT unplaced FROM viewport_counts)
  ) FROM meta`
 
-const marketAnalyticsResult = `, active_stats AS MATERIALIZED (
+const marketAnalyticsResult = marketTrends + `, active_stats AS MATERIALIZED (
  SELECT neighborhood,price_per_sqm,greatest(0,floor(extract(epoch FROM (last_seen-first_seen))/86400)) AS span
  FROM (SELECT f.*, o.first_seen FROM filtered f JOIN offers o USING(source,external_id) WHERE f.lifecycle='active') a
 ), period_scans AS (
@@ -291,6 +296,7 @@ const marketAnalyticsResult = `, active_stats AS MATERIALIZED (
  ORDER BY day DESC,label LIMIT 3000
 )
  SELECT to_jsonb(meta)||jsonb_build_object(
+   'trends',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY source) FROM trend_results t),'[]'::jsonb),
    'daily',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC,label) FROM daily d),'[]'::jsonb),
    'scans',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
    'scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY day DESC) FROM scan_days d),'[]'::jsonb),
