@@ -91,6 +91,8 @@ const marketLocationFilters = `(@source::text='' OR l.source=@source)
 
 const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_group'-'category') ||
   jsonb_build_object('source',split_part(p.source,'_',1), 'offer_id',p.external_id::bigint,
+   'image_urls',coalesce((SELECT g.image_urls FROM offer_galleries g
+     WHERE g.source=p.source AND g.external_id=p.external_id AND g.canonical_url=p.url),p.image_urls),
    'lat',ST_Y(p.location), 'lng',ST_X(p.location), 'scraped_at',p.last_seen, 'history','[]'::jsonb,
    'resolution',NULL::jsonb /* card resolution */,
    'other_listings',(SELECT jsonb_agg(jsonb_build_object('source',split_part(g.source,'_',1),

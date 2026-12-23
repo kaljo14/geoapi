@@ -191,7 +191,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
  ), inventory AS (
     SELECT o.source,(b.fields->>'area_max_sqm')::numeric AS area_max_sqm,
            coalesce((b.fields->>'price_from')::boolean,false) AS price_from,b.fields->>'vat' AS vat,
-           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls, b.fields->'reposts' AS reposts, (b.fields->>'price_usd')::numeric AS price_usd,
+           o.external_id::bigint AS offer_id, b.canonical_url AS url, b.fields->>'image_url' AS image_url, coalesce(g.image_urls,b.fields->'image_urls') AS image_urls, b.fields->'reposts' AS reposts, (b.fields->>'price_usd')::numeric AS price_usd,
            b.fields->>'property_type' AS property_type, b.fields->>'neighborhood' AS neighborhood,
            nullif(b.fields->>'area_sqm','')::numeric AS area_sqm, (b.fields->>'price_eur')::numeric AS price_eur,
            (b.fields->>'floor')::int AS floor, ST_Y(o.location) AS lat, ST_X(o.location) AS lng,
@@ -201,6 +201,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
             FROM grouped alt WHERE alt.property_group=o.property_group AND alt.rank>1
               AND o.lifecycle='active') AS other_listings
     FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+    LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url
     WHERE o.source=ANY($2) AND (NOT $1 OR o.source='address')
     AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
 `+inventoryTail+`

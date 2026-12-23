@@ -88,6 +88,9 @@ func main() {
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil {
+		if os.Getenv("COLLECT_GALLERIES") == "1" {
+			handler.CollectGalleries(ctx, pool, logger)
+		}
 		sales := handler.SaleOffers(pool, logger)
 		rentals := handler.RentalOffers(pool, logger, false)
 		r.Get("/api/sale-offers", sales)

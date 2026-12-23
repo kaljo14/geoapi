@@ -10,9 +10,11 @@ Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for th
 
 Rental and sale cards include an ordered, deduplicated `image_urls` array when available. `image_url` remains the cover for older clients and scans. Collectors store URLs from catalogue galleries and any detail pages they already visit. Photos remain on the portals and may expire. Photo changes do not create market events or history entries.
 
-Opening an active offer requests `?view=photos&offer_source=address&offer=123` on the same offers endpoint. Add `region=oblast` for regional sales. The API looks up the listing URL, runs the portal reader and caches successful results in memory for six hours. If a portal is unavailable, the viewer uses stored photos. Archived listings use only stored photos.
+Set `COLLECT_GALLERIES=1` on the single API replica to continuously collect detail galleries for existing and new active offers across rentals, sales and regional sales. Each portal has a serial reader. It checks robots rules, processes up to 100 offers per batch and saves results individually in `offer_galleries` (migration 59). Pending offers go first, changed listings become eligible immediately, successful reads refresh after seven days and empty results retry after 12 hours. Failed refreshes preserve stored links. Catalogue scans cannot overwrite these galleries.
 
-Rebuild the API and collectors together. Older ingestion binaries reject unknown fields. No database migration is needed. Outside Docker, run the API from the backend root with the scraper dependencies available to `python3`.
+Opening an active offer requests `?view=photos&offer_source=address&offer=123` on the same offers endpoint. Add `region=oblast` for regional sales. The API returns the stored gallery first. While the backfill is running it can also fetch a missing gallery on demand and persist it. If a portal is unavailable, the viewer uses stored photos. Archived listings use only stored photos.
+
+Rebuild the API and collectors together. Older ingestion binaries reject unknown fields. The API applies the gallery migration at startup. Outside Docker, run the API from the backend root with the scraper dependencies available to `python3`.
 
 ## Sofia apartments for sale
 

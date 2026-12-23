@@ -60,3 +60,22 @@ class CoverTests(unittest.TestCase):
                 html = '<img src="' + prefix + 'agent.jpg">' + ''.join(
                     template.format(url) for url in [*urls, urls[0], 'https://example.org/other.jpg'])
                 self.assertEqual(gallery.photos(source, gallery.PORTALS[source][0] + path, html), urls)
+
+    def test_batch_continues_after_missing_and_pauses_on_throttle(self):
+        import contextlib
+        import io
+        import json
+        from unittest.mock import Mock
+        reader = Mock()
+        url = 'https://imoti.bg/assets/offers/large/'
+        images = [url + '1.jpg', url + '2.jpg']
+        reader.fetch.side_effect = [
+            ValueError("HTTP 404"),
+            ''.join(f'<a data-fancybox="gallery" href="{src}"></a>' for src in images),
+            ValueError("HTTP 429"),
+        ]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            gallery.process_batch('imoti', reader, [json.dumps('https://imoti.bg/shop.htm')] * 4)
+        self.assertEqual([json.loads(line) for line in output.getvalue().splitlines()], [[], images, None])
+        self.assertEqual(reader.fetch.call_count, 3)

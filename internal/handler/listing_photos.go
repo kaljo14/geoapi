@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -46,12 +47,19 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 	var url string
+	var saved []byte
 	// Never fetch a client-supplied URL. The collector also enforces a fixed
 	// HTTPS origin, robots policy, response size and no redirects.
-	err = pool.QueryRow(ctx, `SELECT b.canonical_url FROM offers o JOIN offer_observations b
- ON b.id=o.current_observation WHERE o.source=$1 AND o.external_id=$2 AND o.lifecycle='active'`, source, args["offer"]).Scan(&url)
+	err = pool.QueryRow(ctx, `SELECT b.canonical_url,g.image_urls FROM offers o JOIN offer_observations b
+ ON b.id=o.current_observation LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url WHERE o.source=$1 AND o.external_id=$2 AND o.lifecycle='active'`, source, args["offer"]).Scan(&url, &saved)
 	if err != nil {
 		http.Error(w, "Listing unavailable", 404)
+		return
+	}
+	if len(saved) > 0 {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "private, max-age=900")
+		_, _ = w.Write(saved)
 		return
 	}
 	select {
@@ -67,6 +75,9 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 		if err != nil || len(body) > 1<<20 || !json.Valid(body) {
 			http.Error(w, "Gallery unavailable", 502)
 			return
+		}
+		if os.Getenv("COLLECT_GALLERIES") == "1" && len(body) > 3 {
+			_ = storeGallery(ctx, pool, galleryTarget{source, args["offer"].(string), url}, body)
 		}
 		if len(reader.cache) >= 256 {
 			for key := range reader.cache {
