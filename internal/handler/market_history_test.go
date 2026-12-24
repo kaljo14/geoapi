@@ -19,17 +19,23 @@ func TestAnalyticsHistoryCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close(ctx)
+	defer func() {
+		if err := conn.Close(ctx); err != nil {
+			t.Errorf("close database: %v", err)
+		}
+	}()
 	_, err = conn.Exec(ctx, `
  CREATE TEMP TABLE ingestion_runs(id int,source text,scope_hash text,observed_at timestamptz,
    counts jsonb,status text default 'complete',mode text default 'collect');
- CREATE TEMP TABLE offer_observations(run_id int,source text,external_id text,fields jsonb);
+ CREATE TEMP TABLE offer_observations(id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+   run_id int,source text,external_id text,fields jsonb);
+ CREATE TEMP TABLE scan_reused_observations(run_id int PRIMARY KEY,observation_ids bigint[] NOT NULL);
  INSERT INTO ingestion_runs(id,source,scope_hash,observed_at,counts) VALUES
    (1,'address','old','2026-03-26 12:00Z','{"total":1}'),
    (2,'address','new','2026-03-27 12:00Z','{"total":2}'),
    (3,'address','new','2026-03-28 23:00Z','{"total":2}'),
    (4,'address_sale','new','2026-03-29 12:00Z','{"total":1}');
- INSERT INTO offer_observations VALUES
+ INSERT INTO offer_observations(run_id,source,external_id,fields) VALUES
    (2,'address','1','{}'),
    (3,'address','1','{"price_eur":500,"area_sqm":50,"vat":"excluded"}'),
    (3,'address','2','{"price_eur":2000,"area_sqm":50,"vat":"included"}'),
@@ -81,7 +87,7 @@ func TestAnalyticsHistoryCoverage(t *testing.T) {
  INSERT INTO ingestion_runs(id,source,scope_hash,observed_at,counts)
  SELECT id,source,'new','2026-03-29 12:00Z','{"total":1}'
  FROM (VALUES (5,'home2u'),(6,'bgproperties'),(7,'imoti'),(8,'imot')) p(id,source);
- INSERT INTO offer_observations
+ INSERT INTO offer_observations(run_id,source,external_id,fields)
  SELECT id,source,id::text,jsonb_build_object('price_eur',id*100,'area_sqm',50,
      'property_type','Офис','neighborhood',CASE WHEN id=8 THEN 'Лагера' ELSE 'Лозенец' END)
  FROM ingestion_runs WHERE id>=5;`)

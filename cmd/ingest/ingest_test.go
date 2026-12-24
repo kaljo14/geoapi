@@ -226,11 +226,22 @@ func TestPublication(t *testing.T) {
 	check("(SELECT array_agg(price_eur ORDER BY observed_at)=ARRAY[800,1200,1100]::numeric[] FROM rental_history WHERE source='bgproperties' AND offer_id=101)")
 	check("(SELECT count(*)=7 FROM rental_history WHERE source='address')")
 	check("(SELECT bool_and(price_per_sqm IS NULL) FROM rental_history WHERE source='bgproperties' AND offer_id=102)")
+	// The listing handlers read located_offers and the gallery preview even
+	// when there are no reviewed points or photos in the fixture.
+	sql("CREATE TABLE sofiaplan_neighborhoods(properties jsonb,geom geometry)")
+	migrate("000048_cadastre", "up")
+	migrate("000049_cadastre_floors", "up")
+	migrate("000050_rental_matches", "up")
+	migrate("000051_cadastre_search", "up")
 	migrate("000053_apartment_sales", "up")
 	migrate("000054_imoti", "up")
 	migrate("000055_imot", "up")
 	migrate("000056_market_reads", "up")
 	migrate("000058_city_houses", "up")
+	migrate("000059_offer_galleries", "up")
+	migrate("000060_gallery_prefix", "up")
+	migrate("000061_listing_locations", "up")
+	migrate("000062_scan_reused_observations", "up")
 	for _, p := range []portal{imoti, imotiSale} {
 		path, kind, transaction, period, history := "наеми/офис", "Офис", "rent", "month", "rental_history"
 		if p.sale() {
@@ -335,6 +346,8 @@ func TestPublication(t *testing.T) {
 		require.NoError(t, err)
 		check("(SELECT count(*)=1 FROM offer_observations WHERE source='" + p.key + "')")
 		check("(SELECT last_seen='2026-04-07T10:00:00Z' FROM offers WHERE source='" + p.key + "')")
+		check(`(SELECT m.observation_ids=ARRAY[o.current_observation] FROM offers o
+		 JOIN scan_reused_observations m ON m.run_id=o.last_complete_run WHERE o.source='` + p.key + `')`)
 		for _, bad := range []string{"www.imoti.bg/obiava-", "www.imot.bg/obiava-0"} {
 			_, err = p.parse(bytes.NewBufferString(strings.Replace(data, "www.imot.bg/obiava-", bad, 1)))
 			require.Error(t, err)
@@ -342,6 +355,7 @@ func TestPublication(t *testing.T) {
 		_, err = p.parse(bytes.NewBufferString(strings.Replace(data, "179743250986764", "179743250986765", 1)))
 		require.Error(t, err)
 	}
+	check("(SELECT count(*)=2 FROM scan_reused_observations)")
 	// The map keeps geolocated cards and their related listings. The full
 	// endpoint still includes unplaced and withdrawn properties with history.
 	sql("UPDATE offers SET location=ST_SetSRID(ST_MakePoint(23.32, 42.69),4326) WHERE source='address_sale'")
@@ -419,6 +433,23 @@ func TestPublication(t *testing.T) {
 	require.Empty(t, bounded("", "version")["scan_progress"])
 	// The production monitor shows only complete collection runs.
 	sql("UPDATE ingestion_runs SET mode='collect' WHERE source LIKE '%_sale' AND status='complete'")
+	// April 7 reused the April 6 observation. The later withdrawal must not
+	// change either day's membership or the matched price denominator.
+	const imotWindow = "&source=imot&from=2026-04-05T21:00:00Z&through=2026-04-07T21:00:00Z"
+	history := bounded(imotWindow, "analytics-history")["history"].([]any)
+	require.Len(t, history, 2)
+	for i, raw := range history {
+		day := raw.(map[string]any)
+		require.Nil(t, day["gap"])
+		require.EqualValues(t, 1, day["active"])
+		require.EqualValues(t, i, day["reused"])
+	}
+	imotTrends := bounded(imotWindow+"&part=trends", "analytics")["trends"].([]any)
+	require.Len(t, imotTrends, 1)
+	imotDistricts := imotTrends[0].(map[string]any)["districts"].([]any)
+	require.Len(t, imotDistricts, 1)
+	require.EqualValues(t, 1, imotDistricts[0].(map[string]any)["sample"])
+	require.EqualValues(t, 0, imotDistricts[0].(map[string]any)["median_net"])
 	sql(`INSERT INTO offer_events(observation_id,run_id,transition,old_values,new_values)
 	     SELECT e.observation_id,e.run_id,'terms_changed',e.old_values,e.new_values
 	     FROM offer_events e JOIN ingestion_runs r ON r.id=e.run_id
@@ -523,6 +554,28 @@ func TestPublication(t *testing.T) {
 	require.EqualValues(t, 150000, ad["history"].([]any)[0].(map[string]any)["price_eur"])
 	require.Equal(t, "address", ad["other_listings"].([]any)[0].(map[string]any)["source"])
 	require.Contains(t, saleResponse("?view=map&activity=1", ""), "events")
+	// A missed scan promotes the cheaper ad without changing either portal's ask.
+	sql("UPDATE offers SET missing_count=1 WHERE source='address_sale' AND external_id='101'")
+	promoted := bounded("", "inventory")["offers"].([]any)
+	require.Len(t, promoted, 1)
+	require.Equal(t, "imoti", promoted[0].(map[string]any)["source"])
+	require.EqualValues(t, 150000, promoted[0].(map[string]any)["price_eur"])
+	switched := bounded("&kind=cut", "summary")
+	require.EqualValues(t, 1, switched["active"])
+	require.Empty(t, switched["events"])
+	require.NotContains(t, switched["counts"], "cut")
+
+	sql("UPDATE offers SET missing_count=0 WHERE source='address_sale' AND external_id='101'")
+	restored := bounded("&kind=cut", "summary")
+	require.EqualValues(t, 1, restored["active"])
+	require.EqualValues(t, 1, restored["counts"].(map[string]any)["cut"])
+	require.Len(t, restored["events"], 1)
+	cut := restored["events"].([]any)[0].(map[string]any)
+	require.Equal(t, "address", cut["source"])
+	require.EqualValues(t, 101, cut["offer_id"])
+	require.Equal(t, "220000.00", cut["before"].(map[string]any)["price_eur"])
+	require.Equal(t, "205000.00", cut["after"].(map[string]any)["price_eur"])
+
 	// Independent historical sales, including one reversal, an unchanged ad,
 	// a relisting, changed and missing areas, and a district with a lasting reduction.
 	sql(`INSERT INTO ingestion_runs(source,scope_hash,mode,parser_version,status,observed_at,counts)
@@ -571,9 +624,6 @@ func TestPublication(t *testing.T) {
 	sql(`UPDATE ingestion_runs SET counts='{"total":6}', scope_hash='different-scope'
       WHERE scope_hash='trend-fixture' AND observed_at>'2026-05-03'`)
 	require.Equal(t, "scope", trend(dates)["gap"])
-	migrate("000048_cadastre", "up")
-	migrate("000049_cadastre_floors", "up")
-	migrate("000050_rental_matches", "up")
 	t.Setenv("CADASTRE_ENABLED", "1")
 	sql(`INSERT INTO cadastre_datasets VALUES ('v','test',current_date);
  INSERT INTO cadastre_current(dataset_id) VALUES ('v');
@@ -674,6 +724,11 @@ func TestPublication(t *testing.T) {
 			require.NotEqual(t, labels[3], raw.(map[string]any)["neighborhood"])
 		}
 	}
+	migrate("000062_scan_reused_observations", "down")
+	migrate("000061_listing_locations", "down")
+	migrate("000060_gallery_prefix", "down")
+	migrate("000059_offer_galleries", "down")
+	migrate("000051_cadastre_search", "down")
 	migrate("000050_rental_matches", "down")
 	migrate("000049_cadastre_floors", "down")
 	migrate("000048_cadastre", "down")

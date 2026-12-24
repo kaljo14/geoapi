@@ -158,6 +158,9 @@ func event(ctx context.Context, tx pgx.Tx, id int64, run, kind string, old, next
 }
 
 func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, source string) error {
+	if len(s.Rows) != s.Total {
+		return errors.New("scan membership count mismatch")
+	}
 	rows, err := tx.Query(ctx, `SELECT o.external_id,o.current_observation,b.fields - 'image_urls' - 'image_url' - 'reposts',b.content_hash,o.lifecycle,o.missing_count,o.missing_since,
  coalesce(b.fields->>'image_url',''),coalesce(b.fields->'image_urls','[]'::jsonb),coalesce(b.fields->'reposts','[]'::jsonb)
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation WHERE o.source=$1`, source)
@@ -256,12 +259,28 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		}
 	}
 	if len(unchanged) > 0 {
-		tag, err := tx.Exec(ctx, `UPDATE offers SET last_seen=$1,last_complete_run=$2,missing_count=0,missing_since=NULL
-            WHERE source=$3 AND external_id=ANY($4::text[])`, s.Observed, run, source, unchanged)
+		// Record only ads actually seen in this scan. Misses also advance
+		// last_complete_run, so it cannot identify membership after the fact.
+		// Verify each reference against the same source and ad, and require
+		// direct observations plus reused IDs to cover the manifest exactly.
+		tag, err := tx.Exec(ctx, `WITH refreshed AS (
+ UPDATE offers o SET last_seen=$1,last_complete_run=$2,missing_count=0,missing_since=NULL
+ FROM offer_observations b JOIN ingestion_runs r ON r.id=b.run_id
+ WHERE o.source=$3 AND o.external_id=ANY($4::text[]) AND o.lifecycle='active'
+   AND b.id=o.current_observation AND b.source=o.source AND b.external_id=o.external_id
+   AND r.source=o.source AND r.status='complete' AND r.observed_at=b.observed_at AND r.observed_at<$1
+ RETURNING o.current_observation
+)
+INSERT INTO scan_reused_observations(run_id,observation_ids)
+ SELECT $2,array_agg(current_observation ORDER BY current_observation)
+ FROM refreshed
+ HAVING count(*)=cardinality($4::text[])
+    AND count(*)+(SELECT count(*) FROM offer_observations WHERE run_id=$2)=$5`,
+			s.Observed, run, source, unchanged, s.Total)
 		if err != nil {
-			return err
+			return fmt.Errorf("record Imot scan membership: %w", err)
 		}
-		if tag.RowsAffected() != int64(len(unchanged)) {
+		if tag.RowsAffected() != 1 {
 			return errors.New("incomplete Imot refresh")
 		}
 	}

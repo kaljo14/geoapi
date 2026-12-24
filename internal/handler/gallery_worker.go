@@ -160,7 +160,11 @@ func galleryBatch(parent context.Context, pool *pgxpool.Pool, portal string, rea
 	if err != nil || len(targets) == 0 {
 		return 0, err
 	}
-	cmd := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py", portal, "--batch", "--locations")
+	if _, ok := galleries[portal]; !ok {
+		return 0, errors.New("unknown gallery portal")
+	}
+	cmd := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py")
+	cmd.Args = append(cmd.Args, portal, "--batch", "--locations")
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		return 0, err

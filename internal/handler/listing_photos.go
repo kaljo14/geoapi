@@ -67,15 +67,23 @@ func listingPhotos(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, s
 	case reader.slot <- struct{}{}:
 		defer func() { <-reader.slot }()
 	case <-ctx.Done():
-		http.Error(w, "Portal busy", 503)
+		http.Error(w, "Portal busy", http.StatusServiceUnavailable)
 		return
 	}
 	entry := reader.cache[url]
 	if time.Now().After(entry.expires) {
-		raw, err := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py", portal, url, "--locations").Output()
+		// The script also accepts a --batch argument in the URL position.
+		// Only send stored HTTPS URLs for one-off requests.
+		if !strings.HasPrefix(url, "https://") {
+			http.Error(w, "Gallery unavailable", http.StatusBadGateway)
+			return
+		}
+		cmd := exec.CommandContext(ctx, "python3", "-B", "scraper/gallery.py")
+		cmd.Args = append(cmd.Args, portal, url, "--locations")
+		raw, err := cmd.Output()
 		body, info, parseErr := splitGallery(raw)
 		if err != nil || parseErr != nil || len(raw) > 1<<20 || !json.Valid(body) {
-			http.Error(w, "Gallery unavailable", 502)
+			http.Error(w, "Gallery unavailable", http.StatusBadGateway)
 			return
 		}
 		if os.Getenv("COLLECT_GALLERIES") == "1" {

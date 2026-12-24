@@ -115,11 +115,12 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	hasPropertyFilter := q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
 		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches") ||
 		q.Get("min_price") != "" || q.Get("max_area") != "" || q.Get("min_rate") != "" || q.Get("vat") != ""
-	// Use indexed current observations for every filtered plan. With nested
-	// loops disabled a source-only read could otherwise hash all historical
-	// observation JSON even for a portal with just a handful of listings.
+	// Combined property filters can make the planner start at historical
+	// observations and rescan all offers for each past match. Look up only
+	// the current observation, including for the summary's active totals.
+	filteredEvents := (view == "summary" || view == "activity") && hasPropertyFilter
 	filteredAnalytics := view == "analytics" && (hasPropertyFilter || q.Get("location") != "" || q.Get("polygon") != "" || q.Get("source") != "")
-	if filteredAnalytics {
+	if filteredEvents || filteredAnalytics {
 		// Both the duplicate ranking and winner projection use this lookup.
 		query = strings.ReplaceAll(query, "JOIN offer_observations b ON b.id=o.current_observation", currentObservationLookup)
 	}
@@ -159,15 +160,17 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 		// A generic prepared plan cannot discard unused optional predicates.
 		// The same query serves everything from one district to both full markets.
-		if view == "analytics" || view == "analytics-history" {
+		if filteredEvents || view == "analytics" || view == "analytics-history" {
 			if _, err := tx.Exec(ctx, "SET LOCAL plan_cache_mode = force_custom_plan"); err != nil {
 				return err
 			}
 		}
-		// Combined JSON-field predicates can make the planner predict a single
-		// listing and rescan the event history once per match. Keep the planner
-		// override local to this filtered aggregate, never the connection pool.
-		if filteredAnalytics {
+		// The planner underestimates both filtered JSON fields and the number
+		// of ads referenced by a scan. A loop over paired endpoints can rescan
+		// the entire closing inventory once per opening ad even without filters.
+		// Keep the override local to the read, never the connection pool.
+		trends := view == "analytics" && q.Get("part") != "overview" && q.Get("part") != "comparison"
+		if filteredAnalytics || trends || view == "analytics-history" {
 			if _, err := tx.Exec(ctx, "SET LOCAL enable_nestloop = off"); err != nil {
 				return err
 			}

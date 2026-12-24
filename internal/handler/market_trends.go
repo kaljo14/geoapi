@@ -1,8 +1,8 @@
 package handler
 
 // Use historical observations, independent of today's inventory and group winners.
-// Whole Sofia dates are compared at each portal's last successful scan. A sparse
-// run (e.g. unchanged Imot observations omitted) cannot represent a full sample.
+// Compare whole Sofia dates at each portal's last successful scan. Both
+// endpoints must have complete membership before applying any property filters.
 const marketTrends = `, trend_runs AS MATERIALIZED (
  SELECT id,source,scope_hash,observed_at,(observed_at AT TIME ZONE 'Europe/Sofia')::date AS day,
         (counts->>'total')::int AS total
@@ -21,9 +21,11 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
 ), boundaries AS (
  SELECT DISTINCT ON (source,day) r.* FROM trend_runs r JOIN trend_dates d USING(source)
  WHERE day IN (first_day,last_day) ORDER BY source,day,observed_at DESC,id DESC
-), endpoints AS MATERIALIZED (
- SELECT b.*, total>0 AND total=(SELECT count(*) FROM offer_observations WHERE run_id=b.id) AS full_scan
- FROM boundaries b
+), scan_inputs AS (
+ SELECT * FROM boundaries WHERE NOT ` + unsupportedHistory + `
+)` + scanMembership + `, endpoints AS MATERIALIZED (
+ SELECT b.*,c.id IS NOT NULL AS full_scan
+ FROM boundaries b LEFT JOIN complete_scans c ON c.id=b.id
 ), coverage AS MATERIALIZED (
  SELECT d.*,a.id AS first_id,b.id AS last_id,a.observed_at AS first_at,b.observed_at AS last_at,
    CASE WHEN ` + unsupportedHistory + ` THEN 'unsupported'
@@ -40,7 +42,7 @@ const marketTrends = `, trend_runs AS MATERIALIZED (
  LEFT JOIN endpoints b ON b.source=d.source AND b.day=last_day
 ), eligible AS NOT MATERIALIZED (
  SELECT o.source,o.run_id,o.external_id,o.fields,neighborhood AS district
- FROM offer_observations o ` + historicalListings + `
+ FROM scan_members o ` + historicalListings + `
  WHERE neighborhood<>'' AND ` + marketPropertyFilters + `
 ), paired AS (
  SELECT c.source,a.external_id,a.fields AS old_values,b.fields AS new_values,a.district

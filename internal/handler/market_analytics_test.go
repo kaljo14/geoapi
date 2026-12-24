@@ -35,6 +35,7 @@ func TestAnalyticsParts(t *testing.T) {
    location geometry(Point,4326),lifecycle text,first_seen timestamptz,last_seen timestamptz,location_rule text);
  CREATE TEMP VIEW located_offers AS SELECT * FROM offers;
  CREATE TEMP TABLE offer_observations(id int,run_id int,source text,external_id text,geo_source text,canonical_url text,fields jsonb);
+ CREATE TEMP TABLE scan_reused_observations(run_id int PRIMARY KEY,observation_ids bigint[] NOT NULL);
  CREATE TEMP TABLE offer_events(run_id int,observation_id int,transition text,old_values jsonb,new_values jsonb);
  INSERT INTO sources VALUES ('address_sale','2026-03-29 12:00Z');
  INSERT INTO ingestion_runs
@@ -83,5 +84,43 @@ func TestAnalyticsParts(t *testing.T) {
 		require.Equal(t, map[string]json.RawMessage{"daily": full["daily"], "scan_days": full["scan_days"], "coverage": full["coverage"], "version": full["version"]}, read("comparison"), filter)
 		delete(full, "trends")
 		require.Equal(t, full, read("overview"), filter)
+	}
+
+	// Twelve edits across eleven listings. Neither the repeated cut on ad 11
+	// nor the ten-row leaderboard should alter the distinct ad count.
+	_, err = pool.Exec(ctx, `
+ INSERT INTO ingestion_runs
+ SELECT 3,source,scope_hash,observed_at+interval '2 hours',observed_at+interval '3 hours',
+        observed_at+interval '2 hours','{"total":11}',status,mode FROM ingestion_runs WHERE id=2;
+ INSERT INTO offer_observations
+ SELECT i,3,'address_sale',i::text,NULL,NULL,
+    jsonb_build_object('area_sqm',50,'price_eur',80000,'property_type','Офис','neighborhood','Лозенец')
+ FROM generate_series(11,21) i;
+ INSERT INTO offers
+ SELECT 'address_sale',i::text,i,NULL,0,NULL,'active',r.observed_at,r.observed_at,NULL
+ FROM generate_series(12,21) i CROSS JOIN ingestion_runs r WHERE r.id=3;
+ UPDATE offers SET current_observation=11 WHERE external_id='11';
+ INSERT INTO offer_events SELECT 3,b.id,'price_changed',a.fields,b.fields FROM offer_observations a,
+   offer_observations b WHERE a.id=2 AND b.run_id=3;`)
+	require.NoError(t, err)
+	for _, tt := range []struct{ query, ads string }{
+		{"", "11"},
+		{"&type=Shop", "0"},
+		{"&from=2026-03-30T00:00:00Z", "null"},
+		{"&through=2026-03-29T00:00:00Z", "null"},
+	} {
+		w := httptest.NewRecorder()
+		serve(w, httptest.NewRequest(http.MethodGet, "/api/sale-offers?view=analytics&part=overview&source=address"+tt.query, nil))
+		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
+		var got map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
+		require.Equal(t, tt.ads, string(got["reduced_listings"]), tt.query)
+		if tt.query == "" {
+			require.JSONEq(t, `[{"day":"2026-03-29","label":"cut","count":12}]`, string(got["daily"]))
+			var top []struct{ Edits int }
+			require.NoError(t, json.Unmarshal(got["reductions"], &top))
+			require.Len(t, top, 10)
+			require.Equal(t, 2, top[0].Edits)
+		}
 	}
 }

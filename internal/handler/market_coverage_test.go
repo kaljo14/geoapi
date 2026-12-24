@@ -19,7 +19,11 @@ func TestListingCoverage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer conn.Close(ctx)
+	defer func() {
+		if err := conn.Close(ctx); err != nil {
+			t.Errorf("close database: %v", err)
+		}
+	}()
 	// The two active ads for property A should contribute only the pinned winner.
 	_, err = conn.Exec(ctx, `
  CREATE TEMP TABLE offers(source text,external_id text,current_observation int,property_group text,

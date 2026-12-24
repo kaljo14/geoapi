@@ -172,13 +172,18 @@ const marketEventConditions = ` WHERE run.source=ANY(@sources) AND run.status='c
    AND (@publishedFrom::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)>=@publishedFrom)
    AND (@publishedThrough::timestamptz IS NULL OR coalesce(run.ended_at,run.started_at)<@publishedThrough)`
 
-const marketEvents = firstInventory + `, event_changes AS MATERIALIZED (
- SELECT e.id, run.observed_at AS at, l.source, l.external_id, e.transition AS kind,
+// As with analyticsEvents, keep the run and observation lookups together
+// before joining their keys to the current inventory, including withdrawals.
+const marketEvents = firstInventory + `, period_events AS (
+ SELECT e.id, run.observed_at AS at, obs.source, obs.external_id, e.transition AS kind,
     e.old_values AS before, e.new_values AS after, ` + marketMovement + ` AS movement
  ` + marketEventJoins + `
- JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
  ` + marketEventConditions + `
    AND (@from::timestamptz IS NULL OR run.observed_at>=@from)
+ OFFSET 0
+), event_changes AS MATERIALIZED (
+ SELECT obs.* FROM period_events obs
+ JOIN filtered l ON l.source=obs.source AND l.external_id=obs.external_id
 ), changes AS NOT MATERIALIZED (
  SELECT e.*, CASE WHEN movement<0 THEN 'cut' WHEN movement>0 THEN 'increase' ELSE kind END AS label
  FROM event_changes e
@@ -220,20 +225,23 @@ const marketSummaryStats = `, active_totals AS (
  FROM filtered WHERE lifecycle='active'
 )`
 
-const marketEventResult = `
- SELECT to_jsonb(meta)||jsonb_build_object(
+const marketEventResult = `, event_coverage AS (
+ SELECT count(*)>0 AS covered,coalesce(bool_and(f.id IS NOT NULL),false) AS baseline_only
+ FROM ingestion_runs r LEFT JOIN first_inventory f ON f.id=r.id
+ WHERE source=ANY(@sources) AND mode='collect' AND status='complete'
+   AND (@source='' OR source=@source) AND (@from::timestamptz IS NULL OR observed_at>=@from)
+   AND (@through::timestamptz IS NULL OR observed_at<@through)
+   AND (@publishedFrom::timestamptz IS NULL OR coalesce(ended_at,started_at)>=@publishedFrom)
+   AND (@publishedThrough::timestamptz IS NULL OR coalesce(ended_at,started_at)<@publishedThrough)
+)
+ SELECT to_jsonb(meta)||to_jsonb(event_coverage)||jsonb_build_object(
    'offers',coalesce((SELECT jsonb_agg(card) FROM cards),'[]'::jsonb),
    'events',coalesce((SELECT jsonb_agg(
     jsonb_build_object('id',id::text,'at',at,'source',split_part(source,'_',1),
     'offer_id',external_id::bigint,'kind',kind,'before',before,'after',after)
     ORDER BY at DESC,id DESC) FROM page),'[]'::jsonb),
    'next_event',CASE WHEN (SELECT count(*) FROM event_page)>@limit THEN
-    (SELECT jsonb_build_object('after_time',at,'after_id',id::text) FROM page ORDER BY at,id LIMIT 1) END,
-   'covered',EXISTS (SELECT FROM ingestion_runs WHERE source=ANY(@sources) AND mode='collect' AND status='complete'
-      AND (@source='' OR source=@source) AND (@from::timestamptz IS NULL OR observed_at>=@from)
-      AND (@through::timestamptz IS NULL OR observed_at<@through)
-      AND (@publishedFrom::timestamptz IS NULL OR coalesce(ended_at,started_at)>=@publishedFrom)
-      AND (@publishedThrough::timestamptz IS NULL OR coalesce(ended_at,started_at)<@publishedThrough))`
+    (SELECT jsonb_build_object('after_time',at,'after_id',id::text) FROM page ORDER BY at,id LIMIT 1) END`
 
 const marketSummaryFields = `,
    'counts',coalesce((SELECT jsonb_object_agg(label,n) FROM (SELECT label,count(*) AS n FROM changes GROUP BY label) c),'{}'::jsonb),
@@ -241,7 +249,7 @@ const marketSummaryFields = `,
    'unplaced',(SELECT unplaced FROM active_totals)
 `
 
-const marketEventCardsEnd = ` ) FROM meta`
+const marketEventCardsEnd = ` ) FROM meta CROSS JOIN event_coverage`
 
 const marketFacetsResult = `
 , choices AS MATERIALIZED (
@@ -383,7 +391,7 @@ const analyticsDaily = `, period AS (
  ), reductions AS (
   SELECT portal,external_id,neighborhood,count(*) AS edits,round(min(movement),2) AS largest
   FROM movements WHERE movement<0 AND (@from::timestamptz IS NULL OR at>=@from)
-  GROUP BY portal,external_id,neighborhood ORDER BY largest,portal,external_id LIMIT 10
+  GROUP BY portal,external_id,neighborhood
  ), district_activity AS (
   SELECT neighborhood,count(*) FILTER (WHERE movement<0) AS cuts,
     count(*) FILTER (WHERE kind='new') AS new_count,count(*) FILTER (WHERE kind='withdrawn') AS withdrawn
@@ -461,7 +469,11 @@ const analyticsOverview = firstInventory + marketListingStats + analyticsDaily +
  ) b ON bucket=i WHERE priced>0
 )
  SELECT to_jsonb(meta)||jsonb_build_object(` + analyticsTimelineFields + `,
-   'reductions',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY largest,portal,external_id) FROM reductions r),'[]'::jsonb),
+   'reduced_listings',(SELECT CASE WHEN count(*)>0 OR EXISTS (
+      SELECT FROM period_scans WHERE NOT previous AND status='complete' AND NOT baseline
+    ) THEN count(*) END FROM reductions),
+   'reductions',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY largest,portal,external_id)
+     FROM (SELECT * FROM reductions ORDER BY largest,portal,external_id LIMIT 10) r),'[]'::jsonb),
    'by_type',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY count DESC,category) FROM
      (SELECT category,count(*),` + marketRates + ` FROM active_stats GROUP BY category) t),'[]'::jsonb),
    'duration',(SELECT duration FROM pricing),
@@ -512,7 +524,7 @@ func marketDetail(sale bool) string {
 	}
 	return `, target AS (
  SELECT * FROM categorized WHERE source=@offerSource::text AND external_id=@offer::text
-), history_samples AS (
+)` + marketAsking + `, history_samples AS (
  SELECT o.observed_at,(o.fields->>'price_eur')::numeric AS price_eur,(o.fields->>'price_usd')::numeric AS price_usd,
         nullif(o.fields->>'area_sqm','')::numeric AS area_sqm,
         (o.fields->>'area_max_sqm')::numeric AS area_max_sqm,
@@ -544,7 +556,8 @@ func marketDetail(sale bool) string {
 )
  SELECT jsonb_build_object(
    'offers',coalesce((SELECT jsonb_agg((` + marketCard + `) ||
-       jsonb_build_object('history',coalesce((SELECT points FROM history),'[]'::jsonb))) FROM target p),'[]'::jsonb),
+       jsonb_build_object('history',coalesce((SELECT points FROM history),'[]'::jsonb),
+                          'asking',(SELECT summary FROM asking))) FROM target p),'[]'::jsonb),
    'events',coalesce((SELECT items FROM events),'[]'::jsonb))`
 }
 
