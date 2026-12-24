@@ -1,12 +1,14 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/neofyis/geopulse/migrations"
 	"github.com/stretchr/testify/require"
 )
@@ -116,4 +118,53 @@ func TestReusedObservationMembership(t *testing.T) {
 	require.NoError(t, db.QueryRow(ctx, `SELECT count(*)=4 AND bool_and(r.status='complete')
  FROM scan_reused_observations m JOIN ingestion_runs r ON r.id=m.run_id`).Scan(&clean))
 	require.True(t, clean)
+	t.Run("full rental catalogue", func(t *testing.T) { checkBulkReuse(t, db, start) })
+}
+
+// Exercise the publisher with a full-sized ID array, including a previous miss.
+// The small fixture alone cannot expose a per-observation scan of the array.
+func checkBulkReuse(t *testing.T, db *pgx.Conn, start time.Time) {
+	ctx := t.Context()
+	const total = 16837
+	rows, hashes := make([]observation, total), make([]string, total)
+	for i := range rows {
+		rows[i].ID = int64(i + 1)
+		data, err := json.Marshal(rows[i])
+		require.NoError(t, err)
+		hashes[i] = digest(data)
+	}
+	_, err := db.Exec(ctx, `INSERT INTO sources(source,owner_name,allowed_scope,fetch_policy,parser_version)
+ VALUES ($1,'test',$2,'fixture',$3)`, imot.key, imot.search, imot.version)
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, `WITH prior AS (
+ INSERT INTO ingestion_runs(source,scope_hash,mode,parser_version,status,observed_at)
+ VALUES ($1,$2,'collect',$3,'complete',$4) RETURNING id
+), snapshots AS (
+ INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
+ SELECT prior.id,$1,seed.n::text,$4,'','{}',seed.hash,'none','unknown'
+ FROM prior,unnest($5::text[]) WITH ORDINALITY seed(hash,n)
+ RETURNING id,external_id,run_id
+)
+INSERT INTO offers(source,external_id,first_seen,last_seen,last_changed,last_complete_run,lifecycle,current_observation,missing_count,missing_since)
+ SELECT $1,external_id,$4,$4,$4,run_id,'active',id,1,$4 FROM snapshots`,
+		imot.key, digest([]byte(imot.search)), imot.version, start, hashes)
+	require.NoError(t, err)
+	_, err = db.Exec(ctx, `ANALYZE offers; ANALYZE offer_observations; ANALYZE ingestion_runs; SET statement_timeout='20s'`)
+	require.NoError(t, err)
+	next := start.Add(time.Hour)
+	result, err := imot.process(ctx, db, "collect", true, func() (*scan, error) {
+		return &scan{manifest: manifest{Observed: next, Total: total, Last: 1, Pages: []int32{total}}, Rows: rows}, nil
+	})
+	require.NoError(t, err)
+	require.Equal(t, "complete", result.Status)
+	var exact bool
+	require.NoError(t, db.QueryRow(ctx, `
+ SELECT cardinality(m.observation_ids)=$2
+    AND m.observation_ids=ARRAY(SELECT current_observation FROM offers WHERE source=$1
+        AND last_seen=$3 AND last_changed=$4 AND last_complete_run=m.run_id
+        AND missing_count=0 AND missing_since IS NULL ORDER BY current_observation)
+    AND NOT EXISTS (SELECT FROM offer_observations WHERE run_id=m.run_id)
+ FROM scan_reused_observations m JOIN ingestion_runs r ON r.id=m.run_id
+ WHERE r.source=$1 AND r.status='complete' AND r.observed_at=$3`, imot.key, total, next, start).Scan(&exact))
+	require.True(t, exact)
 }

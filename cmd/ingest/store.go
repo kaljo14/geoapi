@@ -263,17 +263,21 @@ func project(ctx context.Context, tx pgx.Tx, s *scan, run string, c *counts, sou
 		// last_complete_run, so it cannot identify membership after the fact.
 		// Verify each reference against the same source and ad, and require
 		// direct observations plus reused IDs to cover the manifest exactly.
+		// Join the ID set once. Combining ANY(large_array) with the history
+		// joins can make Postgres rescan the array for every past observation.
+		// A failed check aborts this transaction, including the clock updates.
 		tag, err := tx.Exec(ctx, `WITH refreshed AS (
  UPDATE offers o SET last_seen=$1,last_complete_run=$2,missing_count=0,missing_since=NULL
- FROM offer_observations b JOIN ingestion_runs r ON r.id=b.run_id
- WHERE o.source=$3 AND o.external_id=ANY($4::text[]) AND o.lifecycle='active'
-   AND b.id=o.current_observation AND b.source=o.source AND b.external_id=o.external_id
-   AND r.source=o.source AND r.status='complete' AND r.observed_at=b.observed_at AND r.observed_at<$1
- RETURNING o.current_observation
+ FROM unnest($4::text[]) AS seen(external_id)
+ WHERE o.source=$3 AND o.external_id=seen.external_id AND o.lifecycle='active'
+ RETURNING o.current_observation,o.external_id
 )
 INSERT INTO scan_reused_observations(run_id,observation_ids)
- SELECT $2,array_agg(current_observation ORDER BY current_observation)
- FROM refreshed
+ SELECT $2,array_agg(f.current_observation ORDER BY f.current_observation)
+ FROM refreshed f
+ JOIN offer_observations b ON b.id=f.current_observation AND b.external_id=f.external_id
+ JOIN ingestion_runs r ON r.id=b.run_id AND r.observed_at=b.observed_at
+ WHERE b.source=$3 AND r.source=$3 AND r.status='complete' AND r.observed_at<$1
  HAVING count(*)=cardinality($4::text[])
     AND count(*)+(SELECT count(*) FROM offer_observations WHERE run_id=$2)=$5`,
 			s.Observed, run, source, unchanged, s.Total)

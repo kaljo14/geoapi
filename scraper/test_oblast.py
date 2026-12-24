@@ -2,7 +2,7 @@ import unittest
 
 import scrape_oblast as ob
 from test_address import TIME, item, page
-from test_bgproperties import card
+from test_bgproperties import card, toolbar
 from test_home2u import page as home
 from test_imot import result, URL
 from test_imoti import site
@@ -51,6 +51,25 @@ class RegionalSaleTests(unittest.TestCase):
                 + house(1, "Herakovo") + house(2, "Pernik"))
         _, row = ob.bg_sales(lambda _: html, TIME)
         self.assertEqual(row["neighborhood"], "Herakovo")
+
+    def test_bg_missing_footer_still_requires_complete_pages(self):
+        next_page = ob.BG.removesuffix(".html") + "1.html"
+        first = (f'<link rel="canonical" href="{ob.BG}"><link rel="next" href="{next_page}">'
+                 + toolbar(31) + "".join(card(i) for i in range(1, 31)))
+        house = (card(31, "€ 99 000").replace("Shop", "House").replace("For rent", "For sale")
+                 .replace("for_rent_in", "for_sale_near").replace("Sofia , Quarter Test", "Near Sofia , Herakovo"))
+        last = f'<link rel="canonical" href="{next_page}"><link rel="prev" href="{ob.BG}">' + toolbar(31) + house
+        pages = {ob.BG: first, next_page: last}
+        manifest, row = ob.bg_sales(pages.__getitem__, TIME)
+        self.assertEqual((manifest["pages"], row["offer_id"]), ([0, 1], 31))
+        for url, bad in [(ob.BG, first.replace(card(5), "")),
+                         (ob.BG, first.replace(next_page, ob.BG)),
+                         (next_page, last.replace('rel="prev"', 'rel="other"')),
+                         (next_page, last.replace(toolbar(31), toolbar(32) + card(32))),
+                         (next_page, last.replace(house, card(1))),
+                         (next_page, last.replace(house, ""))]:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                ob.bg_sales({**pages, url: bad}.__getitem__, TIME)
 
     def test_home_scope(self):
         for location in ("Sofiya, province | city Svoge", "city Svoge | Sofiya, province", "Centre | Sofia"):

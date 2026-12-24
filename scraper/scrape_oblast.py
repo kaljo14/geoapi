@@ -57,18 +57,11 @@ BG_TYPES = {"House", "Houses", "Villa", "Agricultural land", "Investment land", 
 
 def bg_sales(fetch, observed):
     seen, counts, rows = set(), [], []
+    catalog, total = BG.removesuffix(".html"), None
     for page in range(bg.MAX_PAGES):
-        url = BG if not page else BG.removesuffix(".html") + str(page) + ".html"
+        url = bg.catalogue_url(catalog, page)
         soup = bg.check_page(fetch(url), url)
-        coverage = re.search(r"(\d+) from (\d+) results", bg.text(soup.select_one(".button-wrapper")))
-        if not coverage:
-            raise ValueError("missing Bulgarian Properties coverage")
-        if not page:
-            total = int(coverage[2])
-        cards = soup.select(".component-property-item")
-        if (int(coverage[2]) != total or int(coverage[1]) != min(total, (page + 1) * 30)
-                or len(cards) != min(30, total - len(seen))):
-            raise ValueError("incomplete regional catalogue")
+        total, cards = bg.catalogue_cards(soup, catalog, page, total, regional=True)
         start = len(rows)
         for card in cards:
             key = card["data-preference-prop-id"]

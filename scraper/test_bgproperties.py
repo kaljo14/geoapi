@@ -29,6 +29,11 @@ def page(cards, total, index=0):
     <div class="button-wrapper">{(index + 1) * 30} from {total} results</div>''' + cards
 
 
+def toolbar(total):
+    return (f'<div class="component-list-properties-toolbar"><div class="results">'
+            f'<span class="count">{total}</span> offers found</div></div>')
+
+
 def site():
     cards = (card(101, '€ 1 200 /month', cls='new-price')
              + card(102, 'from 1 090 € /month', '109.00 - 184.00')
@@ -81,6 +86,21 @@ class BulgarianPropertiesTests(unittest.TestCase):
         pages[url] = pages[bg.SEARCH]
         with self.assertRaises(ValueError):
             bg.collect(pages.__getitem__, TIME)
+
+    def test_require_independent_coverage_with_missing_footer(self):
+        pages = site()
+        expected = bg.collect(pages.__getitem__, TIME)
+        footer = '<div class="button-wrapper">30 from 4 results</div>'
+        original = pages[bg.SEARCH]
+        pages[bg.SEARCH] = original.replace(footer, toolbar(4))
+        self.assertEqual(bg.collect(pages.__getitem__, TIME), expected)
+        for invalid in ("", toolbar(0), toolbar("4+"), toolbar(4) * 2, toolbar(5),
+                        toolbar(5) + footer, toolbar(4) + footer.replace("30", "29"),
+                        toolbar(4) + '<link rel="next" href="index1.html">'):
+            pages[bg.SEARCH] = original.replace(footer, invalid)
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                bg.collect(pages.__getitem__, TIME)
+
 
 class DetailFloorTests(unittest.TestCase):
     def test_floor_from_property_only(self):

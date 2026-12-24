@@ -39,6 +39,44 @@ def check_page(html, url):
     return soup
 
 
+def catalogue_url(catalog, page):
+    return catalog + (str(page) if page else "") + ".html"
+
+
+def catalogue_cards(soup, catalog, page, total, *, regional=False):
+    """Validate the whole page before any geography or listing filters."""
+    end = (page + 1) * 30
+    wrappers = soup.select(".button-wrapper")
+    counters = soup.select(".component-list-properties-toolbar .results .count")
+    if len(wrappers) > 1 or len(counters) > 1:
+        raise ValueError("ambiguous catalogue size")
+    toolbar = text(counters[0]) if counters else None
+    if toolbar is not None and not re.fullmatch(r"[1-9][0-9]*", toolbar):
+        raise ValueError("invalid catalogue total")
+    if wrappers:
+        coverage = re.findall(r"\b(\d+) from (\d+) results\b", text(wrappers[0]))
+        if len(coverage) != 1:
+            raise ValueError("unknown catalogue size")
+        shown, reported = map(int, coverage[0])
+        if shown != (min(reported, end) if regional else end) or (toolbar and int(toolbar) != reported):
+            raise ValueError("inconsistent catalogue coverage")
+    else:
+        # A missing footer is safe only with an independent total and the
+        # correct page links. Never infer the end from a short response.
+        if not toolbar:
+            raise ValueError("missing catalogue coverage")
+        reported = int(toolbar)
+        for rel, neighbor, present in (("prev", page - 1, page > 0), ("next", page + 1, end < reported)):
+            links = [urljoin(ROOT, node.get("href", "")) for node in soup.select(f'link[rel="{rel}"]')]
+            if links != ([catalogue_url(catalog, neighbor)] if present else []):
+                raise ValueError("inconsistent catalogue pagination")
+    cards = soup.select(".component-property-item")
+    if (total is not None and reported != total or not page * 30 < reported <= MAX_PAGES * 30
+            or len(cards) != min(30, reported - page * 30)):
+        raise ValueError("incomplete catalogue")
+    return reported, cards
+
+
 SALE_PATH = re.compile(r"/[A-Za-z0-9_()-]+_in_Bulgaria/AD([1-9]\d*)BG_[A-Za-z0-9_()-]+_for_sale_in_Sofia\.html")
 APARTMENT = re.compile(r"(?:(?:[0-9]+-bedroom |large )?apartments?(?: \(various types\))?|studio|(?:two-level )?penthouse)", re.I)
 
@@ -153,21 +191,14 @@ def collect_catalogue(fetch, observed, category):
     catalog = CATALOG.replace("Shops", category)
     seen = set()
     rows, counts = [], []
+    total = None
     for page in range(MAX_PAGES):
-        url = catalog + (str(page) if page else "") + ".html"
+        url = catalogue_url(catalog, page)
         html = fetch(url)
         soup = check_page(html, url)
         if sale and not page:
             pins = catalogue_pins(html)
-        coverage = re.search(r"(\d+) from (\d+) results", text(soup.select_one(".button-wrapper")))
-        if not coverage:
-            raise ValueError("unknown catalogue size")
-        if not page:
-            total = int(coverage[2])
-        cards = soup.select(".component-property-item")
-        if (int(coverage[2]) != total or int(coverage[1]) != (page + 1) * 30
-                or not cards or len(cards) != min(30, total - len(seen))):
-            raise ValueError("incomplete catalogue")
+        total, cards = catalogue_cards(soup, catalog, page, total)
         start = len(rows)
         for card in cards:
             key = card["data-preference-prop-id"]
