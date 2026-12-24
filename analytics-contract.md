@@ -37,6 +37,94 @@ distinct observation times are required. The summary uses the full period
 even when the displayed history or recent events reach their row limits.
 The client uses differences between Sofia calendar dates for elapsed days.
 
+## Shop rental benchmarks
+
+Request `/api/rental-offers?view=comparables&offer_source=imot&offer=123&band=20`
+with the ad's portal and ID. The optional `band` accepts 10, 20 (default) or
+30 percent on either side of the subject's area, including both boundaries.
+The optional `source` filters peers while keeping the requested subject.
+The comparison uses current inventory regardless of the user's price ceiling
+or search page. Pagination with `limit` and `next_offer` affects only the
+district ads returned in `offers`.
+
+Both subject and peers must be active shops (`Shop` or `Магазин`) with no
+missed scans, a stated district, one positive area and a fixed positive
+monthly EUR rent. Starting prices, area ranges and USD asks are excluded.
+VAT labels must match. A missing VAT label counts as `unknown`, so confirm
+the basis before comparing total occupancy costs. Coordinates are optional.
+District matching uses reviewed aliases. Each confirmed property group
+contributes at most one ad. The subject and its group are excluded from both
+samples. Unverified duplicates can still appear.
+
+An absent or ineligible ad returns `comparison: null`. Eligible rental shops
+return the following object. Sales and other property types keep their
+existing comparison fields.
+
+```ts
+type ShopRentComparison = {
+  district: string; category: 'Shop'; area: number; vat: 'included' | 'excluded' | 'unknown'
+  rate: number; sample: number; portal_count: number
+  oldest: string | null; latest: string | null
+  p25: number | null; median: number | null; p75: number | null
+  median_monthly_eur: number | null; monthly_delta_eur: number | null
+  delta_pct: number | null; city_sample: number; city_median: number | null
+}
+```
+
+`rate` and the quartiles use EUR/m²/month. The district `sample` counts
+peers, `portal_count` counts distinct contributing portals, and `oldest`
+and `latest` bound their last sightings. Both dates are null for zero peers.
+Below ten district peers the quartiles, monthly reference and differences
+are null. Otherwise multiply the district median by the subject's area and
+round to cents for `median_monthly_eur`. Subtract that reference from the
+actual ask for `monthly_delta_eur`. The same difference as a percentage of
+the reference gives `delta_pct`, rounded to one decimal. Positive means above
+the reference. These numbers describe advertised asking rents only.
+
+`city_sample` applies the same rules across all districts, including local
+peers. `city_median` requires at least ten such peers. When the local sample
+is small, show this as a separately labeled Sofia reference. Never use it to
+fill a district gap or calculate the subject's district price difference.
+
+## Rental shop location evidence
+
+The city rental `detail` view adds two fields to the requested ad. Neither
+changes the ad, inventory totals, group membership, location or asking history.
+
+- `street_clue` is null or a street label from an active unpinned Imot.bg
+  shop's canonical URL. It has a transliterated `name`, a `kind` of `ul`,
+  `bul` or `pl`, and `source: "imot_url"`. See the [location review
+  rules](scraper/location_review.md#street-clues-for-rental-shops).
+- `possible_duplicates` contains at most one ad from a second portal.
+  Active ungrouped shops must have no missed scans, a matching district
+  alias, one identical area, the same fixed EUR monthly ask and the same VAT
+  label. Unknown VAT may only match unknown VAT. A third matching ad,
+  conflicting known floors or two known pins more than 100 m apart suppress
+  the hint. Each result includes the other portal and ID, URL, area, price,
+  VAT, floor, last sighting, optional distance in metres and `evidence` of
+  `same_terms`, `same_floor` or `nearby_pins`. Review the other ad separately.
+
+## Businesses near a selected point
+
+Use `POST /api/rental-offers` with a single JSON object and no query string.
+
+```json
+{"view":"nearby","lat":"42.69","lng":"23.32"}
+```
+
+Coordinates are decimal strings inside the Sofia study bounds (latitude
+42.55–42.85, longitude 23.15–23.60). The server reads the point for this
+request only and sends `Cache-Control: private, no-store`. No ad ID is required.
+
+The response has `radius: 500` in metres and a `categories` array for grocery
+stores, barbershops, gyms and car washes. Each row has `category`, the total
+usable `records` in the study area plus a boundary buffer, their `latest`
+observation, a local `count` and up to ten nearest `businesses` with ID, name,
+coordinates, rounded metres and `seen` time. Membership uses the unrounded
+spherical distance including 500 m. Only operational records qualify.
+No usable records yields a null count. Zero means no nearby businesses in
+the available sample. Trading status and data completeness require verification.
+
 ## Aggregate analytics
 
 `view=analytics` retains existing keys and adds:

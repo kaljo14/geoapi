@@ -4,6 +4,7 @@ from gallery import photos
 from location_evidence import evidence
 
 URL = "https://www.imot.bg/obiava-1c178462619425660-prodava-tristaen-apartament-grad-sofiya-lozenets"
+SHOP = "https://www.imot.bg/obiava-2c178462619425660-dava-pod-naem-magazin-grad-sofiya-tsentar-ul-iskar"
 
 
 def page(text="", data=None):
@@ -34,6 +35,33 @@ class TestLocationEvidence(unittest.TestCase):
     def test_building_not_unit(self):
         self.assertEqual(evidence(page("идентификатор: 68134.12.34.56"), URL)["building"], "68134.12.34.56")
         self.assertNotIn("building", evidence(page("идентификатор: 68134.12.34.56.7"), URL))
+
+    def test_explicit_shop_address_is_a_review_candidate_only(self):
+        for marker in ("", "номер ", "No. ", "Nº ", "N° "):
+            doc = page(f'Адрес на магазина: бул. „Витоша“ {marker}21а.')
+            result = photos("imot", SHOP, doc, locations=True)["location"]
+            self.assertEqual(result["rule"], "imot-property-v2")
+            self.assertEqual(result["category"], "address")
+            self.assertEqual(result["address"], 'бул. „Витоша“ №21а')
+            self.assertNotIn("point", result)
+            self.assertNotIn("building", result)
+            self.assertNotIn("Служебна", str(result))
+        info = evidence(page('Адрес на обекта: ул. "Искър" 9; ул. Друга №17а'), SHOP)
+        self.assertEqual(info["category"], "conflict")
+        self.assertNotIn("address", info)
+
+    def test_street_hint_contact_measurement_or_range_is_not_a_house_number(self):
+        for line in ('ул. „Искър“ 17', 'Адрес на офиса: ул. „Искър“ 17',
+                     'Адрес на магазина: ул. „Искър“ 17 кв.м',
+                     'Адрес на обекта: ул. „Искър“ 17/19', 'Адрес на имота: ул. 8',
+                     'Адрес на имота: ул. „186“ 5', 'Адрес на обекта: Младост 4',
+                     'Контакт: адрес на магазина: ул. „Искър“ 17',
+                     'до пл. Гарибалди №12', 'ул. „Искър“ №17–19', 'ул. Примерна №12/14'):
+            with self.subTest(line=line):
+                result = evidence(page(line), SHOP)
+                self.assertEqual(result["category"], "street")
+                self.assertNotIn("address", result)
+                self.assertNotIn("point", result)
 
     def test_scoped_coordinates_and_gallery_protocol(self):
         item = {"@type": "Apartment", "url": URL, "geo": {"latitude": 42.68, "longitude": 23.32}}

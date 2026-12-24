@@ -8,7 +8,15 @@ from lxml import etree
 
 RULE = "imot-property-v1"
 STREET = r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)\.?\s+"
-ADDRESS = re.compile(r"(?<!\w)" + STREET + r'["„“«»\w .-]{2,65}?\s*№\s*\d{1,4}[а-яa-z]?(?!\w)', re.I)
+NUMBER = r"[1-9][0-9]{0,3}[а-яa-z]?(?!\w|\s*[-–—/]|[.,]\d)"
+ADDRESS = re.compile(r"(?<!\w)" + STREET + r'["„“”«»\w .-]{2,65}?\s*№\s*' + NUMBER, re.I)
+# Without №, require an explicit property address label and the entire
+# clause. Quoting the street name separates it from the building number.
+# "ул. 8", "Младост 4" and "ул. Витоша 120 кв.м" supply no such evidence.
+PROPERTY_ADDRESS = re.compile(
+    r"адрес на (?:магазина|имота|помещението|обекта)\s*:\s*"
+    r'(?P<street>' + STREET + r'["„“«](?P<name>[\w .-]{2,65})["“”»])\s+(?:(?:номер|No\.|Nº|N°)\s*)?'
+    r"(?P<number>" + NUMBER + r")\.?", re.I)
 BUILDING = re.compile(r"(?:идентификатор|кадастрален номер)\s*[:№]?\s*(68134\.\d+\.\d+\.\d+)(?!\d|\.\d)", re.I)
 
 
@@ -22,10 +30,16 @@ def property_evidence(doc, url):
     description = doc.xpath('(//div[@class="moreInfo"]/div[@class="text"])[1]')
     text = " ".join(description[0].itertext()) if description else ""
     addresses, buildings, points = set(), set(), set()
+    rule = RULE
     for line in [heading, *re.split(r"[;!\n]", text)]:
-        if re.search(r"контакт|агенция|брокер|в близост|до\s+(?:ул|бул)|срещу|нашият? офис", line, re.I):
+        line = " ".join(line.split())
+        if re.search(r"контакт|агенция|брокер|в близост|до\s+(?:ул|бул|пл)|срещу|нашият? офис", line, re.I):
             continue
-        addresses.update(" ".join(a.split()) for a in ADDRESS.findall(line))
+        addresses.update(ADDRESS.findall(line))
+        explicit = PROPERTY_ADDRESS.fullmatch(line)
+        if explicit and re.search("[а-яa-z]", explicit["name"], re.I):
+            addresses.add(f"{explicit['street']} №{explicit['number']}")
+            rule = "imot-property-v2"
         buildings.update(BUILDING.findall(line))
     generic = False
     for raw in doc.xpath('//script[@type="application/ld+json"]/text()'):
@@ -57,7 +71,7 @@ def property_evidence(doc, url):
                 if math.isfinite(lat) and math.isfinite(lng) and 42.55 < lat < 42.86 and 23.1 < lng < 23.65:
                     points.add((lng, lat))
     hint = bool(re.search(r"-(?:ul|bul|bl|pl)-", urlsplit(url).path) or re.search(STREET, heading + " " + text, re.I))
-    result = {"rule": RULE, "street_hint": hint, "generic": generic}
+    result = {"rule": rule, "street_hint": hint, "generic": generic}
     if max(map(len, (addresses, buildings, points))) > 1:
         return dict(result, category="conflict")
     if buildings:

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"math"
 	"net/http"
 	"net/url"
@@ -23,7 +24,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	if r.Method == http.MethodPost {
 		var params map[string]string
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
-		if err := decoder.Decode(&params); err != nil {
+		if err := decoder.Decode(&params); err != nil || decoder.Decode(new(json.RawMessage)) != io.EOF {
 			http.Error(w, "Invalid market filters", http.StatusBadRequest)
 			return true
 		}
@@ -46,6 +47,11 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 	switch view {
 	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "analytics-history", "detail", "version", "watchlist", "facets", "areas", "comparables", "neighborhood":
+	case "nearby":
+		if sale || r.Method != http.MethodPost || r.URL.RawQuery != "" {
+			http.Error(w, "Send the rental site in the request body", http.StatusBadRequest)
+			return true
+		}
 	default:
 		return false
 	}
@@ -94,7 +100,10 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		if sale && !oblast && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
 			query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", saleResolution)
 		}
+	case "nearby":
+		query = marketNearby
 	case "comparables":
+		args["rental"] = !sale
 		query = strings.Replace(query, "listings AS NOT MATERIALIZED", "listings AS MATERIALIZED", 1)
 		query = strings.Replace(query, "FROM winners o JOIN offer_observations b ON b.id=o.current_observation", comparableListings, 1)
 		query += marketMeta + marketComparables
@@ -210,6 +219,9 @@ func marketType(kind string) string {
 
 func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	view := q.Get("view")
+	if view == "nearby" {
+		return nearbyParams(q, sale)
+	}
 	sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
 	invalid := errors.New("invalid parameters")
 	suffix := ""

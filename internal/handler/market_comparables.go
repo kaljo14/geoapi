@@ -8,15 +8,21 @@ const currentObservationLookup = `CROSS JOIN LATERAL (
    WHERE id=o.current_observation OFFSET 0
  ) b`
 
+// Rental shops also need a citywide reference when district evidence is
+// thin. Only widen the search for fixed monthly EUR rents. A missing VAT
+// label stays in the unknown group and cannot match either known treatment.
 const comparableListings = currentListingLookup + `
  WHERE o.lifecycle='active' AND o.missing_count=0
    AND (@source::text='' OR o.source=@source OR (o.source=@offerSource AND o.external_id=@offer))
-   AND coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood'))=(
+   AND CASE WHEN @rental::boolean AND b.fields->>'property_type' IN ('Shop','Магазин') THEN
+      b.fields->>'currency'='EUR' AND b.fields->>'transaction'='rent' AND b.fields->>'period'='month'
+      AND coalesce(b.fields->>'vat','unknown') IN ('included','excluded','unknown')
+   ELSE coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood'))=(
       SELECT coalesce(@aliases::jsonb->>lower(trim(obs.fields->>'neighborhood')),trim(obs.fields->>'neighborhood')) FROM offers target
       JOIN offer_observations obs ON obs.id=target.current_observation
       WHERE target.source=@offerSource AND target.external_id=@offer AND target.lifecycle='active'
         AND target.missing_count=0 AND obs.fields->>'neighborhood'<>''
-   )`
+   ) END`
 
 // Use the full active market for the benchmark, independently of the visible
 // inventory page. Limit the contributor page only after counting the sample.
@@ -26,14 +32,23 @@ const marketComparables = `, eligible AS NOT MATERIALIZED (
    AND price_usd IS NULL AND neighborhood<>'' AND category NOT IN ('','Other','Land')
 ), subject AS (
  SELECT * FROM eligible WHERE source=@offerSource AND external_id=@offer
-), peers AS MATERIALIZED (
- -- comparableListings already restricts eligible to the subject's district aliases.
+), candidates AS MATERIALIZED (
  SELECT p.* FROM eligible p JOIN subject s ON s.category=p.category
  WHERE (@source::text='' OR p.source=@source)
    AND (p.source,p.external_id)<>(s.source,s.external_id)
    AND (s.property_group IS NULL OR s.property_group IS DISTINCT FROM p.property_group)
    AND coalesce(s.vat,'unknown')=coalesce(p.vat,'unknown')
    AND abs(p.area_sqm-s.area_sqm)*100<=s.area_sqm*@band::int
+), peers AS MATERIALIZED (
+ SELECT p.* FROM candidates p JOIN subject s ON s.neighborhood=p.neighborhood
+), peer_rates AS (
+ SELECT count(*) AS sample,count(DISTINCT source) AS portals,
+   min(last_seen) AS oldest,max(last_seen) AS latest,
+   CASE WHEN count(*)>=10 THEN percentile_cont(ARRAY[0.25,0.5,0.75])
+     WITHIN GROUP (ORDER BY price_per_sqm) END AS quartiles
+ FROM peers
+), benchmark AS (
+ SELECT *,round(quartiles[2]::numeric,2) AS median FROM peer_rates
 ), inventory_page AS MATERIALIZED (
  SELECT * FROM peers
  WHERE @afterSource::text='' OR (source,external_id)>(@afterSource,@afterOffer::text)
@@ -45,10 +60,18 @@ const marketComparables = `, eligible AS NOT MATERIALIZED (
  SELECT to_jsonb(meta)||jsonb_build_object(
    'comparison',(SELECT jsonb_build_object(
       'district',neighborhood,'category',category,'area',area_sqm,'vat',coalesce(vat,'unknown'),
-      'rate',price_per_sqm,'sample',(SELECT count(*) FROM peers),'latest',(SELECT max(last_seen) FROM peers),
-      'median',(SELECT CASE WHEN count(*)>=10 THEN
-          round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END FROM peers)
-   ) FROM subject),
+      'rate',price_per_sqm,'sample',sample,'latest',latest,'median',median
+   ) || CASE WHEN @rental::boolean AND category='Shop' THEN jsonb_build_object(
+      'portal_count',portals,'oldest',oldest,
+      'p25',round(quartiles[1]::numeric,2),'p75',round(quartiles[3]::numeric,2),
+      'delta_pct',round(100*(price_eur/nullif(reference_rent,0)-1),1),
+      'median_monthly_eur',reference_rent,
+      'monthly_delta_eur',round(price_eur-reference_rent,2),
+      'city_sample',(SELECT count(*) FROM candidates),
+      'city_median',(SELECT CASE WHEN count(*)>=10 THEN
+          round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END FROM candidates)
+   ) ELSE '{}'::jsonb END FROM subject CROSS JOIN benchmark
+     CROSS JOIN LATERAL (SELECT round(median*area_sqm,2) AS reference_rent) rent),
    'offers',coalesce((SELECT jsonb_agg(card ORDER BY source,external_id) FROM cards),'[]'::jsonb),
    'next_offer',CASE WHEN (SELECT count(*) FROM inventory_page)>@limit THEN
      (SELECT jsonb_build_object('after_source',source,'after_offer',external_id)

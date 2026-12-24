@@ -2,6 +2,14 @@
 
 Migration 61 creates the evidence, review and release tables. No location rule starts enabled. The gallery collector reads Imot.bg city property evidence during normal visits. This requires `COLLECT_GALLERIES=1`. Existing galleries are checked on their regular refresh schedule. On-demand gallery reads return only the photo array. No description or page HTML is stored.
 
+## Street clues for rental shops
+
+The city rental detail response can include `offers[0].street_clue`. The API reads the existing canonical Imot.bg link for an active, unpinned shop seen on its most recent scan. It verifies the portal, city, transaction, property type and listing ID. A link ending in `banishora-bul-hristo-botev` yields `{"kind":"bul","name":"hristo botev","source":"imot_url"}`. The other supported labels are `ul` for street and `pl` for square. The text retains the link's transliteration. Blocks, numbers, multiple street markers and unsupported links yield null.
+
+Use the clue to ask the advertiser which street and entrance to verify. It changes no coordinates, district assignments, review decisions or proximity calculations. A read-only local check found eligible labels on 229 of 652 active Imot.bg rental shops. Nine of 34 shops between 90 and 110 m² asking at most €2,000 monthly had a label. These are sample counts for links, with no additional pins.
+
+The gallery extractor also recognizes an explicitly labelled, numbered property address such as `Адрес на магазина: бул. „Витоша“ 21а`. Without the № sign, it requires a quoted street name with letters and a single building number in a complete property-address clause. It marks this evidence `imot-property-v2` and passes it through the existing offline review process. This extraction is independent of URL clues. Number ranges and text mentioning nearby landmarks do not establish an address.
+
 ## Audit
 
 From the API repository, run the following against a local snapshot with the scraper dependencies installed. Use a private destination for audit IDs. Requests run serially through the existing reader and respect its robots and crawl-delay checks. A failed or throttled request stops collection.

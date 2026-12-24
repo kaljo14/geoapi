@@ -515,8 +515,9 @@ func marketAnalyticsQuery(part string) string {
 }
 
 func marketDetail(sale bool) string {
-	baseline := ""
+	baseline, shopDetails := "", ""
 	if !sale {
+		shopDetails = `, 'street_clue',` + marketStreetClue + `, 'possible_duplicates', ` + marketShopDuplicates
 		baseline = `
  UNION ALL
  SELECT scraped_at,price_eur,NULL::numeric,area_sqm,NULL::numeric,false,'unknown',url,true
@@ -557,7 +558,7 @@ func marketDetail(sale bool) string {
  SELECT jsonb_build_object(
    'offers',coalesce((SELECT jsonb_agg((` + marketCard + `) ||
        jsonb_build_object('history',coalesce((SELECT points FROM history),'[]'::jsonb),
-                          'asking',(SELECT summary FROM asking))) FROM target p),'[]'::jsonb),
+                          'asking',(SELECT summary FROM asking)` + shopDetails + `)) FROM target p),'[]'::jsonb),
    'events',coalesce((SELECT items FROM events),'[]'::jsonb))`
 }
 
