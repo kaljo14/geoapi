@@ -89,8 +89,10 @@ func main() {
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil {
+		r.Get("/api/metro/surface", metro.SurfaceHandler(pool))
 		if os.Getenv("METRO_REFRESH") == "1" {
 			go metro.Run(ctx, pool, logger)
+			a.StartBoundaryReview(pool)
 		}
 		if os.Getenv("COLLECT_GALLERIES") == "1" {
 			handler.CollectGalleries(ctx, pool, logger)

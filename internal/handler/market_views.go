@@ -83,7 +83,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 			query += marketFacetsResult
 		}
 	case "neighborhood":
-		query += neighborhoodResult
+		query = strings.Replace(query, "/* rental archive */", " WHERE "+askingTerms, 1)
+		query = strings.ReplaceAll(query, "JOIN offer_observations b ON b.id=o.current_observation", currentObservationLookup) + neighborhoodResult
 	case "areas":
 		query += marketAreasResult
 	case "analytics":
@@ -192,14 +193,6 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		if view == "nearby" || view == "site-analysis" {
 			// Older places imports store UTC observation times without a zone.
 			if _, err := tx.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'"); err != nil {
-				return err
-			}
-		}
-		if view == "site-analysis" {
-			// Some imported layers are optional on new installations.
-			var err error
-			query, err = withSiteLayers(ctx, tx, query)
-			if err != nil {
 				return err
 			}
 		}
@@ -455,7 +448,16 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	if reviewed == nil {
 		reviewed = []string{}
 	}
+	var due map[string]time.Time
+	if view == "analytics" || view == "neighborhood" {
+		var err error
+		due, err = askingDue(time.Now(), sale)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return pgx.NamedArgs{
+		"askingDue": due, "sale": sale,
 		"beforeDay":   q.Get("before_day"),
 		"poolHistory": q.Get("pool") == "1" && source == "",
 		"aliases":     aliases,

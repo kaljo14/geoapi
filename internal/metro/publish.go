@@ -21,7 +21,7 @@ type Feed struct {
 
 // Publish serializes writers, retains the previous publication and never
 // replaces newer service with an older scheduled import.
-func Publish(ctx context.Context, db *pgxpool.Pool, f Feed) error {
+func Publish(ctx context.Context, db transactionStarter, f Feed) error {
 	if f.Data == nil {
 		return fmt.Errorf("empty metro feed")
 	}

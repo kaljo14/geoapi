@@ -9,50 +9,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// BulkInsertSofiaplanFeatures inserts GeoJSON features into the given SofiaПлан table.
-// propsJSON and geomJSON are parallel slices of raw JSON strings.
-// The sql parameter must be a pre-built INSERT statement using unnest($1::text[], $2::text[]).
-func (q *Queries) BulkInsertSofiaplanFeatures(ctx context.Context, sql string, propsJSON, geomJSON []string) error {
-	if len(propsJSON) == 0 {
-		return nil
-	}
-	_, err := q.db.Exec(ctx, sql, propsJSON, geomJSON)
-	if err != nil {
-		return fmt.Errorf("bulk insert sofiaplan features: %w", err)
-	}
-	return nil
-}
-
-// TruncateSofiaplanTable removes all rows from a SofiaПлан table before re-import.
-func (q *Queries) TruncateSofiaplanTable(ctx context.Context, tableName string) error {
-	// tableName is from our hardcoded list, not user input — safe to interpolate.
-	_, err := q.db.Exec(ctx, fmt.Sprintf("TRUNCATE TABLE %s", tableName))
-	if err != nil {
-		return fmt.Errorf("truncate %s: %w", tableName, err)
-	}
-	return nil
-}
-
-// BuildSofiaplanInsertSQL constructs the INSERT SQL for a given table.
-// If bgs2005 is true, the geometry is reprojected from BGS2005 (EPSG:7801) to WGS84.
-func BuildSofiaplanInsertSQL(tableName string, bgs2005 bool) string {
-	geomExpr := `ST_MakeValid(ST_SetSRID(ST_GeomFromGeoJSON(p.geom_json), 4326))`
-	if bgs2005 {
-		geomExpr = `ST_MakeValid(ST_Transform(ST_SetSRID(ST_GeomFromGeoJSON(p.geom_json), 7801), 4326))`
-	}
-	return fmt.Sprintf(`
-INSERT INTO %s (properties, geom)
-SELECT p.props::jsonb, %s
-FROM unnest($1::text[], $2::text[]) AS p(props, geom_json)
-`, tableName, geomExpr)
-}
-
 // ListNeighborhoodNames returns all neighbourhood names (kvname) sorted alphabetically.
 func (q *Queries) ListNeighborhoodNames(ctx context.Context) ([]string, error) {
 	rows, err := q.db.Query(ctx, `
 		SELECT DISTINCT (properties->>'kvname') AS name
 		FROM sofiaplan_neighborhoods
-		WHERE properties->>'kvname' IS NOT NULL
+		WHERE properties->>'kvname' <> '---'
 		ORDER BY name
 	`)
 	if err != nil {
@@ -70,72 +32,13 @@ func (q *Queries) ListNeighborhoodNames(ctx context.Context) ([]string, error) {
 	return names, rows.Err()
 }
 
-// --- Context queries ---
-
-const zoningContextSQL = `
-SELECT properties
-FROM sofiaplan_zoning
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const incomeContextSQL = `
-SELECT properties
-FROM sofiaplan_income
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const metroCatchmentContextSQL = `
-SELECT properties
-FROM sofiaplan_metro_catchments
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
--- Overlapping historical polygons are cumulative. Prefer the smallest band.
-ORDER BY (properties->>'tobreak')::numeric NULLS LAST, id
-LIMIT 1
-`
-
-const pedestrianContextSQL = `
-SELECT properties
-FROM sofiaplan_pedestrian_syntax
-WHERE ST_DWithin(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326), 0.005)
-ORDER BY geom <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)
-LIMIT 1
-`
-
-const businessTurnoverContextSQL = `
-SELECT properties
-FROM sofiaplan_business_turnover
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const propertyPriceContextSQL = `
-SELECT properties
-FROM sofiaplan_property_prices
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const populationContextSQL = `
-SELECT properties
-FROM sofiaplan_population_grid
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const developmentPotentialContextSQL = `
-SELECT properties
-FROM sofiaplan_development_potential
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
 const neighborhoodContextSQL = `
 SELECT properties
 FROM sofiaplan_neighborhoods
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
+WHERE properties->>'kvname' <> '---'
+  AND EXISTS(SELECT 1 FROM map_boundary_publications WHERE revision<>'before-68')
+  AND ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
+ORDER BY ST_Area(geom),id LIMIT 1
 `
 
 // scanProperties runs a spatial query and returns the JSONB properties, or nil if no row matches.
@@ -151,119 +54,60 @@ func (q *Queries) scanProperties(ctx context.Context, sql string, lng, lat float
 	return json.RawMessage(raw), nil
 }
 
-func (q *Queries) GetZoningContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, zoningContextSQL, lng, lat)
-}
-
-func (q *Queries) GetIncomeContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, incomeContextSQL, lng, lat)
-}
-
-func (q *Queries) GetMetroCatchmentContext(ctx context.Context, lng, lat float64) (json.RawMessage, bool, error) {
-	raw, err := q.scanProperties(ctx, metroCatchmentContextSQL, lng, lat)
-	if err != nil {
-		return nil, false, err
-	}
-	return raw, raw != nil, nil
-}
-
-func (q *Queries) GetPedestrianContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, pedestrianContextSQL, lng, lat)
-}
-
-func (q *Queries) GetBusinessTurnoverContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, businessTurnoverContextSQL, lng, lat)
-}
-
-func (q *Queries) GetPropertyPriceContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, propertyPriceContextSQL, lng, lat)
-}
-
-func (q *Queries) GetPopulationContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, populationContextSQL, lng, lat)
-}
-
-func (q *Queries) GetDevelopmentPotentialContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, developmentPotentialContextSQL, lng, lat)
-}
-
 func (q *Queries) GetNeighborhoodContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
 	return q.scanProperties(ctx, neighborhoodContextSQL, lng, lat)
 }
 
-const buildingDensityGeContextSQL = `
-SELECT properties
-FROM sofiaplan_building_density_ge
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const buildingFootprintGeContextSQL = `
-SELECT properties
-FROM sofiaplan_building_footprint_ge
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const residentialTypologyGeContextSQL = `
-SELECT properties
-FROM sofiaplan_residential_typology_ge
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const urbanMorphologyGeContextSQL = `
-SELECT properties
-FROM sofiaplan_urban_morphology_ge
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-func (q *Queries) GetBuildingDensityGeContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, buildingDensityGeContextSQL, lng, lat)
-}
-
-func (q *Queries) GetBuildingFootprintGeContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, buildingFootprintGeContextSQL, lng, lat)
-}
-
-func (q *Queries) GetResidentialTypologyGeContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, residentialTypologyGeContextSQL, lng, lat)
-}
-
-func (q *Queries) GetUrbanMorphologyGeContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, urbanMorphologyGeContextSQL, lng, lat)
-}
-
-const floodRiskLowContextSQL = `
-SELECT properties
-FROM sofiaplan_flood_risk_low
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const floodRiskMediumContextSQL = `
-SELECT properties
-FROM sofiaplan_flood_risk_medium
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-const floodRiskHighContextSQL = `
-SELECT properties
-FROM sofiaplan_flood_risk_high
-WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
-LIMIT 1
-`
-
-func (q *Queries) GetFloodRiskLowContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, floodRiskLowContextSQL, lng, lat)
-}
-
-func (q *Queries) GetFloodRiskMediumContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, floodRiskMediumContextSQL, lng, lat)
-}
-
-func (q *Queries) GetFloodRiskHighContext(ctx context.Context, lng, lat float64) (json.RawMessage, error) {
-	return q.scanProperties(ctx, floodRiskHighContextSQL, lng, lat)
+// Download and verify the edition outside the transaction. Stage all rows and
+// check the rendered view before exposing the new data to concurrent readers.
+func (q *Queries) PublishNeighborhoods(ctx context.Context, body []byte, revision string) error {
+	db, ok := q.db.(interface {
+		Begin(context.Context) (pgx.Tx, error)
+	})
+	if !ok {
+		return errors.New("publication needs a transaction")
+	}
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout='3s';
+   SELECT pg_advisory_xact_lock(297,2019);
+   CREATE TEMP TABLE staged_areas(properties jsonb,geom geometry(Geometry,4326)) ON COMMIT DROP`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO staged_areas
+   SELECT f->'properties',ST_MakeValid(ST_GeomFromGeoJSON(f->'geometry'))
+   FROM jsonb_array_elements($1::jsonb->'features') f
+   WHERE $1::jsonb->>'type'='FeatureCollection'`, string(body)); err != nil {
+			return err
+		}
+		var valid bool
+		if err := tx.QueryRow(ctx, `SELECT count(*)=310 AND count(distinct properties->>'id')=310
+    AND count(*) FILTER(WHERE properties->>'kvname'='---')=5
+    AND count(nullif(btrim(properties->>'kvname'),''))=310
+    AND count(geom)=310 AND bool_and(ST_Dimension(geom)=2 AND ST_IsValid(geom)
+      AND NOT ST_IsEmpty(geom) AND ST_CoveredBy(geom,ST_MakeEnvelope(22.8,42.2,24,43.2,4326)))
+    FROM staged_areas`).Scan(&valid); err != nil {
+			return err
+		}
+		if !valid {
+			return errors.New("invalid or incomplete Sofia boundaries")
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM sofiaplan_neighborhoods;
+    INSERT INTO sofiaplan_neighborhoods(properties,geom) SELECT properties,geom FROM staged_areas
+      WHERE properties->>'kvname' <> '---';
+    REFRESH MATERIALIZED VIEW sofiaplan_neighborhoods_tiles; DROP TABLE pg_temp.staged_areas`); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `SELECT count(label)=305 AND count(distinct label)>290 AND max(score)>0
+    AND count(geom)>0 AND octet_length(ST_AsMVT(t,'sofiaplan_neighborhoods_tiles'))>0 FROM (
+      SELECT label,score,ST_AsMVTGeom(ST_Transform(geom,3857),ST_TileEnvelope(14,9253,6039)) geom
+      FROM sofiaplan_neighborhoods_tiles) t`).Scan(&valid); err != nil {
+			return err
+		}
+		if !valid {
+			return errors.New("empty or incomplete tile preview")
+		}
+		_, err := tx.Exec(ctx, `INSERT INTO map_boundary_publications(revision,features,checked_at)
+   VALUES($1,$2::jsonb,now()) ON CONFLICT(revision) DO UPDATE SET checked_at=now()`, revision, string(body))
+		return err
+	})
 }

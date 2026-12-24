@@ -28,6 +28,7 @@ func SaleOffers(pool *pgxpool.Pool, logger *zap.Logger) http.HandlerFunc {
 }
 
 func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale bool) http.HandlerFunc {
+	var askingMap askingMapCache
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !addressOnly && r.Method == http.MethodGet && r.URL.Query().Get("view") == "photos" {
 			listingPhotos(w, r, pool, sale)
@@ -58,6 +59,10 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 		}
 		queueWait := time.Since(queuedAt)
 
+		if !addressOnly && r.URL.Query().Get("view") == "asking-map" {
+			askingMap.serve(w, r, pool, logger, sale)
+			return
+		}
 		if !addressOnly && readMarketView(w, r, pool, logger, sale, queueWait) {
 			return
 		}

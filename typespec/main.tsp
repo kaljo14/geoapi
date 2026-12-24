@@ -147,7 +147,7 @@ model UpdateRetailListingRequest {
 model LocationContext {
   lat: float64;
   lng: float64;
-  in_metro_catchment: boolean;
+  in_metro_catchment?: boolean;
   zoning_properties?: Record<unknown>;
   income_properties?: Record<unknown>;
   metro_catchment_properties?: Record<unknown>;
@@ -247,9 +247,10 @@ interface Saturation {
 
 @route("/api/heatmap")
 interface Heatmap {
+  #deprecated "Legacy scores use historical transit and pedestrian inputs."
   @get
   @summary("Opportunity heatmap")
-  @doc("Returns opportunity score grid over a bounding box.")
+  @doc("Legacy score grid retained for compatibility. Historical transit and pedestrian inputs cannot establish current conditions.")
   get(
     @query min_lat: float64,
     @query min_lng: float64,
@@ -311,16 +312,19 @@ interface SofiaPlan {
   @post
   @route("/import")
   @summary("Trigger SofiaПлан import")
-  @doc("Starts a background import of SofiaПлан datasets. Pass `layer=<table_name>` to import a single layer, or `all=true` (default) to import every layer.")
+  @doc("Queues a review of SofiaPlan neighborhood boundaries. Omit layer or pass sofiaplan_neighborhoods. The legacy all parameter is ignored. Other layers receive HTTP 400.")
   trigger(@query all?: boolean, @query layer?: string): {
     @statusCode statusCode: 202;
     @body body: MessageResponse;
+  } | {
+    @statusCode statusCode: 400;
+    @body body: ErrorResponse;
   };
 
   @get
   @route("/context")
   @summary("Location context")
-  @doc("Returns zoning, income, metro catchment, and pedestrian data for a given lat/lng point.")
+  @doc("Returns the requested coordinates and SofiaPlan neighborhood properties where available. Unavailable historical layers, including metro catchment, are omitted.")
   `context`(
     @query lat: float64,
     @query lng: float64,

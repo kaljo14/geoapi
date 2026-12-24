@@ -1,0 +1,1 @@
+DROP TABLE sofia_pois_20261219;
