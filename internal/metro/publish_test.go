@@ -64,11 +64,29 @@ func TestMetroCleanInstall(t *testing.T) {
 	metroMigration(t, db, "down")
 }
 
-func TestMetroPublication(t *testing.T) {
+func decemberFeed(t *testing.T) Feed {
+	t.Helper()
 	path := os.Getenv("SOFIA_GTFS_ZIP")
+	want := "2ff2fd1fa2cc727c2a0a652aec9c324d39feaed4826b7d10021c33613cf0dfc3"
 	if path == "" {
-		t.Skip("set SOFIA_GTFS_ZIP to the 24 December 2026 ZIP")
+		path = "../../testdata/metro/sofia-20261224.zip"
+		want = "457bfd6229532e10fc7d63c575984e5291f413c037ca09d0664193bd21002de5"
 	}
+	when := time.Date(2026, 12, 23, 22, 30, 0, 0, time.UTC)
+	first, err := Stage(t.Context(), path, when)
+	require.NoError(t, err)
+	require.Equal(t, "2026-12-24", first.Day)
+	require.Equal(t, want, first.SHA256)
+	return first
+}
+
+func TestStageDecemberFeed(t *testing.T) {
+	first := decemberFeed(t)
+	require.Len(t, first.Data.Stops, 63)
+	require.Len(t, first.Data.Shapes, 8)
+}
+
+func TestMetroPublication(t *testing.T) {
 	db := publicationDB(t)
 	ctx := t.Context()
 	exec := func(sql string) {
@@ -113,10 +131,7 @@ func TestMetroPublication(t *testing.T) {
 	require.Error(t, Rollback(ctx, db))
 
 	when := time.Date(2026, 12, 24, 6, 0, 0, 0, time.UTC)
-	first, err := Stage(ctx, path, when)
-	require.NoError(t, err)
-	require.Equal(t, "2026-12-24", first.Day)
-	require.Equal(t, "2ff2fd1fa2cc727c2a0a652aec9c324d39feaed4826b7d10021c33613cf0dfc3", first.SHA256)
+	first := decemberFeed(t)
 	s := first.Data
 	first.Retrieved = when
 	require.NoError(t, Publish(ctx, db, first))

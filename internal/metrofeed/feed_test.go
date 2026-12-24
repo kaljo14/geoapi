@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -16,13 +17,18 @@ var auditDate = time.Date(2026, 12, 23, 22, 15, 0, 0, time.UTC) // 24 December i
 // Reproduce the live audit offline with the December feed, without making
 // network requests during CI or committing the full city ZIP to the repository.
 func TestDecemberFeed(t *testing.T) {
-	path := os.Getenv("SOFIA_GTFS_ZIP")
-	if path == "" {
-		t.Skip("set SOFIA_GTFS_ZIP to the 24 December 2026 ZIP")
-	}
-	s, err := Parse(path, auditDate)
+	s, err := Parse("../../testdata/metro/sofia-20261224.zip", auditDate)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if original := os.Getenv("SOFIA_GTFS_ZIP"); original != "" {
+		full, err := Parse(original, auditDate)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(full, s) {
+			t.Fatal("reduced fixture differs from full service-day snapshot")
+		}
 	}
 	checkSnapshot(t, s)
 	if s.Version != "1.2" {
