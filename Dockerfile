@@ -3,7 +3,7 @@ WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -o /geopulse ./cmd/
+RUN CGO_ENABLED=0 go build -o /geopulse ./cmd/ && CGO_ENABLED=0 go build -o /metro ./cmd/metro
 
 FROM build AS collector-build
 RUN CGO_ENABLED=0 go build -o /ingest ./cmd/ingest
@@ -24,5 +24,6 @@ FROM alpine:3.22
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
 COPY scraper/gallery.py scraper/location_evidence.py scraper/scrape_address.py scraper/recovery.py /scraper/
 COPY --from=build /geopulse /geopulse
+COPY --from=build /metro /metro
 EXPOSE 8080
 CMD ["/geopulse"]

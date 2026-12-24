@@ -23,6 +23,7 @@ import (
 	"github.com/neofyis/geopulse/internal/config"
 	"github.com/neofyis/geopulse/internal/generated"
 	"github.com/neofyis/geopulse/internal/handler"
+	"github.com/neofyis/geopulse/internal/metro"
 	mw "github.com/neofyis/geopulse/internal/middleware"
 	"github.com/neofyis/geopulse/internal/store"
 	"github.com/neofyis/geopulse/migrations"
@@ -88,6 +89,9 @@ func main() {
 	r.Get("/api/metro/transit-stops", h.GetTransitStops)
 	r.Get("/api/adres-locations", h.ListAdresLocations)
 	if pool != nil {
+		if os.Getenv("METRO_REFRESH") == "1" {
+			go metro.Run(ctx, pool, logger)
+		}
 		if os.Getenv("COLLECT_GALLERIES") == "1" {
 			handler.CollectGalleries(ctx, pool, logger)
 		}

@@ -90,6 +90,8 @@ const metroCatchmentContextSQL = `
 SELECT properties
 FROM sofiaplan_metro_catchments
 WHERE ST_Contains(geom, ST_SetSRID(ST_MakePoint($1, $2), 4326))
+-- Overlapping historical polygons are cumulative. Prefer the smallest band.
+ORDER BY (properties->>'tobreak')::numeric NULLS LAST, id
 LIMIT 1
 `
 
