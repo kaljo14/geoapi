@@ -61,13 +61,41 @@ func (s SurfaceFeed) validate() error {
 	return nil
 }
 
+// The reviewed service day is about 5 MiB as JSON. Reject oversized
+// publications before switching the pointer and cap plain HTTP responses
+// independently so corrupt compressed data cannot exhaust the API worker.
+const maxSurfaceJSON = 16 << 20
+
+func decodeSurface(payload []byte, limit int64) ([]byte, error) {
+	gz, err := gzip.NewReader(bytes.NewReader(payload))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = gz.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(gz, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > limit {
+		return nil, fmt.Errorf("surface JSON exceeds %d bytes", limit)
+	}
+	return raw, nil
+}
+
 func PublishSurface(ctx context.Context, db transactionStarter, s SurfaceFeed) error {
 	if err := s.validate(); err != nil {
 		return err
 	}
+	raw, err := json.Marshal(s)
+	if err != nil {
+		return err
+	}
+	if len(raw) > maxSurfaceJSON {
+		return fmt.Errorf("surface JSON exceeds %d bytes", maxSurfaceJSON)
+	}
 	var buf bytes.Buffer
 	gz := gzip.NewWriter(&buf)
-	if err := json.NewEncoder(gz).Encode(s); err != nil {
+	if _, err := gz.Write(raw); err != nil {
 		return err
 	}
 	if err := gz.Close(); err != nil {
@@ -156,12 +184,11 @@ func SurfaceHandler(db *pgxpool.Pool) http.HandlerFunc {
 				return
 			}
 		}
-		gz, err := gzip.NewReader(bytes.NewReader(payload))
+		raw, err := decodeSurface(payload, maxSurfaceJSON)
 		if err != nil {
 			http.Error(w, "Surface schedule unreadable", http.StatusInternalServerError)
 			return
 		}
-		defer func() { _ = gz.Close() }()
-		_, _ = io.Copy(w, gz)
+		_, _ = w.Write(raw)
 	}
 }

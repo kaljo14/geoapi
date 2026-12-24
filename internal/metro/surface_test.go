@@ -1,6 +1,7 @@
 package metro
 
 import (
+	"bytes"
 	"compress/gzip"
 	"encoding/json"
 	"net/http"
@@ -129,4 +130,23 @@ func TestSurfaceUpgradeDuringCollectors(t *testing.T) {
 	metroDue, surfaceDue, err = refreshDue(ctx, db)
 	require.NoError(t, err)
 	require.True(t, metroDue && surfaceDue)
+}
+
+func TestSurfaceDecodeLimit(t *testing.T) {
+	var buf bytes.Buffer
+	writer := gzip.NewWriter(&buf)
+	input := strings.Repeat("X", 8192)
+	_, err := writer.Write([]byte(input))
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+	raw, err := decodeSurface(buf.Bytes(), 8192)
+	require.NoError(t, err)
+	require.Equal(t, input, string(raw))
+	raw, err = decodeSurface(buf.Bytes(), 8191)
+	require.ErrorContains(t, err, "exceeds")
+	require.Nil(t, raw)
+	_, err = decodeSurface(buf.Bytes()[:buf.Len()-1], 8192)
+	require.Error(t, err)
+	_, err = decodeSurface(append(buf.Bytes(), buf.Bytes()...), 8192)
+	require.ErrorContains(t, err, "exceeds")
 }
