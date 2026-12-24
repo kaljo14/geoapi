@@ -47,7 +47,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 	switch view {
 	case "summary", "activity", "inventory", "archive", "no-pin", "viewport", "analytics", "analytics-history", "detail", "version", "watchlist", "facets", "areas", "comparables", "neighborhood":
-	case "nearby":
+	case "nearby", "site-analysis":
 		if sale || r.Method != http.MethodPost || r.URL.RawQuery != "" {
 			http.Error(w, "Send the rental site in the request body", http.StatusBadRequest)
 			return true
@@ -102,6 +102,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 	case "nearby":
 		query = marketNearby
+	case "site-analysis":
+		query = marketSiteAnalysis
 	case "comparables":
 		args["rental"] = !sale
 		query = strings.Replace(query, "listings AS NOT MATERIALIZED", "listings AS MATERIALIZED", 1)
@@ -187,6 +189,20 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 				return err
 			}
 		}
+		if view == "nearby" || view == "site-analysis" {
+			// Older places imports store UTC observation times without a zone.
+			if _, err := tx.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'"); err != nil {
+				return err
+			}
+		}
+		if view == "site-analysis" {
+			// Some imported layers are optional on new installations.
+			var err error
+			query, err = withSiteLayers(ctx, tx, query)
+			if err != nil {
+				return err
+			}
+		}
 		return tx.QueryRow(ctx, query, args).Scan(&body)
 	})
 	if err != nil {
@@ -221,6 +237,9 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	view := q.Get("view")
 	if view == "nearby" {
 		return nearbyParams(q, sale)
+	}
+	if view == "site-analysis" {
+		return siteAnalysisParams(q, sale)
 	}
 	sources := []string{"address", "bgproperties", "home2u", "imoti", "imot"}
 	invalid := errors.New("invalid parameters")

@@ -125,6 +125,41 @@ spherical distance including 500 m. Only operational records qualify.
 No usable records yields a null count. Zero means no nearby businesses in
 the available sample. Trading status and data completeness require verification.
 
+## Site comparisons
+
+Use the same private rental POST with one to five Sofia coordinates in
+longitude, latitude order. Send the array as a JSON string within the body.
+The handler rejects extra filters, query strings and sales requests. It
+works in one read-only transaction and never saves the submitted pins.
+
+```json
+{"view":"site-analysis","pins":"[[23.32,42.69],[23.36,42.69]]"}
+```
+
+`analysed_at` dates the query. `radius` is 500 metres. The ordered `sites`
+array uses one-based `index` values and preserves separate units at a shared
+entrance. Each metric includes its `source`, `method` and a nullable `reason`.
+Unknown dates remain null. Never add counts across overlapping circles.
+
+- `categories` follows the nearby business rules above. `oldest` and `latest`
+  describe the category sample across the study area, including its buffer.
+- `population` estimates residents from the fraction of each local
+  `population_grid` cell inside a 500 m buffer, assuming uniform distribution
+  within cells. Areas use the European equal-area projection (EPSG 3035).
+  `cells` and `coverage_pct` describe usable coverage. Overlap or missing
+  coverage above a 1 m² tolerance suppresses `estimate` with
+  `overlapping_cells` or `partial_coverage`. Absent data yields `no_data`.
+  The import lacks a confirmed reference year. This cannot measure footfall.
+- `transit` counts distinct GTFS stop/platform IDs and lists the nearest ten
+  `stops` by straight-line distance. The optional `feed_start` and `feed_end`
+  dates describe a single valid static feed. `service_date` remains null
+  because this query cannot verify active routes or timetables.
+- `parking` reports labelled SofiaPlan blue or green `zones` covering the pin.
+  `records` counts usable labelled source polygons across both imports.
+  The source tables mix colours. Use feature labels and withhold the result
+  for unknown labels or `conflicting_zones`. An empty list means no mapped
+  match in the two-colour sample. Verify local restrictions and availability.
+
 ## Aggregate analytics
 
 `view=analytics` retains existing keys and adds:
@@ -226,3 +261,34 @@ reuse `previous_daily` and `previous_scan_days` if the bounds match and the
 combined results are below the 6,000 activity and 3,000 scan row caps.
 Rolling and partial-day comparisons still need explicit bounds. Snapshot
 history remains separately paginated. Send watch filters in the POST body.
+
+## Private retail sites
+
+Migration 64 creates a separate store of site documents. It has no foreign
+key to the public listings, so ad withdrawal and a change of primary ad
+leave a site intact. The UI can explicitly save another source snapshot.
+Users decide which ads belong to a unit. Changes in a private rent assumption
+or in a linked ad never enter the market event stream.
+
+The frontend proxy forwards the bearer token for GET and POST on
+`/api/retail-sites`. The service verifies the session signature against the
+configured Clerk issuer and requires an allowed application origin, session
+ID, subject and expiration. No public or local guest API is provided.
+Browser-only local preview is separate from signed sessions.
+
+- GET returns `account` and `result`, the current account's rows ordered
+  by most recent update. Each row has an ID, revision, update time and data.
+- POST accepts `account`, `id` (UUID v4), `revision` and `data`. The
+  account is checked against the session subject to catch a changed session.
+  Revision zero creates a new row. An edit must supply the last saved revision.
+  Successful responses contain the new row. A stale revision or duplicate
+  creation returns 409. Never automatically overwrite another edit.
+- The version 1 document includes independent source snapshots, evidence and
+  prior locations, fit checks, costs, visits, tasks, decisions and private text.
+  Confirmed points require evidence, date and reviewer. A location can be
+  unknown. Saved points must fall inside the Sofia analysis bounds.
+- Limits are 200 sites per account including archived sites, 64 KiB of data
+  per document and 70 KiB per POST. Invalid data returns 400, an absent or
+  invalid session 401, a changed account 403, the account limit 422 and an
+  unavailable key service or database 503. Responses request private no-store
+  caching. Never include these documents in shared reports or analytics.

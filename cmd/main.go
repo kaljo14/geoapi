@@ -101,6 +101,7 @@ func main() {
 		r.Post("/api/sale-offers", sales)
 		r.Get("/api/rental-offers", rentals)
 		r.Post("/api/rental-offers", rentals)
+		handler.RegisterRetailSites(r, pool)
 		if os.Getenv("CADASTRE_ENABLED") == "1" {
 			handler.RegisterCadastre(r, pool, logger)
 			if os.Getenv("LOCAL_MAP") == "1" && os.Getenv("LOCAL_RENTAL_REVIEW") == "1" {
