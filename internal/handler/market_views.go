@@ -120,7 +120,11 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	// the current observation, including for the summary's active totals.
 	filteredEvents := (view == "summary" || view == "activity") && hasPropertyFilter
 	filteredAnalytics := view == "analytics" && (hasPropertyFilter || q.Get("location") != "" || q.Get("polygon") != "" || q.Get("source") != "")
-	if filteredEvents || filteredAnalytics {
+	// Full analytics also disables nested loops for historical pairs.
+	// Keep the current inventory on primary-key lookups in that plan, even
+	// with no filters, so it avoids hashing the entire observation archive.
+	trends := view == "analytics" && q.Get("part") != "overview" && q.Get("part") != "comparison"
+	if filteredEvents || filteredAnalytics || trends {
 		// Both the duplicate ranking and winner projection use this lookup.
 		query = strings.ReplaceAll(query, "JOIN offer_observations b ON b.id=o.current_observation", currentObservationLookup)
 	}
@@ -169,7 +173,6 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		// of ads referenced by a scan. A loop over paired endpoints can rescan
 		// the entire closing inventory once per opening ad even without filters.
 		// Keep the override local to the read, never the connection pool.
-		trends := view == "analytics" && q.Get("part") != "overview" && q.Get("part") != "comparison"
 		if filteredAnalytics || trends || view == "analytics-history" {
 			if _, err := tx.Exec(ctx, "SET LOCAL enable_nestloop = off"); err != nil {
 				return err

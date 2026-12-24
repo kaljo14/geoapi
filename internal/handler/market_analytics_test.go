@@ -86,6 +86,16 @@ func TestAnalyticsParts(t *testing.T) {
 		require.Equal(t, full, read("overview"), filter)
 	}
 
+	// The combined All scans request uses the historical join settings
+	// even without a date range or property filter.
+	all := httptest.NewRecorder()
+	serve(all, httptest.NewRequest(http.MethodGet, "/api/sale-offers?view=analytics", nil))
+	require.Equal(t, http.StatusOK, all.Code)
+	var report map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(all.Body.Bytes(), &report))
+	require.Contains(t, report, "trends")
+	require.JSONEq(t, `[{"day":"2026-03-29","label":"cut","count":1}]`, string(report["daily"]))
+
 	// Twelve edits across eleven listings. Neither the repeated cut on ad 11
 	// nor the ten-row leaderboard should alter the distinct ad count.
 	_, err = pool.Exec(ctx, `
