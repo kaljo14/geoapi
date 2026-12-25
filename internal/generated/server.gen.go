@@ -72,7 +72,7 @@ type LocationContext struct {
 	FloodRiskHighProperties         *map[string]interface{} `json:"flood_risk_high_properties,omitempty"`
 	FloodRiskLowProperties          *map[string]interface{} `json:"flood_risk_low_properties,omitempty"`
 	FloodRiskMediumProperties       *map[string]interface{} `json:"flood_risk_medium_properties,omitempty"`
-	InMetroCatchment                bool                    `json:"in_metro_catchment"`
+	InMetroCatchment                *bool                   `json:"in_metro_catchment,omitempty"`
 	IncomeProperties                *map[string]interface{} `json:"income_properties,omitempty"`
 	Lat                             float64                 `json:"lat"`
 	Lng                             float64                 `json:"lng"`
@@ -1651,6 +1651,15 @@ type SofiaPlanTrigger202JSONResponse MessageResponse
 func (response SofiaPlanTrigger202JSONResponse) VisitSofiaPlanTriggerResponse(w http.ResponseWriter) error {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(202)
+
+	return json.NewEncoder(w).Encode(response)
+}
+
+type SofiaPlanTrigger400JSONResponse ErrorResponse
+
+func (response SofiaPlanTrigger400JSONResponse) VisitSofiaPlanTriggerResponse(w http.ResponseWriter) error {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
 
 	return json.NewEncoder(w).Encode(response)
 }

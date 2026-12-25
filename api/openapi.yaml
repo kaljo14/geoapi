@@ -8,7 +8,7 @@ paths:
     get:
       operationId: Heatmap_get
       summary: Opportunity heatmap
-      description: Returns opportunity score grid over a bounding box.
+      description: Legacy score grid retained for compatibility. Historical transit and pedestrian inputs cannot establish current conditions.
       parameters:
         - name: min_lat
           in: query
@@ -66,6 +66,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+      deprecated: true
   /api/metro/shapes:
     get:
       operationId: MetroShapes_get
@@ -415,7 +416,7 @@ paths:
     get:
       operationId: SofiaPlan_context
       summary: Location context
-      description: Returns zoning, income, metro catchment, and pedestrian data for a given lat/lng point.
+      description: Returns the requested coordinates and SofiaPlan neighborhood properties where available. Unavailable historical layers, including metro catchment, are omitted.
       parameters:
         - name: lat
           in: query
@@ -448,7 +449,7 @@ paths:
     post:
       operationId: SofiaPlan_trigger
       summary: Trigger SofiaПлан import
-      description: Starts a background import of SofiaПлан datasets. Pass `layer=<table_name>` to import a single layer, or `all=true` (default) to import every layer.
+      description: Queues a review of SofiaPlan neighborhood boundaries. Omit layer or pass sofiaplan_neighborhoods. The legacy all parameter is ignored. Other layers receive HTTP 400.
       parameters:
         - name: all
           in: query
@@ -469,6 +470,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /enrich:
     post:
       operationId: Enrich_create
@@ -637,7 +644,6 @@ components:
       required:
         - lat
         - lng
-        - in_metro_catchment
       properties:
         lat:
           type: number

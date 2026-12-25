@@ -288,7 +288,7 @@ func (h *Handler) SofiaPlanTrigger(ctx context.Context, req generated.SofiaPlanT
 	}
 	if err := h.app.ImportSofiaplan(ctx, layer); err != nil {
 		h.logger.Warn("sofiaplan import start failed", zap.Error(err))
-		return generated.SofiaPlanTrigger202JSONResponse{Message: err.Error()}, nil
+		return generated.SofiaPlanTrigger400JSONResponse{Error: err.Error()}, nil
 	}
 	msg := "sofiaplan import started"
 	if layer != "" {

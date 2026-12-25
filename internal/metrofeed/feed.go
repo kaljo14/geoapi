@@ -84,26 +84,43 @@ func (f feed) read(name, columns string, visit func(row) error) error {
 	}
 }
 
+type metadata struct {
+	Version     string `json:"version"`
+	ServiceDate string `json:"service_date"`
+	Start       string `json:"feed_start"`
+	End         string `json:"feed_end"`
+}
+
 // Parse interprets day in Europe/Sofia. Only complete snapshots may be staged.
 func Parse(path string, day time.Time) (*Snapshot, error) {
+	var s *Snapshot
+	err := readDay(path, day, func(files feed, active map[string]bool, info metadata) error {
+		var err error
+		s, err = files.metroDay(active, info.Version)
+		return err
+	})
+	return s, err
+}
+
+func readDay(path string, day time.Time, visit func(feed, map[string]bool, metadata) error) error {
 	loc, err := time.LoadLocation("Europe/Sofia")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	z, err := zip.OpenReader(path)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { _ = z.Close() }()
 	files := feed{}
 	for _, file := range z.File {
 		if files[file.Name] != nil {
-			return nil, fmt.Errorf("duplicate entry %q", file.Name)
+			return fmt.Errorf("duplicate entry %q", file.Name)
 		}
 		files[file.Name] = file
 	}
 	date := day.In(loc)
-	s := &Snapshot{}
+	s := metadata{ServiceDate: date.Format(time.DateOnly)}
 	err = files.read("feed_info.txt", "feed_version feed_start_date feed_end_date", func(r row) error {
 		if s.Version != "" || strings.TrimSpace(r["feed_version"]) == "" {
 			return fmt.Errorf("expected a single feed version")
@@ -112,18 +129,24 @@ func Parse(path string, day time.Time) (*Snapshot, error) {
 		if ok, err := inRange(date, r["feed_start_date"], r["feed_end_date"]); err != nil || !ok {
 			return fmt.Errorf("service date %s outside feed validity %s–%s", date.Format(time.DateOnly), r["feed_start_date"], r["feed_end_date"])
 		}
+		s.Start, s.End = r["feed_start_date"], r["feed_end_date"]
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if s.Version == "" {
-		return nil, fmt.Errorf("no feed metadata")
+		return fmt.Errorf("no feed metadata")
 	}
 	active, err := files.services(date)
 	if err != nil {
-		return nil, err
+		return err
 	}
+	return visit(files, active, s)
+}
+
+func (files feed) metroDay(active map[string]bool, version string) (*Snapshot, error) {
+	s := &Snapshot{Version: version}
 	trips, routes, err := files.trips(active)
 	if err != nil {
 		return nil, err

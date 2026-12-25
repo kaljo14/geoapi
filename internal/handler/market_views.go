@@ -39,7 +39,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 	view := q.Get("view")
 	if q.Has("region") || q.Has("settlement") {
-		allowed := []string{"viewport", "inventory", "no-pin", "facets", "activity", "archive", "version", "detail"}
+		allowed := []string{"viewport", "inventory", "no-pin", "facets", "summary", "activity", "archive",
+			"version", "detail", "watchlist", "analytics", "analytics-history"}
 		if !sale || q.Get("region") != "oblast" || !slices.Contains(allowed, view) {
 			http.Error(w, "Invalid regional market view", http.StatusBadRequest)
 			return true
@@ -64,9 +65,6 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 
 	oblast := q.Get("region") == "oblast"
 	query := marketBase
-	if oblast {
-		query = oblastBase()
-	}
 	if !sale && (view == "archive" || view == "detail") {
 		query = strings.Replace(query, "/* rental archive */", marketRentalArchive, 1)
 	}
@@ -83,7 +81,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 			query += marketFacetsResult
 		}
 	case "neighborhood":
-		query += neighborhoodResult
+		query = strings.Replace(query, "/* rental archive */", " WHERE "+askingTerms, 1)
+		query = strings.ReplaceAll(query, "JOIN offer_observations b ON b.id=o.current_observation", currentObservationLookup) + neighborhoodResult
 	case "areas":
 		query += marketAreasResult
 	case "analytics":
@@ -119,6 +118,9 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 	default:
 		query += marketInventoryPage + marketMeta + marketInventoryResult
+	}
+	if oblast {
+		query = oblastQuery(query)
 	}
 
 	// Current observation fields are needed for property filters and cards only.
@@ -192,14 +194,6 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		if view == "nearby" || view == "site-analysis" {
 			// Older places imports store UTC observation times without a zone.
 			if _, err := tx.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'"); err != nil {
-				return err
-			}
-		}
-		if view == "site-analysis" {
-			// Some imported layers are optional on new installations.
-			var err error
-			query, err = withSiteLayers(ctx, tx, query)
-			if err != nil {
 				return err
 			}
 		}
@@ -432,7 +426,9 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	}
 	for i, saved := range searches {
 		searches[i].Type = marketType(saved.Type)
-		if !q.Has("region") {
+		if q.Has("region") {
+			searches[i].District = settlementName(saved.District)
+		} else {
 			searches[i].District = cityName(saved.District)
 			searches[i].Query = marketType(cityName(saved.Query))
 		}
@@ -455,7 +451,18 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	if reviewed == nil {
 		reviewed = []string{}
 	}
+	var due map[string]time.Time
+	if view == "analytics" && q.Get("region") == "oblast" {
+		due = oblastAskingDue(time.Now(), sources)
+	} else if view == "analytics" || view == "neighborhood" {
+		var err error
+		due, err = askingDue(time.Now(), sale)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return pgx.NamedArgs{
+		"askingDue": due, "sale": sale,
 		"beforeDay":   q.Get("before_day"),
 		"poolHistory": q.Get("pool") == "1" && source == "",
 		"aliases":     aliases,

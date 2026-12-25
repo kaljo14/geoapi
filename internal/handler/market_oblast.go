@@ -2,6 +2,7 @@ package handler
 
 import (
 	"strings"
+	"time"
 
 	"github.com/neofyis/geopulse/scraper"
 )
@@ -51,14 +52,30 @@ func settlementName(raw string) string {
 	return name
 }
 
-// Restrict settlement normalization to regional reads. The city district checks and the
-// raw portal labels stored in observations are intentionally unchanged.
-func oblastBase() string {
-	query := strings.Replace(marketBase, "neighborhood=@district", "lower(neighborhood)=lower(@district)", 1)
-	return strings.Replace(query, "CASE property_type", `CASE property_type
+// Regional sales run every six hours at 02:05 UTC (Imot.bg at 01:05).
+// Allow an hour to publish, as for city sales.
+func oblastAskingDue(now time.Time, sources []string) map[string]time.Time {
+	before := now.UTC().Add(-time.Hour)
+	due := make(map[string]time.Time, len(sources))
+	for _, source := range sources {
+		offset := 2*time.Hour + 5*time.Minute
+		if source == "imot_oblast_sale" {
+			offset -= time.Hour
+		}
+		due[source] = before.Add(-offset).Truncate(6 * time.Hour).Add(offset)
+	}
+	return due
+}
+
+// Apply the same settlement and category rules to current and historical rows.
+// The full analytics statement contains both sets of property filters.
+func oblastQuery(query string) string {
+	query = strings.ReplaceAll(query, "neighborhood=@district", "lower(neighborhood)=lower(@district)")
+	query = strings.ReplaceAll(query, "neighborhood=f.district", "lower(neighborhood)=lower(f.district)")
+	return strings.ReplaceAll(query, "CASE property_type", `CASE property_type
     WHEN 'Парцел' THEN 'Land' WHEN 'Нива' THEN 'Land' WHEN 'Земеделска земя' THEN 'Land'
     WHEN 'Agricultural land' THEN 'Land' WHEN 'Investment land' THEN 'Land'
-    WHEN 'Regulated plot' THEN 'Land' WHEN 'Industrial plot' THEN 'Land'`, 1)
+    WHEN 'Regulated plot' THEN 'Land' WHEN 'Industrial plot' THEN 'Land'`)
 }
 
 const oblastFacets = `

@@ -40,7 +40,22 @@ const marketBase = marketWinners + `, listings AS NOT MATERIALIZED (
 // when the original pin is absent. Avoid joining every winner back to offers.
 // Keep these internal fields out of card JSON and the rental archive UNION.
 const analyticsBase = marketWinners + `, listings AS NOT MATERIALIZED (
- SELECT o.first_seen, o.location_rule, ` + marketListingFields
+ SELECT o.first_seen, o.location_rule, ` + askingTerms + ` AS right_terms, ` + marketListingFields
+
+const askingTerms = `(b.fields->>'currency'='EUR' AND
+ ((@sale::boolean AND b.fields->>'transaction'='sale' AND b.fields->>'period'='total')
+  OR (NOT @sale::boolean AND b.fields->>'transaction'='rent' AND b.fields->>'period'='month')))`
+
+// Use the latest scheduled complete observation at both the neighborhood
+// benchmark and Monitor. Keep all active ads in counts and coverage.
+const askingClocks = `, asking_clocks AS MATERIALIZED (
+ SELECT s.source,s.last_successful_cursor AS observed
+ FROM sources s
+ WHERE s.source=ANY(@sources)
+   AND s.last_successful_cursor >= (@askingDue::jsonb->>s.source)::timestamptz
+   AND EXISTS(SELECT FROM ingestion_runs r WHERE r.status='complete' AND r.mode='collect'
+       AND r.source=s.source AND r.observed_at=s.last_successful_cursor)
+)`
 
 const marketWinners = `WITH grouped AS (
  SELECT o.source, o.external_id, o.property_group,
@@ -345,15 +360,13 @@ const marketViewportResult = `
 // Use the same grouped inventory and location rule as the map. Count each
 // listing once, independently of how often it was observed in the trend period.
 const marketListingStats = `, listing_stats AS MATERIALIZED (
- SELECT f.source,f.external_id,f.neighborhood,f.category,
+ SELECT f.source,f.external_id,f.neighborhood,f.category,f.last_seen,f.right_terms,
    CASE WHEN NOT f.price_from AND f.price_usd IS NULL AND f.price_eur>0 THEN f.price_eur END AS ask,
    CASE WHEN f.price_usd IS NULL AND f.area_sqm>0 AND f.price_eur>0 THEN nullif(f.price_per_sqm,0) END AS price_per_sqm,
    coalesce(nullif(f.vat,''),'unknown') AS terms,f.missing_count,f.lifecycle,f.location IS NOT NULL AS pinned,
    f.location IS NOT NULL AND f.location_rule IS NOT NULL AS reviewed,
    greatest(0,floor(extract(epoch FROM (f.last_seen-f.first_seen))/86400)) AS span
  FROM filtered f
-), active_stats AS NOT MATERIALIZED (
- SELECT * FROM listing_stats WHERE lifecycle='active'
 ), listing_coverage AS (
  SELECT count(*) AS scraped, count(*) FILTER (WHERE lifecycle='active') AS active,
    count(*) FILTER (WHERE lifecycle='active' AND pinned) AS pinned,
@@ -366,6 +379,22 @@ const marketRates = `count(price_per_sqm) AS n,
    round((percentile_cont(.25) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS low,
    round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS median,
    round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS high`
+
+// Current pricing follows the same portal clocks and zero-miss rule as
+// the map. Retain active counts even when no current prices qualify.
+const currentStats = `, active_stats AS MATERIALIZED (
+ SELECT a.source,a.category,a.neighborhood,a.terms,a.pinned,a.reviewed,a.span,
+   CASE WHEN c.observed IS NOT NULL THEN a.ask END AS ask,
+   CASE WHEN c.observed IS NOT NULL AND a.price_per_sqm>0 THEN a.price_per_sqm END AS price_per_sqm
+ FROM listing_stats a LEFT JOIN asking_clocks c
+   ON c.source=a.source AND a.last_seen=c.observed AND a.missing_count=0 AND a.right_terms
+ WHERE a.lifecycle='active'
+)`
+
+const currentRates = `count(price_per_sqm) AS n,
+   CASE WHEN count(price_per_sqm)>=10 THEN round((percentile_cont(.25) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END AS low,
+   CASE WHEN count(price_per_sqm)>=10 THEN round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END AS median,
+   CASE WHEN count(price_per_sqm)>=10 THEN round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END AS high`
 
 // Keep the event lookup inside the period query. Without the OFFSET barrier
 // PostgreSQL can move the listing_stats join inside the lateral observation
@@ -450,11 +479,11 @@ const analyticsComparison = firstInventory + `, period AS (
 )` + analyticsDays + analyticsScans + `
  SELECT jsonb_build_object('version',meta.version,` + analyticsTimelineFields + `) FROM meta`
 
-const analyticsOverview = firstInventory + marketListingStats + analyticsDaily + analyticsDays + analyticsScans + `, pricing AS (
- SELECT ` + marketRates + `,
-   round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask))::numeric,2) AS total_median,count(ask) AS total_n,
-   round((percentile_cont(.1) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS p10,
-   round((percentile_cont(.9) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) AS p90,
+const analyticsOverview = firstInventory + askingClocks + marketListingStats + currentStats + analyticsDaily + analyticsDays + analyticsScans + `, pricing AS (
+ SELECT ` + currentRates + `,
+   CASE WHEN count(ask)>=10 THEN round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask))::numeric,2) END AS total_median,count(ask) AS total_n,
+   CASE WHEN count(price_per_sqm)>=10 THEN round((percentile_cont(.1) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END AS p10,
+   CASE WHEN count(price_per_sqm)>=10 THEN round((percentile_cont(.9) WITHIN GROUP (ORDER BY price_per_sqm))::numeric,2) END AS p90,
    round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2) AS span,
    count(price_per_sqm) AS priced,count(*) AS offers,min(price_per_sqm) AS lo,max(price_per_sqm) AS hi,
    jsonb_build_array(count(*) FILTER (WHERE span<7),count(*) FILTER (WHERE span>=7 AND span<30),
@@ -466,7 +495,7 @@ const analyticsOverview = firstInventory + marketListingStats + analyticsDaily +
  LEFT JOIN (
    SELECT CASE WHEN lo=hi THEN 0 ELSE least(9,width_bucket(price_per_sqm,lo,hi,10)-1) END AS bucket,count(*) AS total
    FROM active_stats CROSS JOIN pricing WHERE price_per_sqm IS NOT NULL GROUP BY 1
- ) b ON bucket=i WHERE priced>0
+ ) b ON bucket=i WHERE priced>=10
 )
  SELECT to_jsonb(meta)||jsonb_build_object(` + analyticsTimelineFields + `,
    'reduced_listings',(SELECT CASE WHEN count(*)>0 OR EXISTS (
@@ -475,11 +504,11 @@ const analyticsOverview = firstInventory + marketListingStats + analyticsDaily +
    'reductions',coalesce((SELECT jsonb_agg(to_jsonb(r) ORDER BY largest,portal,external_id)
      FROM (SELECT * FROM reductions ORDER BY largest,portal,external_id LIMIT 10) r),'[]'::jsonb),
    'by_type',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY count DESC,category) FROM
-     (SELECT category,count(*),` + marketRates + ` FROM active_stats GROUP BY category) t),'[]'::jsonb),
+     (SELECT category,count(*),` + currentRates + ` FROM active_stats GROUP BY category) t),'[]'::jsonb),
    'duration',(SELECT duration FROM pricing),
    'lifecycle',(SELECT jsonb_build_object('active',active,'missing',missing,'withdrawn',withdrawn) FROM listing_coverage),
    'vat',coalesce((SELECT jsonb_agg(to_jsonb(v) ORDER BY count DESC,terms) FROM
-     (SELECT terms,count(*),` + marketRates + ` FROM active_stats GROUP BY terms) v),'[]'::jsonb),
+     (SELECT terms,count(*),` + currentRates + ` FROM active_stats GROUP BY terms) v),'[]'::jsonb),
    'histogram',coalesce((SELECT jsonb_agg(to_jsonb(h) ORDER BY low) FROM histogram h),'[]'::jsonb),
    'listing_coverage',(SELECT jsonb_build_object('scraped',scraped,'active',active,'pinned',pinned) FROM listing_coverage),
    'portal_coverage',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY active DESC,portal) FROM
@@ -490,12 +519,21 @@ const analyticsOverview = firstInventory + marketListingStats + analyticsDaily +
    'scans',coalesce((SELECT jsonb_agg(to_jsonb(r)-'previous' ORDER BY at DESC) FROM recent_scans r),'[]'::jsonb),
    'previous_scan_days',coalesce((SELECT jsonb_agg(to_jsonb(d)-'previous' ORDER BY day DESC) FROM scan_days d WHERE previous),'[]'::jsonb),
    'districts',coalesce((SELECT jsonb_agg(to_jsonb(d) ORDER BY count DESC,name)
-      FROM (SELECT neighborhood AS name,count(*),count(*) FILTER (WHERE NOT pinned) AS unpinned,` + marketRates + `,
-             round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask))::numeric,2) AS total_median,
+      FROM (SELECT neighborhood AS name,count(*),count(*) FILTER (WHERE NOT pinned) AS unpinned,
+             count(*) FILTER(WHERE eligible) AS n,
+             CASE WHEN count(*) FILTER(WHERE eligible)>=10 AND count(DISTINCT (category,terms)) FILTER(WHERE eligible)=1
+               THEN round((percentile_cont(.5) WITHIN GROUP (ORDER BY price_per_sqm) FILTER(WHERE eligible))::numeric,2) END AS median,
+             CASE WHEN count(*) FILTER(WHERE eligible)>=10 AND count(DISTINCT (category,terms)) FILTER(WHERE eligible)=1
+               THEN round((percentile_cont(.25) WITHIN GROUP (ORDER BY price_per_sqm) FILTER(WHERE eligible))::numeric,2) END AS low,
+             CASE WHEN count(*) FILTER(WHERE eligible)>=10 AND count(DISTINCT (category,terms)) FILTER(WHERE eligible)=1
+               THEN round((percentile_cont(.75) WITHIN GROUP (ORDER BY price_per_sqm) FILTER(WHERE eligible))::numeric,2) END AS high,
+             CASE WHEN count(*) FILTER(WHERE eligible)>=10 AND count(DISTINCT (category,terms)) FILTER(WHERE eligible)=1
+               THEN round((percentile_cont(.5) WITHIN GROUP (ORDER BY ask) FILTER(WHERE eligible))::numeric,2) END AS total_median,
              round((percentile_cont(.5) WITHIN GROUP (ORDER BY span))::numeric,2) AS span,
              coalesce(max(cuts),0) AS cuts,coalesce(max(new_count),0) AS new_count,coalesce(max(withdrawn),0) AS withdrawn
-            FROM active_stats LEFT JOIN district_activity USING(neighborhood)
-            WHERE neighborhood<>'' GROUP BY neighborhood) d),'[]'::jsonb),
+            FROM (SELECT a.*, a.price_per_sqm IS NOT NULL AS eligible FROM active_stats a) districts
+                 LEFT JOIN district_activity USING(neighborhood)
+            WHERE ` + usableNeighborhood + ` GROUP BY neighborhood) d),'[]'::jsonb),
    'pricing',(SELECT to_jsonb(p)-'lo'-'hi'-'duration' FROM pricing p)
  )`
 
@@ -566,23 +604,23 @@ func marketDetail(sale bool) string {
 // Materialize just the current pricing fields before checking eligibility.
 // Pushing those predicates into the history join can cause a nested scan
 // of all qualifying historical observations for every active offer.
-const neighborhoodResult = `, evaluated AS MATERIALIZED (
+const neighborhoodResult = askingClocks + `, evaluated AS MATERIALIZED (
  SELECT neighborhood, category, vat, price_per_sqm, source, last_seen, price_usd, area_sqm
- FROM categorized WHERE lifecycle='active' AND missing_count=0
+ FROM categorized JOIN asking_clocks USING(source) WHERE lifecycle='active' AND missing_count=0 AND last_seen=observed
 ), priced AS MATERIALIZED (
- SELECT neighborhood, category, coalesce(vat,'unknown') AS terms, price_per_sqm AS rate, source, last_seen
+ SELECT neighborhood, category, coalesce(nullif(vat,''),'unknown') AS terms, price_per_sqm AS rate, source, last_seen
  FROM evaluated WHERE price_per_sqm>0
-   AND price_usd IS NULL AND area_sqm>0 AND neighborhood<>''
+   AND price_usd IS NULL AND area_sqm>0 AND ` + usableNeighborhood + `
    AND category IN ('Studio','1-bedroom apartment','2-bedroom apartment','3-bedroom apartment','Large apartment','Houses')
    AND (@type::text='' OR category=@type)
 ), city AS (
- SELECT category,terms,count(*) AS city_n,round(percentile_cont(.5) WITHIN GROUP (ORDER BY rate)) AS city_median
+ SELECT category,terms,count(*) AS city_n,round((percentile_cont(.5) WITHIN GROUP (ORDER BY rate))::numeric,2) AS city_median
  FROM priced GROUP BY category,terms
 ), local_prices AS (
  SELECT category,terms,count(*) AS n,count(DISTINCT source) AS portals,max(last_seen) AS latest,
-   CASE WHEN count(*)>=10 THEN round(percentile_cont(.25) WITHIN GROUP (ORDER BY rate)) END AS low,
-   CASE WHEN count(*)>=10 THEN round(percentile_cont(.5) WITHIN GROUP (ORDER BY rate)) END AS median,
-   CASE WHEN count(*)>=10 THEN round(percentile_cont(.75) WITHIN GROUP (ORDER BY rate)) END AS high
+   CASE WHEN count(*)>=10 THEN round((percentile_cont(.25) WITHIN GROUP (ORDER BY rate))::numeric,2) END AS low,
+   CASE WHEN count(*)>=10 THEN round((percentile_cont(.5) WITHIN GROUP (ORDER BY rate))::numeric,2) END AS median,
+   CASE WHEN count(*)>=10 THEN round((percentile_cont(.75) WITHIN GROUP (ORDER BY rate))::numeric,2) END AS high
  FROM priced WHERE neighborhood=@district GROUP BY category,terms
 )
  SELECT jsonb_build_object('benchmarks',coalesce(jsonb_agg(to_jsonb(b) ORDER BY n DESC,category,terms),'[]'::jsonb))

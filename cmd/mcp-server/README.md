@@ -43,7 +43,7 @@ A hosted agent without local process access cannot reach this stdio connection. 
 | Is the asking rate typical? | `compare_offer` | Same district, type, VAT label and area band. Requires ten peers for a median |
 | How did prices evolve? | `get_market_history`, `get_market_trends` | Daily portal snapshots and matched-ad changes answer different questions. Preserve gaps |
 | Which businesses and stops are nearby? | `search_places`, `search_transit` | Operational records with coordinates, and stop IDs. Distances are straight-line. Business scrapes can be older than the ads. Transit service dates are unavailable |
-| What planning data covers this point? | `get_location_context` | SofiaPlan layers that intersect the point. Check each vintage |
+| Which neighborhood covers this point? | `get_location_context` | Coordinates and SofiaPlan neighborhood properties where available |
 | Which spaces were entered manually? | `list_retail_listings` | Separate records with unconfirmed transaction type and availability |
 
 The MCP server retains two experimental tools for existing clients. The workspace analyst excludes `get_saturation` and `get_opportunity_heatmap` because those scores cannot substantiate site performance. The analyst covers the listed datasets. It does not expose every PostGIS layer, regional sales, private browser watchlists or raw backups.

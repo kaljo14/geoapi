@@ -72,9 +72,9 @@ func saturationHandler(client *Client) server.ToolHandlerFunc {
 func heatmapTool() mcp.Tool {
 	return mcp.NewTool("get_opportunity_heatmap",
 		mcp.WithDescription(
-			"Get a grid of opportunity scores for an area. Each cell has an anchor_score "+
-				"(transit proximity), comp_penalty (existing competitors), and composite score. "+
-				"Exploratory model only. These scores do not establish demand, actual traffic or business success.",
+			"Deprecated score grid retained for compatibility. Transit and pedestrian inputs are historical. "+
+				"These scores do not establish demand, actual traffic or business success. "+
+				"Остаряла оценка с исторически данни за транспорт и пешеходно движение.",
 		),
 		mcp.WithNumber("min_lat", mcp.Min(-90), mcp.Max(90), mcp.Required(), mcp.Description("South boundary latitude")),
 		mcp.WithNumber("min_lng", mcp.Min(-180), mcp.Max(180), mcp.Required(), mcp.Description("West boundary longitude")),
@@ -126,9 +126,8 @@ func heatmapHandler(client *Client) server.ToolHandlerFunc {
 func locationContextTool() mcp.Tool {
 	return mcp.NewTool("get_location_context",
 		mcp.WithDescription(
-			"Get available SofiaPlan layers for a location in Sofia: zoning, metro catchment, "+
-				"demographics, flood risk, building density, walkability, and more when present. Dates vary by layer. "+
-				"Пълен градски контекст за локация в София.",
+			"Get the coordinates and SofiaPlan neighborhood properties where available. "+
+				"Координати и данни за квартала по Софияплан при наличие.",
 		),
 		mcp.WithNumber("lat", mcp.Min(-90), mcp.Max(90), mcp.Required(), mcp.Description("Latitude (географска ширина)")),
 		mcp.WithNumber("lng", mcp.Min(-180), mcp.Max(180), mcp.Required(), mcp.Description("Longitude (географска дължина)")),
