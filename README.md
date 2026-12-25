@@ -1,5 +1,7 @@
 # GeoPulse · Sofia listing collection
 
+[Connect a read-only Sofia market and location analyst](cmd/mcp-server/README.md) using the local MCP server.
+
 For replay backups of future local scans, set `INGEST_ARCHIVE_DIR` to an absolute, writable directory on a persistent worker volume. A successful local apply records a relative `ingestion_runs.artifact_ref` such as `imot_sale/<sha256>.jsonl.gz`. The filename hashes the original file bytes. The database scan hash represents the parsed content. The collector saves validated JSONL before publishing, so a failed publication can leave an unreferenced artifact. Replay accepts plain or gzip-compressed JSONL. Measure compressed daily volume and size retention and backups before enabling an archive on every worker.
 
 Run `scraper/export_observations.sql` with psql and a read-only database role to produce CSV for analysis. Pass `market=sale` or `market=rent` and an inclusive `from_day` and exclusive `until_day` in Sofia time. The export includes failed and quiet runs with blank listing fields. Imot omits identical observations in PostGIS. Use archived scans for exact inventory from those runs as coverage builds.

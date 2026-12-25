@@ -1,11 +1,13 @@
 package mcp
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -18,49 +20,52 @@ type Client struct {
 // NewClient creates a Client pointing at the given base URL.
 func NewClient(baseURL string) *Client {
 	return &Client{
-		base: baseURL,
+		base: strings.TrimRight(baseURL, "/"),
 		client: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout:       30 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
 }
 
-// get performs a GET request and JSON-decodes the response into dst.
-func (c *Client) get(path string, query url.Values, dst any) error {
+func (c *Client) getContext(ctx context.Context, path string, query url.Values, dst any) error {
 	u := c.base + path
 	if len(query) > 0 {
 		u += "?" + query.Encode()
 	}
 
-	resp, err := c.client.Get(u)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+	if err != nil {
+		return fmt.Errorf("invalid GeoPulse API URL")
+	}
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return fmt.Errorf("http get %s: %w", path, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if resp.StatusCode >= 400 {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("http %d from %s: %s", resp.StatusCode, path, body)
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("HTTP %d from %s. Data unavailable, do not report zero matches", resp.StatusCode, path)
 	}
-
-	return json.NewDecoder(resp.Body).Decode(dst)
-}
-
-// ListPlaces calls GET /api/places with optional category and tag filters.
-func (c *Client) ListPlaces(category, tag string) (json.RawMessage, error) {
-	q := url.Values{}
-	if category != "" {
-		q.Set("category", category)
+	if view := query.Get("view"); view != "" && resp.Header.Get("X-Market-View") != view {
+		return fmt.Errorf("GeoPulse did not confirm market view %q", view)
 	}
-	if tag != "" {
-		q.Set("tag", tag)
+	// Places includes raw reviews and photos even for category searches.
+	const maxBody = 32 << 20
+	body := &io.LimitedReader{R: resp.Body, N: maxBody + 1}
+	dec := json.NewDecoder(body)
+	dec.UseNumber()
+	if err := dec.Decode(dst); err != nil {
+		return fmt.Errorf("invalid response from %s: %w", path, err)
 	}
-	var result json.RawMessage
-	return result, c.get("/api/places", q, &result)
+	if dec.Decode(new(any)) != io.EOF || body.N == 0 {
+		return fmt.Errorf("unexpected or oversized response from %s", path)
+	}
+	return nil
 }
 
 // GetSaturation calls GET /api/saturation.
-func (c *Client) GetSaturation(lat, lng, radius float64, category string) (json.RawMessage, error) {
+func (c *Client) GetSaturation(ctx context.Context, lat, lng, radius float64, category string) (json.RawMessage, error) {
 	q := url.Values{
 		"lat":    {fmt.Sprintf("%f", lat)},
 		"lng":    {fmt.Sprintf("%f", lng)},
@@ -70,11 +75,12 @@ func (c *Client) GetSaturation(lat, lng, radius float64, category string) (json.
 		q.Set("category", category)
 	}
 	var result json.RawMessage
-	return result, c.get("/api/saturation", q, &result)
+	err := c.getContext(ctx, "/api/saturation", q, &result)
+	return result, err
 }
 
 // GetHeatmap calls GET /api/heatmap.
-func (c *Client) GetHeatmap(minLat, minLng, maxLat, maxLng, cellSize float64, category string) (json.RawMessage, error) {
+func (c *Client) GetHeatmap(ctx context.Context, minLat, minLng, maxLat, maxLng, cellSize float64, category string) (json.RawMessage, error) {
 	q := url.Values{
 		"min_lat":   {fmt.Sprintf("%f", minLat)},
 		"min_lng":   {fmt.Sprintf("%f", minLng)},
@@ -86,21 +92,24 @@ func (c *Client) GetHeatmap(minLat, minLng, maxLat, maxLng, cellSize float64, ca
 		q.Set("category", category)
 	}
 	var result json.RawMessage
-	return result, c.get("/api/heatmap", q, &result)
+	err := c.getContext(ctx, "/api/heatmap", q, &result)
+	return result, err
 }
 
 // GetLocationContext calls GET /api/sofiaplan/context.
-func (c *Client) GetLocationContext(lat, lng float64) (json.RawMessage, error) {
+func (c *Client) GetLocationContext(ctx context.Context, lat, lng float64) (json.RawMessage, error) {
 	q := url.Values{
 		"lat": {fmt.Sprintf("%f", lat)},
 		"lng": {fmt.Sprintf("%f", lng)},
 	}
 	var result json.RawMessage
-	return result, c.get("/api/sofiaplan/context", q, &result)
+	err := c.getContext(ctx, "/api/sofiaplan/context", q, &result)
+	return result, err
 }
 
 // ListRetailListings calls GET /api/retail-listings.
-func (c *Client) ListRetailListings() (json.RawMessage, error) {
+func (c *Client) ListRetailListings(ctx context.Context) (json.RawMessage, error) {
 	var result json.RawMessage
-	return result, c.get("/api/retail-listings", nil, &result)
+	err := c.getContext(ctx, "/api/retail-listings", nil, &result)
+	return result, err
 }
