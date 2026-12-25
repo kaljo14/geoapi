@@ -8,7 +8,7 @@ RUN CGO_ENABLED=0 go build -o /geopulse ./cmd/ && CGO_ENABLED=0 go build -o /met
 FROM build AS collector-build
 RUN CGO_ENABLED=0 go build -o /ingest ./cmd/ingest
 
-FROM alpine:3.22 AS local-collector
+FROM alpine:3.24 AS local-collector
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
 WORKDIR /app
 COPY --from=collector-build /ingest /ingest
@@ -20,7 +20,7 @@ COPY scraper/recovery.py scraper/scrape_address.py scraper/scrape_bgproperties.p
 USER 65532:65532
 ENTRYPOINT ["/ingest", "collect", "--live", "--shadow"]
 
-FROM alpine:3.22
+FROM alpine:3.24
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
 COPY scraper/gallery.py scraper/location_evidence.py scraper/scrape_address.py scraper/recovery.py /scraper/
 COPY --from=build /geopulse /geopulse
