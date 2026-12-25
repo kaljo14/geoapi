@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"go.uber.org/zap"
@@ -18,12 +19,25 @@ func TestSettlementNames(t *testing.T) {
 	require.NotEqual(t, settlementName("Elin Pelin"), settlementName("Gara Elin Pelin"))
 }
 
+func TestOblastAskingSchedule(t *testing.T) {
+	now := time.Date(2026, 12, 24, 9, 5, 0, 0, time.UTC)
+	sources := []string{"address_oblast_sale", "imot_oblast_sale"}
+	before := oblastAskingDue(now.Add(-time.Second), sources)
+	require.Equal(t, "2026-12-24T02:05:00Z", before["address_oblast_sale"].Format(time.RFC3339))
+	require.Equal(t, "2026-12-24T07:05:00Z", before["imot_oblast_sale"].Format(time.RFC3339))
+	require.Equal(t, "2026-12-24T08:05:00Z", oblastAskingDue(now, sources)["address_oblast_sale"].Format(time.RFC3339))
+}
+
 func TestRegionCannotFallThroughToCity(t *testing.T) {
 	for _, test := range []struct {
 		sale  bool
 		query string
 	}{
 		{false, "region=oblast&view=inventory"},
+		{false, "region=oblast&view=summary"},
+		{false, "region=oblast&view=watchlist"},
+		{false, "region=oblast&view=analytics"},
+		{false, "region=oblast&view=analytics-history"},
 		{true, "region=oblast"},
 		{true, "region=oblast&view=map"},
 		{true, "region=oblast&view=comparables"},

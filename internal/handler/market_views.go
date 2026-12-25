@@ -39,7 +39,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	}
 	view := q.Get("view")
 	if q.Has("region") || q.Has("settlement") {
-		allowed := []string{"viewport", "inventory", "no-pin", "facets", "activity", "archive", "version", "detail"}
+		allowed := []string{"viewport", "inventory", "no-pin", "facets", "summary", "activity", "archive",
+			"version", "detail", "watchlist", "analytics", "analytics-history"}
 		if !sale || q.Get("region") != "oblast" || !slices.Contains(allowed, view) {
 			http.Error(w, "Invalid regional market view", http.StatusBadRequest)
 			return true
@@ -64,9 +65,6 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 
 	oblast := q.Get("region") == "oblast"
 	query := marketBase
-	if oblast {
-		query = oblastBase()
-	}
 	if !sale && (view == "archive" || view == "detail") {
 		query = strings.Replace(query, "/* rental archive */", marketRentalArchive, 1)
 	}
@@ -120,6 +118,9 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 	default:
 		query += marketInventoryPage + marketMeta + marketInventoryResult
+	}
+	if oblast {
+		query = oblastQuery(query)
 	}
 
 	// Current observation fields are needed for property filters and cards only.
@@ -425,7 +426,9 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 	}
 	for i, saved := range searches {
 		searches[i].Type = marketType(saved.Type)
-		if !q.Has("region") {
+		if q.Has("region") {
+			searches[i].District = settlementName(saved.District)
+		} else {
 			searches[i].District = cityName(saved.District)
 			searches[i].Query = marketType(cityName(saved.Query))
 		}
@@ -449,7 +452,9 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		reviewed = []string{}
 	}
 	var due map[string]time.Time
-	if view == "analytics" || view == "neighborhood" {
+	if view == "analytics" && q.Get("region") == "oblast" {
+		due = oblastAskingDue(time.Now(), sources)
+	} else if view == "analytics" || view == "neighborhood" {
 		var err error
 		due, err = askingDue(time.Now(), sale)
 		if err != nil {

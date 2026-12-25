@@ -399,10 +399,20 @@ func TestPublication(t *testing.T) {
 			lat, lng := 42.81, 23.21
 			o.Lat, o.Lng, o.Geo = &lat, &lng, "search_api"
 		}
-		_, err = tc.p.process(ctx, db, "collect", true, func() (*scan, error) {
-			return &scan{manifest: manifest{Total: 1, Last: 1, Pages: []int32{1}, Observed: now}, Rows: []observation{o}}, nil
-		})
-		require.NoError(t, err)
+		// Lower one house and one plot by 10%. Only the house belongs in
+		// the regional house feed, even when both ads share a settlement.
+		collect := func(at time.Time, price string) {
+			t.Helper()
+			o.Price = &price
+			_, err := tc.p.process(ctx, db, "collect", true, func() (*scan, error) {
+				return &scan{manifest: manifest{Total: 1, Last: 1, Pages: []int32{1}, Observed: at}, Rows: []observation{o}}, nil
+			})
+			require.NoError(t, err)
+		}
+		if tc.p == addressOblast || tc.p == bgOblast {
+			collect(now.Add(-24*time.Hour), "200000.00")
+		}
+		collect(now, "180000.00")
 	}
 	regional := "&region=oblast&settlement=Kostinbrod"
 	for _, kind := range []string{"Houses", "Къща", "Къща/Вила", "House", "Villa", "къща", "HOUSE"} {
@@ -423,6 +433,39 @@ func TestPublication(t *testing.T) {
 	require.Len(t, bounded("&region=oblast&settlement=Samokov&bounds=22,42,25,44", "viewport")["offers"], 0)
 	require.Len(t, bounded("&region=oblast&offer_source=address&offer=100", "detail")["offers"], 1)
 	require.Len(t, bounded("&region=oblast", "facets")["areas"], 1)
+	houses := regional + "&type=Houses"
+	regionSummary := bounded(houses, "summary")
+	require.EqualValues(t, 3, regionSummary["active"])
+	require.EqualValues(t, 1, regionSummary["counts"].(map[string]any)["cut"])
+	require.Len(t, bounded(regional+"&kind=cut", "activity")["events"], 2)
+	require.Empty(t, bounded(houses+"&kind=cut&percent=11", "activity")["events"])
+	require.Empty(t, bounded("&region=oblast&settlement=Svoge&type=Houses&kind=cut", "activity")["events"])
+	houseCuts := bounded(houses+"&kind=cut&percent=10", "activity")["events"].([]any)
+	require.Len(t, houseCuts, 1)
+	require.EqualValues(t, 100, houseCuts[0].(map[string]any)["offer_id"])
+	house := bounded(houses+"&offer_source=address&offer=100", "detail")["offers"].([]any)[0].(map[string]any)
+	require.EqualValues(t, 1, house["asking"].(map[string]any)["cuts"])
+	houseStats := bounded(houses+"&part=overview", "analytics")
+	require.EqualValues(t, 1, houseStats["reduced_listings"])
+	require.EqualValues(t, 3, houseStats["pricing"].(map[string]any)["priced"])
+	require.Len(t, houseStats["reductions"], 1)
+	require.EqualValues(t, -10, houseStats["reductions"].([]any)[0].(map[string]any)["largest"])
+	require.Equal(t, houseStats["daily"], bounded(houses+"&part=comparison", "analytics")["daily"])
+	houseHistory := bounded(houses+"&source=address", "analytics-history")["history"].([]any)
+	require.NotEmpty(t, houseHistory)
+	require.EqualValues(t, 1, houseHistory[len(houseHistory)-1].(map[string]any)["active"])
+	regionWatch := httptest.NewRecorder()
+	saleHandler(regionWatch, httptest.NewRequest(http.MethodPost, "/api/sale-offers",
+		strings.NewReader(`{"view":"watchlist","region":"oblast","type":"Houses","searches":"[{\"district\":\"Kostinbrod\",\"source\":\"address\"}]"}`)))
+	require.Equal(t, http.StatusOK, regionWatch.Code, regionWatch.Body.String())
+	var watched struct {
+		Offers []struct {
+			ID int `json:"offer_id"`
+		}
+	}
+	require.NoError(t, json.Unmarshal(regionWatch.Body.Bytes(), &watched))
+	require.Len(t, watched.Offers, 1)
+	require.Equal(t, 100, watched.Offers[0].ID)
 	_, interrupted := addressSale.process(ctx, db, "collect", true, func() (*scan, error) {
 		addressSale.progress(ctx, db, "scan-progress pages 300 305")
 		progress := bounded("", "version")["scan_progress"].(map[string]any)
@@ -631,10 +674,11 @@ func TestPublication(t *testing.T) {
  ('v','1.2.3.4',ST_Multi(ST_MakeEnvelope(23.3,42.7,23.301,42.701,4326)));
  WITH fixture AS (
    INSERT INTO ingestion_runs(source,scope_hash,mode,parser_version,status,observed_at,counts)
-   VALUES ('address_sale','comparison','collect','test','complete','2026-05-07 10:00Z','{"total":18}') RETURNING *
+   VALUES ('address_sale','comparison','collect','test','complete',now(),'{"total":18}') RETURNING *
  ), observations AS (
    INSERT INTO offer_observations(run_id,source,external_id,observed_at,canonical_url,fields,content_hash,geo_source,quality)
    SELECT r.id,r.source,n::text,r.observed_at,'https://address.bg/offer'||n,jsonb_build_object(
+      'currency','EUR','transaction','sale','period','total',
       'neighborhood',CASE WHEN n=8812 THEN 'West' ELSE 'East' END,
       'property_type',CASE WHEN n=8800 THEN 'Четиристаен апартамент' WHEN n=8813 THEN 'Office' ELSE '3-bedroom apartment' END,
       'area_sqm',CASE WHEN n=8810 THEN 120 ELSE 100 END,
@@ -649,7 +693,9 @@ func TestPublication(t *testing.T) {
     CASE WHEN external_id IN ('8800','8801') THEN ST_SetSRID(ST_Point(23.3005,42.7005),4326) END,
     CASE WHEN external_id='8811' THEN 1 ELSE 0 END,
     CASE WHEN external_id IN ('8800','8816','8817') THEN '00000000-0000-0000-0000-000000000003'::uuid END
- FROM observations`)
+ FROM observations;
+ -- Neighborhood prices require the latest complete scan and comparable terms.
+ UPDATE sources SET last_successful_cursor=now() WHERE source='address_sale'`)
 	const subject = "&offer_source=address&offer=8800"
 	comparison := bounded(subject+"&band=20&limit=3", "comparables")
 	require.Len(t, comparison["offers"], 3)
@@ -713,6 +759,7 @@ func TestPublication(t *testing.T) {
 		for _, name := range labels[:3] {
 			district := "&district=" + url.QueryEscape(name)
 			report := bounded(district+"&type=3-bedroom+apartment", "neighborhood")["benchmarks"].([]any)
+			require.Len(t, report, 2)
 			row := report[0].(map[string]any)
 			require.EqualValues(t, 11, row["n"])
 			require.EqualValues(t, 1000, row["median"])
