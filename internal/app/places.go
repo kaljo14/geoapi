@@ -21,41 +21,25 @@ func (a *App) ListPlaces(ctx context.Context, category, tag string) ([]generated
 		if err != nil {
 			return nil, fmt.Errorf("list places by category and tag: %w", err)
 		}
-		places := make([]generated.Place, 0, len(rows))
-		for _, r := range rows {
-			places = append(places, listPlacesByCategoryAndTagRowToPlace(r))
-		}
-		return places, nil
+		return placesFromRows(rows), nil
 	case category != "":
 		rows, err := a.store.ListPlacesByCategory(ctx, pgtype.Text{String: category, Valid: true})
 		if err != nil {
 			return nil, fmt.Errorf("list places by category: %w", err)
 		}
-		places := make([]generated.Place, 0, len(rows))
-		for _, r := range rows {
-			places = append(places, listPlacesByCategoryRowToPlace(r))
-		}
-		return places, nil
+		return placesFromRows(rows), nil
 	case tag != "":
 		rows, err := a.store.ListPlacesByTag(ctx, tag)
 		if err != nil {
 			return nil, fmt.Errorf("list places by tag: %w", err)
 		}
-		places := make([]generated.Place, 0, len(rows))
-		for _, r := range rows {
-			places = append(places, listPlacesByTagRowToPlace(r))
-		}
-		return places, nil
+		return placesFromRows(rows), nil
 	default:
 		rows, err := a.store.ListPlaces(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("list places: %w", err)
 		}
-		places := make([]generated.Place, 0, len(rows))
-		for _, r := range rows {
-			places = append(places, listPlacesRowToPlace(r))
-		}
-		return places, nil
+		return placesFromRows(rows), nil
 	}
 }
 
@@ -64,7 +48,7 @@ func (a *App) GetPlace(ctx context.Context, placeID string) (*generated.Place, e
 	if err != nil {
 		return nil, fmt.Errorf("get place: %w", err)
 	}
-	p := getPlaceRowToPlace(row)
+	p := placeFromReadRow(store.ListPlacesRow(row))
 	return &p, nil
 }
 
@@ -86,7 +70,7 @@ func (a *App) CreatePlace(ctx context.Context, req generated.CreatePlaceRequest)
 	if err != nil {
 		return nil, fmt.Errorf("create place: %w", err)
 	}
-	p := createPlaceRowToPlace(row)
+	p := placeFromWriteRow(row)
 	return &p, nil
 }
 
@@ -107,7 +91,7 @@ func (a *App) UpdatePlace(ctx context.Context, placeID string, req generated.Upd
 	if err != nil {
 		return nil, fmt.Errorf("update place: %w", err)
 	}
-	p := updatePlaceRowToPlace(row)
+	p := placeFromWriteRow(store.CreatePlaceRow(row))
 	return &p, nil
 }
 
