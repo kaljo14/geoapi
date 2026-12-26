@@ -177,7 +177,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 		}
 		// A generic prepared plan cannot discard unused optional predicates.
 		// The same query serves everything from one district to both full markets.
-		if filteredEvents || view == "analytics" || view == "analytics-history" {
+		if filteredEvents || view == "analytics" || view == "analytics-history" || (oblast && view == "facets") {
 			if _, err := tx.Exec(ctx, "SET LOCAL plan_cache_mode = force_custom_plan"); err != nil {
 				return err
 			}

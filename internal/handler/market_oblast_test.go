@@ -15,8 +15,15 @@ func TestSettlementNames(t *testing.T) {
 		require.Equal(t, "Костинброд", settlementName(name))
 	}
 	require.NotEqual(t, settlementName("гр. Костенец"), settlementName("с.Костенец"))
-	require.Equal(t, settlementName("с. Гара Елин Пелин"), settlementName("village Gara Elin Pelin"))
-	require.NotEqual(t, settlementName("Elin Pelin"), settlementName("Gara Elin Pelin"))
+	for _, name := range []string{
+		"с. Гара Елин Пелин", "village Gara Elin Pelin", "Gara Elin Pelin",
+		"с. Елин Пелин", "с.Елин Пелин", "village Elin Pelin", "village of Elin Pelin", "Elin Pelin village",
+	} {
+		require.Equal(t, "Гара Елин Пелин", settlementName(name), name)
+	}
+	for _, name := range []string{"Elin Pelin", "гр. Елин Пелин", "city Elin Pelin"} {
+		require.Equal(t, "Елин Пелин", settlementName(name), name)
+	}
 }
 
 func TestOblastAskingSchedule(t *testing.T) {

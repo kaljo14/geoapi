@@ -29,11 +29,17 @@ var settlementAliases = func() map[string]string {
 		aliases[strings.ToLower(canonical)] = canonical
 		for _, prefix := range []string{"гр.", "гр. ", "city ", "с.", "с. ", "village ", "village of "} {
 			label := canonical
-			if canonical == "Костенец" {
-				if strings.HasPrefix(prefix, "с.") || strings.HasPrefix(prefix, "village") {
+			village := strings.HasPrefix(prefix, "с.") || strings.HasPrefix(prefix, "village")
+			switch canonical {
+			case "Костенец":
+				if village {
 					label = "с. Костенец"
 				} else {
 					label = "гр. Костенец"
+				}
+			case "Елин Пелин":
+				if village {
+					label = "Гара Елин Пелин"
 				}
 			}
 			aliases[prefix+name] = label
