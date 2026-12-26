@@ -1,9 +1,11 @@
 import unittest
+from unittest.mock import Mock
 
 import scrape_imot as imot
 
 NOW = '2026-04-04T10:00:00Z'
 URL = imot.SALE + '/moderno-predgradie'
+RENT = imot.RENT + '/zona-b-19'
 
 
 def sample(serial=101, floor=2, area='80'):
@@ -25,7 +27,123 @@ def result():
     </div>"""
 
 
+def rental(i):
+    code = f"2d{170000000000000 + i}"
+    return dict(sample(i), code=code, title="Дава под наем ОФИС", area=str(45 + i),
+                url=f"//www.imot.bg/obiava-{code}-dava-pod-naem-ofis-grad-sofiya-zona-b-19",
+                district="град София, Зона Б-19", signature=None)
+
+
+def short_page():
+    # Page 2 advertises 31 cards, but only 30 are visible.
+    cards = ''.join(f"""<div class="item" id="ida{r['code']}">
+        <a class="title" href="{r['url']}">{r['title']}<location>{r['district']}</location></a>
+        <div class="price">500 €</div><div class="info">{r['area']} кв.м</div></div>"""
+                    for r in map(rental, range(40, 70)))
+    return f"""<link rel="canonical" href="{RENT}/p-2">
+        <div class="SearchInfoLine">41 - 71 от общо 71 обяви</div>{cards}"""
+
+
 class ImotTests(unittest.TestCase):
+    def test_short_rental_page_refreshes_entire_district(self):
+        rows = [rental(i) for i in range(71)]
+        def load(url):
+            if url == RENT:
+                return 71, [rental(99), *rows[1:40]]
+            return imot.page_data(short_page(), url)
+
+        fresh = Mock(side_effect=[(71, rows[:40]), (71, rows[40:])])
+        header, *ads = imot.collect({'zona-b-19': 71}, load, NOW, False, refresh=fresh)
+        self.assertEqual([call.args[0] for call in fresh.call_args_list], [RENT, RENT+'/p-2'])
+        self.assertEqual(header['pages'], [40, 31])
+        self.assertEqual([ad['offer_id'] for ad in ads], [int(row['code'][2:]) for row in rows])
+
+    def test_persistent_mismatch_rebuilds_only_from_valid_ranges(self):
+        rows = [rental(i) for i in range(71)]
+        pages = {RENT: (71, rows[:40]), RENT+'?kv_max=80': (36, rows[:36]),
+                 RENT+'?kv_min=80': (36, rows[35:])}
+        def load(url):
+            if url == RENT+'/p-2':
+                return imot.page_data(short_page(), url)
+            return pages[url]
+
+        header, *ads = imot.collect({'zona-b-19': 71}, load, NOW, False)
+        self.assertEqual(header['pages'], [36, 35])
+        self.assertEqual(header['total'], 71)
+        self.assertEqual([ad['offer_id'] for ad in ads], [int(row['code'][2:]) for row in rows])
+
+        # Neither an exact count with a swapped ID nor a small gap is safe.
+        for replacement in ([*rows[35:40], rental(99), *rows[41:]], rows[35:-1]):
+            pages[RENT+'?kv_min=80'] = (len(replacement), replacement)
+            with self.assertRaisesRegex(imot.CatalogueMoved, 'rental split'):
+                imot.read_district(load, RENT)
+        pages[RENT+'?kv_min=80'] = (36, rows[35:])
+        pages[RENT+'?kv_max=80'] = (36, [dict(rental(99), area='45'), *rows[1:36]])
+        with self.assertRaisesRegex(imot.CatalogueMoved, 'missing 1 visible'):
+            imot.read_district(load, RENT)
+        pages[RENT+'?kv_max=80'] = (36, rows[:36])
+        pages[RENT+'?kv_min=80'] = (36, [dict(rows[35], floor=3), *rows[36:]])
+        with self.assertRaisesRegex(ValueError, 'conflicting Imot ID'):
+            imot.collect({'zona-b-19': 71}, load, NOW, False)
+        pages[RENT+'?kv_min=80'] = (None, rows[35:])
+        with self.assertRaisesRegex(imot.CatalogueMoved, 'exceeds district total'):
+            imot.read_district(load, RENT)
+
+    def test_extra_rental_card_cannot_replace_a_real_listing(self):
+        rows = [rental(i) for i in range(69)]
+        pages = {RENT: (69, rows[:40]), RENT+'?kv_max=80': (36, rows[:36]),
+                 RENT+'?kv_min=80': (34, rows[35:])}
+        body = short_page().replace('41 - 71 от общо 71', '41 - 69 от общо 69')
+        def load(url):
+            return imot.page_data(body, url) if url == RENT+'/p-2' else pages[url]
+
+        with self.assertRaisesRegex(imot.CatalogueMoved, 'missing 1 visible'):
+            imot.read_district(load, RENT)
+        # A repeated boundary card, on the other hand, is accounted for.
+        body = body.replace(rental(69)['code'], rental(68)['code'])
+        header, *ads = imot.collect({'zona-b-19': 69}, load, NOW, False)
+        self.assertEqual(header['pages'], [36, 33])
+        self.assertEqual(len(ads), 69)
+
+    def test_deferred_rental_starts_fresh_and_stops_after_one_revisit(self):
+        def moving(url):
+            if url == RENT:
+                return 71, [rental(i) for i in range(40)]
+            if url == RENT+'/p-2':
+                return imot.page_data(short_page(), url)
+            return 0, []
+
+        fresh = Mock(side_effect=moving)
+        with self.assertRaisesRegex(imot.CatalogueMoved, 'rental split'):
+            imot.collect({'zona-b-19': 71}, moving, NOW, False, refresh=fresh)
+        self.assertEqual(sum(call.args == (RENT,) for call in fresh.call_args_list), 3)
+
+        # The next district completes while the first one is deferred.
+        calls = []
+        def load(url):
+            calls.append(url)
+            if url.endswith('/other'):
+                return 1, [rental(90)]
+            if imot.RENT+'/other' not in calls:
+                return moving(url)
+            start = 0 if url == RENT else 40
+            return 71, [rental(i) for i in range(start, min(start + 40, 71))]
+        header, *ads = imot.collect({'zona-b-19': 71, 'other': 1}, load, NOW, False)
+        self.assertEqual(header['pages'], [1, 40, 31])
+        self.assertEqual(len(ads), 72)
+        self.assertEqual(calls[-3:], [imot.RENT+'/other', RENT, RENT+'/p-2'])
+
+    def test_invalid_rental_html_and_sales_do_not_trigger_repair(self):
+        for url, body in [(RENT+'/p-2', short_page().replace('zona-b-19', 'another')),
+                          (RENT+'/p-2', short_page().replace('41 - 71', '42 - 71')),
+                          (RENT+'/p-2', short_page().replace('class="price"', 'class="other"')),
+                          (URL, result().replace('1 - 1 от общо 1', '1 - 2 от общо 2'))]:
+            fresh = Mock()
+            with self.assertRaises(ValueError) as caught:
+                imot.read_district(lambda u: imot.page_data(body, u), url, fresh)
+            self.assertNotIsInstance(caught.exception, imot.CatalogueMoved)
+            fresh.assert_not_called()
+
     def test_plot(self):
         total, items = imot.page_data(result(), URL)
         self.assertEqual(total, 1)

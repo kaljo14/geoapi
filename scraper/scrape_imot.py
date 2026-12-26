@@ -65,6 +65,19 @@ def card(node, *, oblast=False):
                 signature=signature)
 
 
+class CatalogueMoved(recovery.Recoverable):
+    """The portal changed while a district was being read."""
+
+
+class RentalCountMismatch(CatalogueMoved):
+    """A valid rental result range disagrees with the visible cards."""
+
+    def __init__(self, message, total, rows):
+        super().__init__(message)
+        self.total = total
+        self.visible = {row['code'] for row in rows}
+
+
 def page_data(body, url):
     doc = html.fromstring(body)
     lines = doc.xpath('//*[@class="SearchInfoLine"]')
@@ -85,13 +98,15 @@ def page_data(body, url):
     n = int(path.rsplit('/p-', 1)[1]) if '/p-' in path else 1
     if not match or int(match[1]) != 40*(n-1)+1 or int(match[2]) != min(40*n, int(match[3])):
         raise ValueError(f"wrong Imot page {url}: {line[:64]}")
-    if len(nodes) != int(match[2])-int(match[1])+1:
-        raise ValueError(f"wrong Imot card count {url} {len(nodes)}")
-    return (None if match[4] else int(match[3])), [card(node, oblast=url.startswith(OBLAST + "/")) for node in nodes]
-
-
-class CatalogueMoved(recovery.Recoverable):
-    """The portal changed while a district was being read."""
+    expected = int(match[2]) - int(match[1]) + 1
+    total = None if match[4] else int(match[3])
+    rows = [card(node, oblast=url.startswith(OBLAST + "/")) for node in nodes]
+    if expected <= 0 or len(rows) != expected:
+        message = f"wrong Imot card count {url}: expected {expected}, got {len(rows)}, total {match[3]}{match[4]}"
+        if url.startswith(RENT + "/") and expected > 0 and rows and total is not None and '?' not in url:
+            raise RentalCountMismatch(message, total, rows)
+        raise ValueError(message)
+    return total, rows
 
 
 def district_pages(load, url, low=0, high=None):
@@ -122,7 +137,13 @@ def district_pages(load, url, low=0, high=None):
     seen = set()
     for page in range(1, (total + 39) // 40 + 1):
         if page > 1:
-            reported, rows = load(f"{url}/p-{page}{query}")
+            try:
+                reported, rows = load(f"{url}/p-{page}{query}")
+            except RentalCountMismatch as error:
+                if error.total != total:
+                    raise CatalogueMoved(f"Imot total changed {url}") from error
+                error.visible.update(seen)
+                raise
             if reported != total:
                 raise CatalogueMoved(f"Imot total changed {url}")
         if len(rows) != min(40, total - 40*(page-1)):
@@ -185,14 +206,49 @@ def adapt(item, observed, sale, *, oblast=False):
     return common.with_photos(row, ('https:' + url for url in photos if PHOTO.fullmatch(url)))
 
 
+def recover_rental(load, url, mismatch):
+    # A consistently broken page cannot be trusted, even within the district's
+    # usual drift tolerance. Reconstruct the entire district independently.
+    print(f"Imot checking rental area ranges: {mismatch}", file=sys.stderr)
+
+    def bounded(part):
+        total, rows = load(part)
+        # A subset of an uncapped district cannot legitimately hit a cap.
+        if total is None or total > mismatch.total:
+            raise CatalogueMoved(f"Imot rental split exceeds district total {part}")
+        return total, rows
+
+    batches = []
+    codes = set()
+    for low, high in ((0, 80), (80, None)):
+        subset = set()
+        for batch in district_pages(bounded, url, low, high):
+            ids = {row['code'] for row in batch}
+            if len(ids) != len(batch) or not ids.isdisjoint(subset):
+                raise CatalogueMoved(f"duplicate Imot rental ID within area range {url}")
+            subset.update(ids)
+            batches.append(batch)
+        codes.update(subset)
+    missing = mismatch.visible - codes
+    if len(codes) != mismatch.total or missing:
+        raise CatalogueMoved(f"Imot rental split {url}: {len(codes)} vs {mismatch.total}, "
+                             f"missing {len(missing)} visible IDs")
+    print(f"Imot recovered {url}: {len(codes)} IDs by area", file=sys.stderr)
+    return batches
+
+
 def read_district(load, url, refresh=None):
     # Buffer one district so a moving result set can be retried without
     # leaking the first attempt into the city inventory or page counts.
     try:
         return list(district_pages(load, url))
-    except CatalogueMoved:
-        print(f"Imot retrying changed district {url}", file=sys.stderr)
-        return list(district_pages(refresh or load, url))
+    except CatalogueMoved as error:
+        print(f"Imot retrying changed district {url}: {error}", file=sys.stderr)
+    fresh = refresh or load
+    try:
+        return list(district_pages(fresh, url))
+    except RentalCountMismatch as error:
+        return recover_rental(fresh, url, error)
 
 
 def collect(districts, load, observed, sale, refresh=None, *, oblast=False, refresh_index=None):
@@ -208,7 +264,8 @@ def collect(districts, load, observed, sale, refresh=None, *, oblast=False, refr
         local = set()
         try:
             url = base + '/' + slug
-            batches = read_district(load, url, refresh)
+            reader = refresh if not sale and refresh and position >= len(districts) else load
+            batches = read_district(reader, url, refresh)
             # A resumed district may contain intact pages with stale totals.
             # Refresh before merging so a retry cannot double-count listings.
             if refresh:
@@ -221,7 +278,11 @@ def collect(districts, load, observed, sale, refresh=None, *, oblast=False, refr
                         districts[slug] = expected = updated[slug]
                     batches = read_district(refresh, url)
         except recovery.Recoverable as error:
-            if not sale or position >= len(districts) or len(pending) >= len(districts) + 3:
+            # Give a moving rental district time to settle while scanning its
+            # neighbors. Revisit up to three districts, each at most once.
+            if not sale and not isinstance(error, CatalogueMoved):
+                raise
+            if position >= len(districts) or len(pending) >= len(districts) + 3:
                 raise
             print(f"Imot deferring {slug}: {error}", file=sys.stderr)
             pending.append(slug)
