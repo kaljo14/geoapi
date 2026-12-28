@@ -36,11 +36,10 @@ const marketPropertyFilters = `(@district::text='' OR neighborhood=@district)
 const marketBase = marketWinners + `, listings AS NOT MATERIALIZED (
  SELECT ` + marketListingFields
 
-// located_offers already carries first_seen and only supplies a location rule
-// when the original pin is absent. Avoid joining every winner back to offers.
-// Keep these internal fields out of card JSON and the rental archive UNION.
+// Keep the internal location rule and pricing eligibility out of card JSON
+// and the rental archive UNION.
 const analyticsBase = marketWinners + `, listings AS NOT MATERIALIZED (
- SELECT o.first_seen, o.location_rule, ` + askingTerms + ` AS right_terms, ` + marketListingFields
+ SELECT o.location_rule, ` + askingTerms + ` AS right_terms, ` + marketListingFields
 
 const askingTerms = `(b.fields->>'currency'='EUR' AND
  ((@sale::boolean AND b.fields->>'transaction'='sale' AND b.fields->>'period'='total')
@@ -70,7 +69,7 @@ const marketWinners = `WITH grouped AS (
         OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
 )`
 
-const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o.last_seen, o.missing_count, o.property_group,
+const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o.first_seen, o.last_seen, o.missing_count, o.property_group,
     coalesce(o.location_rule,b.geo_source) AS geo_source, b.canonical_url AS url, b.fields->>'image_url' AS image_url, b.fields->'image_urls' AS image_urls,
     b.fields->'reposts' AS reposts, b.fields->>'property_type' AS property_type,
     coalesce(@aliases::jsonb->>lower(trim(b.fields->>'neighborhood')),trim(b.fields->>'neighborhood')) AS neighborhood, b.fields->>'address_text' AS address_text,
@@ -115,7 +114,7 @@ const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o
 
 const marketRentalArchive = `UNION ALL (
  SELECT DISTINCT ON (a.source,a.offer_id)
-    a.source,a.offer_id::text,'historical',NULL::geometry,a.scraped_at,0,NULL::uuid,
+    a.source,a.offer_id::text,'historical',NULL::geometry,NULL::timestamptz,a.scraped_at,0,NULL::uuid,
     'unknown',a.url,NULL::text,NULL::jsonb,NULL::jsonb,a.property_type,coalesce(@aliases::jsonb->>lower(trim(a.neighborhood)),trim(a.neighborhood)),NULL::text,
     a.area_sqm,NULL::numeric,false,NULL::text,a.price_eur,NULL::numeric,a.floor
  FROM rental_baselines a

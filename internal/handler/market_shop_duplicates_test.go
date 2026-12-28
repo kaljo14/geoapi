@@ -31,7 +31,8 @@ func TestShopDuplicateHints(t *testing.T) {
 	_, err = conn.Exec(ctx, `
  CREATE TEMP TABLE offers(source text,external_id text,current_observation int,property_group uuid,
    missing_count int DEFAULT 0, location geometry(Point,4326),lifecycle text DEFAULT 'active',
-   last_seen timestamptz DEFAULT '2026-03-29 12:00Z', PRIMARY KEY(source,external_id));
+   first_seen timestamptz DEFAULT '2026-03-20 12:00Z',last_seen timestamptz DEFAULT '2026-03-29 12:00Z',
+   PRIMARY KEY(source,external_id));
  CREATE TEMP VIEW located_offers AS SELECT *,NULL::text AS location_rule FROM offers;
  CREATE TEMP TABLE offer_observations(id int PRIMARY KEY,fields jsonb,geo_source text,canonical_url text);
  INSERT INTO offers(source,external_id,current_observation) VALUES ('imot','11',1),('address','11',2),('imot_sale','11',3);
@@ -76,6 +77,8 @@ func TestShopDuplicateHints(t *testing.T) {
 		require.EqualValues(t, 1800, item["price_eur"])
 		require.EqualValues(t, 0, item["floor"])
 		require.Equal(t, "unknown", item["vat"])
+		require.NotEmpty(t, item["first_seen"])
+		require.NotEqual(t, item["first_seen"], item["scraped_at"])
 		require.NotEmpty(t, item["scraped_at"])
 		require.Equal(t, evidence, item["evidence"])
 		require.NotContains(t, item, "lat")

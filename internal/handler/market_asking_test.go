@@ -44,7 +44,9 @@ func TestDetailAsking(t *testing.T) {
  CREATE TEMP TABLE offer_events(id int,run_id int,observation_id int,transition text,old_values jsonb,new_values jsonb);
  CREATE TEMP TABLE rental_baselines(source text,offer_id bigint,scraped_at timestamptz,price_eur numeric,
    area_sqm numeric,url text,property_type text,neighborhood text,floor int);
- INSERT INTO rental_baselines VALUES ('imot',11,'2024-12-01 10:00Z',300,50,'url','Office','Center',1);
+ INSERT INTO rental_baselines VALUES
+   ('imot',11,'2024-12-01 10:00Z',300,50,'url','Office','Center',1),
+   ('imot',12,'2024-12-01 10:00Z',500,50,'url','Office','Center',1);
  INSERT INTO ingestion_runs(id,source,observed_at)
  SELECT i,'imot_sale','2025-01-01 00:00Z'::timestamptz+(i-1)*interval '1 hour' FROM generate_series(1,123) i;
  INSERT INTO ingestion_runs(id,source,observed_at)
@@ -62,19 +64,21 @@ func TestDetailAsking(t *testing.T) {
    ('imot','11',202,NULL,0,NULL,'active','2025-01-01 00:00Z','2025-01-01 01:00Z',NULL);`)
 	type detail struct {
 		Offers []struct {
-			Asking  map[string]any
-			History []any
+			FirstSeen *time.Time `json:"first_seen"`
+			ScrapedAt time.Time  `json:"scraped_at"`
+			Asking    map[string]any
+			History   []any
 		}
 		Events []any
 	}
-	read := func(sale bool) detail {
+	read := func(sale bool, id string) detail {
 		t.Helper()
 		handler := SaleOffers(pool, zaptest.NewLogger(t))
 		if !sale {
 			handler = RentalOffers(pool, zaptest.NewLogger(t), false)
 		}
 		w := httptest.NewRecorder()
-		handler(w, httptest.NewRequest(http.MethodGet, "/?view=detail&offer_source=imot&offer=11", nil))
+		handler(w, httptest.NewRequest(http.MethodGet, "/?view=detail&offer_source=imot&offer="+id, nil))
 		require.Equal(t, http.StatusOK, w.Code, w.Body.String())
 		var got detail
 		require.NoError(t, json.Unmarshal(w.Body.Bytes(), &got))
@@ -87,8 +91,12 @@ func TestDetailAsking(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, time.Date(2025, 1, 1, hour, 0, 0, 0, time.UTC), at.UTC())
 	}
-	ask := func() map[string]any { return read(true).Offers[0].Asking }
-	full := read(true)
+	ask := func() map[string]any { return read(true, "11").Offers[0].Asking }
+	full := read(true, "11")
+	first := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	require.NotNil(t, full.Offers[0].FirstSeen)
+	require.Equal(t, first, full.Offers[0].FirstSeen.UTC())
+	require.Equal(t, first.Add(121*time.Hour), full.Offers[0].ScrapedAt.UTC())
 	require.Len(t, full.Offers[0].History, 100)
 	require.Len(t, full.Events, 50)
 	s := full.Offers[0].Asking
@@ -99,7 +107,11 @@ func TestDetailAsking(t *testing.T) {
 	require.EqualValues(t, 200000, s["last_eur"])
 	require.EqualValues(t, 60, s["cuts"])
 	require.EqualValues(t, 60, s["rises"])
-	rent := read(false).Offers[0].Asking
+	require.Nil(t, read(false, "12").Offers[0].FirstSeen)
+	rental := read(false, "11").Offers[0]
+	require.NotNil(t, rental.FirstSeen)
+	require.Equal(t, first, rental.FirstSeen.UTC()) // Excludes the older baseline.
+	rent := rental.Asking
 	assertHour(rent["first_at"], 0)
 	require.EqualValues(t, 900, rent["first_eur"])
 	require.EqualValues(t, 850, rent["last_eur"])
@@ -112,7 +124,9 @@ func TestDetailAsking(t *testing.T) {
 	exec(`UPDATE offers SET lifecycle='active',missing_count=0 WHERE source='imot_sale';
  DELETE FROM offer_events WHERE id=123;
  UPDATE offer_events SET transition='relisted' WHERE id=119`)
-	relisted := ask()
+	returned := read(true, "11").Offers[0]
+	require.Equal(t, full.Offers[0].FirstSeen, returned.FirstSeen)
+	relisted := returned.Asking
 	assertHour(relisted["first_at"], 118)
 	assertHour(relisted["first_cut_at"], 119)
 	require.EqualValues(t, 1, relisted["cuts"])

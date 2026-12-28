@@ -131,7 +131,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 		}
 		inventoryTail := `    UNION ALL
     SELECT a.source,NULL,false,'unknown',a.offer_id, a.url,NULL::text,NULL::jsonb,NULL::jsonb, NULL::numeric, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
-           a.floor, NULL, NULL, NULL, a.scraped_at, 0, 'historical',NULL::jsonb
+           a.floor, NULL, NULL, NULL, NULL::timestamptz, a.scraped_at, 0, 'historical',NULL::jsonb
     FROM rental_baselines a
     WHERE a.source=ANY($2) AND (NOT $1 OR a.source='address') AND NOT EXISTS (SELECT 1 FROM offers o WHERE o.source=a.source AND o.external_id=a.offer_id::text)`
 		historyCTEs := `, imot_prices AS (
@@ -200,7 +200,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
            b.fields->>'property_type' AS property_type, b.fields->>'neighborhood' AS neighborhood,
            nullif(b.fields->>'area_sqm','')::numeric AS area_sqm, (b.fields->>'price_eur')::numeric AS price_eur,
            (b.fields->>'floor')::int AS floor, ST_Y(o.location) AS lat, ST_X(o.location) AS lng,
-           coalesce(o.location_rule,b.geo_source) AS geo_source, o.last_seen AS scraped_at, o.missing_count, o.lifecycle,
+           coalesce(o.location_rule,b.geo_source) AS geo_source, o.first_seen, o.last_seen AS scraped_at, o.missing_count, o.lifecycle,
            (SELECT jsonb_agg(jsonb_build_object('source',split_part(alt.source,'_',1),
                      'url',alt.canonical_url,'offer_id',alt.external_id::bigint) ORDER BY alt.rank)
             FROM grouped alt WHERE alt.property_group=o.property_group AND alt.rank>1

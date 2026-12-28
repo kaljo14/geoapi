@@ -13,6 +13,15 @@ its portal and scope. Both are false if no completed collection matched.
 The first inventory suppresses initial `new` events. Property filters and
 pagination do not change these flags.
 
+## Listing observation dates
+
+Listing cards expose `first_seen` and `scraped_at` as RFC3339 timestamps for
+the first and last confirmed sightings of that portal's ad ID. An unchanged
+scan advances `scraped_at`. A missed scan or withdrawal leaves it unchanged.
+Price changes and relistings retain `first_seen`, so the observed span can
+include gaps. The original portal publication date is unknown. Historical
+rentals with only a baseline snapshot have a null `first_seen`.
+
 ## Comparable asking prices on an ad
 
 `view=detail` includes `offers[0].asking` for the requested portal and offer ID.

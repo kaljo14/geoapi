@@ -12,7 +12,7 @@ const marketShopDuplicates = `CASE WHEN p.category='Shop' AND p.lifecycle='activ
  AND p.vat IN ('included','excluded','unknown') AND p.neighborhood<>''
  THEN coalesce((
    WITH same_terms AS NOT MATERIALIZED (
-     SELECT o.source,o.external_id,o.last_seen,o.property_group,b.canonical_url,
+     SELECT o.source,o.external_id,o.first_seen,o.last_seen,o.property_group,b.canonical_url,
             (b.fields->>'floor')::int AS floor,b.fields->>'vat' AS vat
      FROM offers o ` + currentObservationLookup + `
      WHERE o.lifecycle='active' AND o.missing_count=0
@@ -28,7 +28,8 @@ const marketShopDuplicates = `CASE WHEN p.category='Shop' AND p.lifecycle='activ
    )
    SELECT jsonb_build_array(jsonb_build_object(
      'source',alt.source,'offer_id',alt.external_id::bigint,'url',alt.canonical_url,
-     'price_eur',p.price_eur,'area_sqm',p.area_sqm,'vat',alt.vat,'floor',alt.floor,'scraped_at',alt.last_seen,
+     'price_eur',p.price_eur,'area_sqm',p.area_sqm,'vat',alt.vat,'floor',alt.floor,
+     'first_seen',alt.first_seen,'scraped_at',alt.last_seen,
      'distance_m',round(metres),'evidence',CASE WHEN metres IS NOT NULL THEN 'nearby_pins'
        WHEN p.floor=alt.floor THEN 'same_floor' ELSE 'same_terms' END))
    FROM alternatives alt JOIN located_offers pin USING(source,external_id)

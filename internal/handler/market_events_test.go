@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -29,7 +30,7 @@ func TestFilteredMarketEvents(t *testing.T) {
  CREATE TEMP TABLE ingestion_runs(id int,source text,scope_hash text,started_at timestamptz,ended_at timestamptz,
    observed_at timestamptz,counts jsonb,status text,mode text);
  CREATE TEMP TABLE offers(source text,external_id text,current_observation int,property_group text,missing_count int,
-   location geometry(Point,4326),lifecycle text,last_seen timestamptz,location_rule text);
+   location geometry(Point,4326),lifecycle text,first_seen timestamptz,last_seen timestamptz,location_rule text);
  CREATE TEMP VIEW located_offers AS SELECT * FROM offers;
  CREATE TEMP TABLE offer_observations(id int PRIMARY KEY,source text,external_id text,geo_source text,canonical_url text,fields jsonb);
  CREATE TEMP TABLE offer_galleries(source text,external_id text,canonical_url text,image_urls jsonb,image_prefix text);
@@ -43,8 +44,8 @@ func TestFilteredMarketEvents(t *testing.T) {
    (4,'address_sale','b','2026-03-30 12:00Z','complete'),
    (5,'address_sale','b','2026-03-31 12:00Z','failed')) r(id,source,scope,at,status);
  INSERT INTO offers VALUES
-   ('address_sale','11',2,NULL,0,NULL,'active','2026-03-29 12:00Z',NULL),
-   ('address_sale','12',3,NULL,3,NULL,'withdrawn','2026-03-28 12:00Z',NULL);
+   ('address_sale','11',2,NULL,0,NULL,'active','2026-03-28 12:00Z','2026-03-29 12:00Z',NULL),
+   ('address_sale','12',3,NULL,3,NULL,'withdrawn','2026-03-28 12:00Z','2026-03-28 12:00Z',NULL);
  INSERT INTO offer_observations
  SELECT id,'address_sale',offer,NULL,NULL,jsonb_build_object('area_sqm',75,'price_eur',price,
    'property_type','Тристаен апартамент','neighborhood','Лозенец')
@@ -66,6 +67,19 @@ func TestFilteredMarketEvents(t *testing.T) {
 	}
 	const district = "&type=2-bedroom+apartment&district=Лозенец"
 	const recent = "&from=2026-03-29T00:00:00Z"
+	// The modern inventory and legacy map projection should agree, even
+	// after a price change and a later scan that missed this ad.
+	for _, view := range []string{"inventory", "unplaced"} {
+		page := read(view, "")
+		require.Len(t, page["offers"], 1)
+		card := page["offers"].([]any)[0].(map[string]any)
+		for field, day := range map[string]int{"first_seen": 28, "scraped_at": 29} {
+			stamp, _ := card[field].(string)
+			at, err := time.Parse(time.RFC3339, stamp)
+			require.NoError(t, err)
+			require.Equal(t, time.Date(2026, 3, day, 12, 0, 0, 0, time.UTC), at.UTC(), "%s %s", view, field)
+		}
+	}
 	for _, view := range []string{"summary", "activity"} {
 		// An old ask matched the budget. The current listing no longer does.
 		for _, window := range []string{"", recent} {

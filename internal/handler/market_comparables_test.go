@@ -37,7 +37,7 @@ func TestShopRentBenchmark(t *testing.T) {
  CREATE TEMP TABLE sources(source text,last_successful_cursor timestamptz);
  CREATE TEMP TABLE ingestion_runs(source text,started_at timestamptz,status text,counts jsonb);
  CREATE TEMP TABLE offers(source text,external_id text,current_observation int,property_group text,missing_count int,
-   location geometry(Point,4326),lifecycle text,last_seen timestamptz,location_rule text);
+   location geometry(Point,4326),lifecycle text,first_seen timestamptz,last_seen timestamptz,location_rule text);
  CREATE TEMP VIEW located_offers AS SELECT * FROM offers;
  CREATE TEMP TABLE offer_observations(id int PRIMARY KEY,source text,external_id text,geo_source text,canonical_url text,fields jsonb);
  CREATE TEMP TABLE offer_galleries(source text,external_id text,canonical_url text,image_urls jsonb,image_prefix text);
@@ -46,7 +46,7 @@ func TestShopRentBenchmark(t *testing.T) {
    CASE WHEN i=2 THEN '1' ELSE i::text END,i,
    CASE WHEN i IN (1,14) THEN 'subject' WHEN i IN (2,15) THEN 'unit' END,
    CASE WHEN i=16 THEN 1 ELSE 0 END,NULL,CASE WHEN i=17 THEN 'withdrawn' ELSE 'active' END,
-   '2026-03-16 00:00Z'::timestamptz + i*interval '1 hour', NULL
+   '2026-03-01 00:00Z', '2026-03-16 00:00Z'::timestamptz + i*interval '1 hour', NULL
  FROM generate_series(1,17) i;
  INSERT INTO offer_observations
  SELECT i,source,external_id,NULL,'url',jsonb_build_object(
