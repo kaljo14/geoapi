@@ -58,12 +58,18 @@ func (f feed) read(name, columns string, visit func(row) error) error {
 	header[0] = strings.TrimPrefix(header[0], "\uFEFF")
 	var indices []int
 	fields := strings.Fields(columns)
-	for _, field := range fields {
+	selected := fields[:0]
+	for _, column := range fields {
+		field, optional := strings.CutSuffix(column, "?")
 		i := slices.Index(header, field)
+		if i < 0 && optional {
+			continue
+		}
 		if i < 0 || slices.Contains(header[i+1:], field) {
 			return fmt.Errorf("%s: missing or duplicate %s column", name, field)
 		}
 		indices = append(indices, i)
+		selected = append(selected, field)
 	}
 	r.ReuseRecord = true
 	record := make(row, len(fields))
@@ -76,7 +82,7 @@ func (f feed) read(name, columns string, visit func(row) error) error {
 			return fmt.Errorf("%s: %w", name, err)
 		}
 		for j, i := range indices {
-			record[fields[j]] = values[i]
+			record[selected[j]] = values[i]
 		}
 		if err := visit(record); err != nil {
 			return fmt.Errorf("%s record %d: %w", name, n, err)

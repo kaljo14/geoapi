@@ -1,0 +1,1 @@
+DROP TABLE sofia_destinations_20261226;
