@@ -133,7 +133,7 @@ func (s siteEdit) validAt(now time.Time) bool {
 		return false
 	}
 	today := now.In(zone).Format(time.DateOnly)
-	if !validSiteLocation(doc["location"], today) {
+	if !validSiteLocation(doc["location"], today) || !validSiteSelection(doc, today) {
 		return false
 	}
 	for _, key := range []string{"sources", "history", "visits", "corrections"} {

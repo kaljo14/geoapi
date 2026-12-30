@@ -190,6 +190,17 @@ func TestPrivateSites(t *testing.T) {
 	call(http.StatusOK, "b", payload("b", 0))
 	require.Contains(t, call(http.StatusOK, "a", ""), "visited")
 	require.NotContains(t, call(http.StatusOK, "b", ""), "visited")
+	// Upgrade an existing record, verify a read after the JSONB round trip,
+	// and keep both the observation and the assumptions private.
+	extra := strings.ReplaceAll(selectionExample, "2026-", "2016-")
+	extended := strings.Replace(payload("a", 2), `"schema":1`, `"schema":1,`+extra, 1)
+	call(http.StatusBadRequest, "a", strings.Replace(extended, `"minutes":15`, `"minutes":0`, 1))
+	require.Contains(t, call(http.StatusOK, "a", extended), `"revision":3`)
+	read := call(http.StatusOK, "a", "")
+	for _, field := range []string{"coffee", "87,50", "Street works", "07:25"} {
+		require.Contains(t, read, field)
+		require.NotContains(t, call(http.StatusOK, "b", ""), field)
+	}
 	_, err = pool.Exec(ctx, `INSERT INTO retail_sites (owner_id,site_id,revision,document) SELECT 'full',gen_random_uuid(),1,'{}'::jsonb FROM generate_series(1,200)`)
 	require.NoError(t, err)
 	call(http.StatusUnprocessableEntity, "full", payload("full", 0))
