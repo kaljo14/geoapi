@@ -27,7 +27,8 @@ func validAskingMap(params url.Values) bool {
 			return false
 		}
 	}
-	return params.Get("view") == "asking-map" && slices.Contains(askingKinds, params.Get("type")) &&
+	kind := params.Get("type")
+	return params.Get("view") == "asking-map" && (kind == "" || slices.Contains(askingKinds, kind)) &&
 		slices.Contains([]string{"included", "excluded", "unknown"}, params.Get("vat"))
 }
 
@@ -196,7 +197,7 @@ func (c *askingMapCache) load(ctx context.Context, pool *pgxpool.Pool, params ur
 func (c *askingMapCache) serve(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, logger *zap.Logger, sale bool) {
 	params := r.URL.Query()
 	if r.Method != http.MethodGet || !validAskingMap(params) {
-		http.Error(w, "Select one Sofia city property type and VAT treatment", http.StatusBadRequest)
+		http.Error(w, "Invalid Sofia city property type or VAT treatment", http.StatusBadRequest)
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 11*time.Second)

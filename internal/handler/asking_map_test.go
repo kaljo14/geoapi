@@ -42,6 +42,13 @@ func TestAskingMapRejectsMixedFilters(t *testing.T) {
 	}
 }
 
+func TestAskingMapAcceptsAllTypes(t *testing.T) {
+	params := url.Values{"view": {"asking-map"}, "vat": {"unknown"}}
+	require.True(t, validAskingMap(params))
+	params.Set("type", "")
+	require.True(t, validAskingMap(params))
+}
+
 func askingPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	db := os.Getenv("RENTAL_TEST_DATABASE_URL")
@@ -146,6 +153,24 @@ func TestAskingMapSample(t *testing.T) {
 	var response askingSnapshot
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &response))
 	require.Equal(t, latest, response.Version)
+
+	all := url.Values{"view": {"asking-map"}, "vat": {"unknown"}}
+	w = httptest.NewRecorder()
+	RentalOffers(pool, zap.NewNop(), false)(w, httptest.NewRequest("GET", "/api/rental-offers?"+all.Encode(), nil))
+	require.Equal(t, 200, w.Code, w.Body.String())
+	var combined askingSnapshot
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &combined))
+	require.NotEqual(t, latest, combined.Version)
+	var combinedRows []testRate
+	require.NoError(t, json.Unmarshal(combined.Districts, &combinedRows))
+	require.Len(t, combinedRows, 2)
+	require.Equal(t, "Лозенец", combinedRows[0].Name)
+	require.Equal(t, 11, combinedRows[0].N)
+	require.NotNil(t, combinedRows[0].Median)
+	require.Equal(t, 6.0, *combinedRows[0].Median)
+	require.Contains(t, combinedRows[0].Members, "address:17")
+	require.NotContains(t, combinedRows[0].Members, "address:19")
+
 	_, err = pool.Exec(ctx, `UPDATE offer_observations SET fields=fields||'{"neighborhood":"Sofia"}' WHERE id=2`)
 	require.NoError(t, err)
 	corrected, rows := load()
