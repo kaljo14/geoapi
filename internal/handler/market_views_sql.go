@@ -91,7 +91,8 @@ const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o
    AND (@location::text='' OR (location IS NOT NULL)=(@location='mapped'))
    AND (@polygon::text IS NULL OR ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(@polygon::text)),location))
    AND (NOT @watched::boolean OR (split_part(l.source,'_',1)||':'||external_id)=ANY(@stars::text[])
-        OR EXISTS (
+        OR CASE WHEN @searchTypes::text[] IS NOT NULL THEN category=ANY(@searchTypes::text[])
+        ELSE EXISTS (
         SELECT FROM jsonb_to_recordset(@searches::jsonb) AS f(source text,type text,district text,location text,query text,max numeric,min numeric,rate numeric,polygon jsonb,
           min_price numeric,max_area numeric,min_rate numeric,vat text)
         WHERE (coalesce(f.source,'')='' OR f.source=split_part(l.source,'_',1))
@@ -109,7 +110,7 @@ const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o
             jsonb_build_object('type','Polygon','coordinates',jsonb_build_array(f.polygon||(f.polygon->0))))),l.location)
             ELSE true END)
           AND (coalesce(f.query,'')='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),lower(f.query))>0)
-   ))
+   ) END)
 )`
 
 const marketRentalArchive = `UNION ALL (
