@@ -31,6 +31,17 @@ func TestTypeOnlySavedSearches(t *testing.T) {
 	}
 }
 
+func TestScopedMarketTypes(t *testing.T) {
+	for _, raw := range []string{"", "[]", "null", `[""]`, `[null]`, `["Shop",12]`, `["` + strings.Repeat("a", 257) + `"]`} {
+		_, err := marketParams(url.Values{"view": {"watchlist"}, "allowed_types": {raw}}, false)
+		require.Error(t, err)
+	}
+	args, err := marketParams(url.Values{"view": {"inventory"}, "allowed_types": {`["Shop","Office"]`}}, false)
+	require.NoError(t, err)
+	require.Equal(t, []string{"Shop", "Office"}, args["allowedTypes"])
+	require.Equal(t, false, args["watched"])
+}
+
 func TestMarketCommercialSearches(t *testing.T) {
 	db := os.Getenv("RENTAL_TEST_DATABASE_URL")
 	if db == "" {
@@ -66,9 +77,13 @@ func TestMarketCommercialSearches(t *testing.T) {
 	equivalent := strings.Replace(commercial, `"Shop"`, `"Shop","min":1`, 1)
 	for _, market := range []string{"rental", "sale"} {
 		t.Run(market, func(t *testing.T) {
+			var scope string
 			matches := func(searches, stars string) []string {
 				t.Helper()
 				q := url.Values{"view": {"inventory"}, "district": {"Лозенец"}, "max_area": {"100"}, "searches": {searches}}
+				if scope != "" {
+					q.Set("allowed_types", scope)
+				}
 				if stars != "" {
 					q.Set("stars", stars)
 				}
@@ -86,6 +101,10 @@ func TestMarketCommercialSearches(t *testing.T) {
 			require.Equal(t, []string{"1", "2", "3", "4"}, matches(commercial, `["address:4","address:5","address:6"]`))
 			require.Equal(t, []string{"4"}, matches("[]", `["address:4"]`))
 			require.Empty(t, matches("[]", ""))
+			scope = `["Shop","Office"]`
+			require.Equal(t, []string{"1", "2"}, matches(`[{}]`, `["address:4"]`))
+			require.Equal(t, []string{"2"}, matches(`[{"type":"Office"}]`, `["address:4"]`))
+			require.Empty(t, matches("[]", `["address:4"]`))
 		})
 	}
 }

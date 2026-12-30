@@ -125,7 +125,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 
 	// Current observation fields are needed for property filters and cards only.
 	// Counts, grids, and unfiltered event membership can use the offers table alone.
-	hasPropertyFilter := q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
+	hasPropertyFilter := q.Has("allowed_types") || q.Get("settlement") != "" || q.Get("district") != "" || q.Get("type") != "" || q.Get("query") != "" ||
 		q.Get("min") != "" || q.Get("max") != "" || q.Get("rate") != "" || q.Has("stars") || q.Has("searches") ||
 		q.Get("min_price") != "" || q.Get("max_area") != "" || q.Get("min_rate") != "" || q.Get("vat") != ""
 	// Combined property filters can make the planner start at historical
@@ -139,8 +139,8 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	trends := view == "analytics" && q.Get("part") != "overview" && q.Get("part") != "comparison"
 	// Commercial map counts and cards must look up current observations
 	// only. Scanning every historical observation can exceed the map timeout.
-	typedListings := !oblast && (q.Has("searches") || q.Get("type") != "") &&
-		(view == "viewport" || view == "inventory" || view == "no-pin")
+	typedListings := !oblast && (q.Has("allowed_types") || q.Has("searches") || q.Get("type") != "") &&
+		(view == "viewport" || view == "inventory" || view == "no-pin" || view == "watchlist")
 	if typedListings && view == "viewport" {
 		// Count and map the same narrow set of winning IDs and locations once.
 		query = strings.Replace(query, "viewport_base AS NOT MATERIALIZED", "viewport_base AS MATERIALIZED", 1)
@@ -404,6 +404,21 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 			return nil, invalid
 		}
 	}
+	// Limit the union of starred listings and saved rules to the current
+	// workspace. An unrestricted brief must still respect that boundary.
+	var allowedTypes []string
+	if q.Has("allowed_types") {
+		raw := q.Get("allowed_types")
+		if len(raw) > 8192 || json.Unmarshal([]byte(raw), &allowedTypes) != nil || len(allowedTypes) == 0 || len(allowedTypes) > 50 {
+			return nil, invalid
+		}
+		for i, typ := range allowedTypes {
+			if strings.TrimSpace(typ) == "" || len(typ) > 256 {
+				return nil, invalid
+			}
+			allowedTypes[i] = marketType(typ)
+		}
+	}
 	watched := q.Has("stars") || q.Has("searches") || view == "watchlist"
 	stars := []string{}
 	if raw := q.Get("stars"); raw != "" {
@@ -497,6 +512,7 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],
 		"min_price": nums["min_price"], "max_area": nums["max_area"], "min_rate": nums["min_rate"], "vat": q.Get("vat"),
 		"polygon": polygon, "bounds": bounds, "cluster": q.Get("cluster") == "1", "pins": q.Get("pins") == "1",
-		"watched": watched, "stars": stars, "searchTypes": searchTypes, "searches": string(encodedSearches), "reviewed": reviewed,
+		"allowedTypes": allowedTypes,
+		"watched":      watched, "stars": stars, "searchTypes": searchTypes, "searches": string(encodedSearches), "reviewed": reviewed,
 	}, nil
 }

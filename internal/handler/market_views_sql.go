@@ -90,6 +90,7 @@ const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o
    AND ` + marketPropertyFilters + `
    AND (@location::text='' OR (location IS NOT NULL)=(@location='mapped'))
    AND (@polygon::text IS NULL OR ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(@polygon::text)),location))
+   AND (@allowedTypes::text[] IS NULL OR category=ANY(@allowedTypes::text[]))
    AND (NOT @watched::boolean OR (split_part(l.source,'_',1)||':'||external_id)=ANY(@stars::text[])
         OR CASE WHEN @searchTypes::text[] IS NOT NULL THEN category=ANY(@searchTypes::text[])
         ELSE EXISTS (
