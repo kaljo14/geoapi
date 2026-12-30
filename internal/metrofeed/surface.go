@@ -16,17 +16,27 @@ import (
 // Sofia leaves direction_id blank. The ordered stops identify the destination.
 type SurfaceDay struct {
 	metadata
-	Stops    map[string]*SurfaceStop `json:"stops"`
-	Shapes   map[string][][2]float64 `json:"shapes"`
-	Patterns []SurfacePattern        `json:"patterns"`
+	ServiceHours int                     `json:"service_hours"`
+	Pickups      []SurfacePickup         `json:"-"`
+	Stops        map[string]*SurfaceStop `json:"stops"`
+	Shapes       map[string][][2]float64 `json:"shapes"`
+	Patterns     []SurfacePattern        `json:"patterns"`
+}
+
+// Trip is a snapshot-local index assigned in sorted GTFS trip_id order.
+// Only the database needs trip identity across platforms.
+type SurfacePickup struct {
+	Stop, Route string
+	Hour, Trip  int
 }
 type SurfaceStop struct {
-	Mode      string     `json:"mode"`
-	Code      string     `json:"code"`
-	Name      string     `json:"name"`
-	English   string     `json:"en,omitempty"`
-	Point     [2]float64 `json:"point"`
-	Transfers []transfer `json:"transfers,omitempty"`
+	Mode       string           `json:"mode"`
+	Code       string           `json:"code"`
+	Name       string           `json:"name"`
+	English    string           `json:"en,omitempty"`
+	Point      [2]float64       `json:"point"`
+	Transfers  []transfer       `json:"transfers,omitempty"`
+	Departures map[string][]int `json:"departures"`
 }
 type transfer struct {
 	To      string `json:"to"`
@@ -44,7 +54,10 @@ type SurfacePattern struct {
 func ParseSurface(path string, day time.Time) (*SurfaceDay, error) {
 	var s *SurfaceDay
 	err := readDay(path, day, func(f feed, active map[string]bool, info metadata) error {
-		s = &SurfaceDay{metadata: info, Stops: map[string]*SurfaceStop{}, Shapes: map[string][][2]float64{}}
+		if f["frequencies.txt"] != nil {
+			return fmt.Errorf("frequency-based surface trips need expansion")
+		}
+		s = &SurfaceDay{metadata: info, ServiceHours: 24, Stops: map[string]*SurfaceStop{}, Shapes: map[string][][2]float64{}}
 		if err := f.patterns(s, active); err != nil {
 			return err
 		}
@@ -77,7 +90,14 @@ func (f feed) patterns(s *SurfaceDay, active map[string]bool) error {
 	if err != nil {
 		return err
 	}
-	trips := map[string]*trip{}
+	type call struct {
+		stop, departure, pickup string
+	}
+	type surfaceTrip struct {
+		line, shape string
+		calls       []ordered[call]
+	}
+	trips := map[string]*surfaceTrip{}
 	err = f.read("trips.txt", "trip_id route_id service_id shape_id", func(r row) error {
 		route := r["route_id"]
 		if routes[route].Route == "" || !active[r["service_id"]] {
@@ -87,13 +107,13 @@ func (f feed) patterns(s *SurfaceDay, active map[string]bool) error {
 		if id == "" || trips[id] != nil || r["shape_id"] == "" {
 			return fmt.Errorf("incomplete or duplicate surface trip %q", id)
 		}
-		trips[id] = &trip{line: route, shape: r["shape_id"]}
+		trips[id] = &surfaceTrip{line: route, shape: r["shape_id"]}
 		return nil
 	})
 	if err != nil {
 		return err
 	}
-	err = f.read("stop_times.txt", "trip_id stop_id stop_sequence", func(r row) error {
+	err = f.read("stop_times.txt", "trip_id stop_id stop_sequence departure_time pickup_type?", func(r row) error {
 		t := trips[r["trip_id"]]
 		if t == nil {
 			return nil
@@ -102,7 +122,7 @@ func (f feed) patterns(s *SurfaceDay, active map[string]bool) error {
 		if err != nil {
 			return err
 		}
-		t.stops = append(t.stops, ordered[string]{n, r["stop_id"]})
+		t.calls = append(t.calls, ordered[call]{n, call{r["stop_id"], r["departure_time"], r["pickup_type"]}})
 		return nil
 	})
 	if err != nil {
@@ -111,11 +131,38 @@ func (f feed) patterns(s *SurfaceDay, active map[string]bool) error {
 	// Some shapes are shared between routes. Group only exact matches.
 	type key struct{ route, shape string }
 	idx := map[key][]int{}
-	for _, id := range slices.Sorted(maps.Keys(trips)) {
+	for tripIndex, id := range slices.Sorted(maps.Keys(trips)) {
 		t := trips[id]
-		stops, err := sorted(t.stops)
-		if err != nil || len(stops) < 2 {
+		calls, err := sorted(t.calls)
+		if err != nil || len(calls) < 2 {
 			return fmt.Errorf("invalid stops on trip %s", id)
+		}
+		stops := make([]string, len(calls))
+		// A repeated platform counts once per hour for this trip. Even if
+		// pickup_type is blank, the final call offers no onward service.
+		seen := map[SurfacePickup]bool{}
+		for i, c := range calls {
+			stops[i] = c.stop
+			switch c.pickup {
+			case "1", "2", "3":
+				continue
+			case "", "0":
+			default:
+				return fmt.Errorf("invalid pickup_type on trip %s", id)
+			}
+			if i == len(calls)-1 {
+				continue
+			}
+			hour, err := serviceHour(c.departure)
+			if err != nil {
+				return fmt.Errorf("trip %s platform %s: %w", id, c.stop, err)
+			}
+			s.ServiceHours = max(s.ServiceHours, hour+1)
+			pickup := SurfacePickup{Stop: c.stop, Route: t.line, Trip: tripIndex, Hour: hour}
+			if !seen[pickup] {
+				seen[pickup] = true
+				s.Pickups = append(s.Pickups, pickup)
+			}
 		}
 		k := key{t.line, t.shape}
 		existing := slices.IndexFunc(idx[k], func(i int) bool { return slices.Equal(s.Patterns[i].Stops, stops) })
@@ -129,7 +176,7 @@ func (f feed) patterns(s *SurfaceDay, active map[string]bool) error {
 			if stop == "" || s.Stops[stop] != nil && s.Stops[stop].Mode != p.Mode {
 				return fmt.Errorf("invalid or mixed platform %q", stop)
 			}
-			s.Stops[stop] = &SurfaceStop{Mode: p.Mode}
+			s.Stops[stop] = &SurfaceStop{Mode: p.Mode, Departures: map[string][]int{}}
 		}
 		s.Shapes[p.Shape] = nil
 		idx[k] = append(idx[k], len(s.Patterns))
@@ -138,7 +185,33 @@ func (f feed) patterns(s *SurfaceDay, active map[string]bool) error {
 	if len(s.Patterns) == 0 {
 		return fmt.Errorf("no scheduled surface trips")
 	}
+	for _, p := range s.Pickups {
+		byRoute := s.Stops[p.Stop].Departures
+		if byRoute[p.Route] == nil {
+			byRoute[p.Route] = make([]int, s.ServiceHours)
+		}
+		byRoute[p.Route][p.Hour]++
+	}
 	return nil
+}
+
+// Bound the supported service day without folding 24:xx into 00:xx.
+func serviceHour(value string) (int, error) {
+	parts := strings.Split(value, ":")
+	if len(parts) != 3 || len(parts[0]) < 1 || len(parts[0]) > 2 || len(parts[1]) != 2 || len(parts[2]) != 2 {
+		return 0, fmt.Errorf("invalid departure_time %q", value)
+	}
+	var hour int
+	for i, part := range parts {
+		n, err := strconv.ParseUint(part, 10, 8)
+		if err != nil || n >= 60 || i == 0 && n >= 48 {
+			return 0, fmt.Errorf("invalid departure_time %q", value)
+		}
+		if i == 0 {
+			hour = int(n)
+		}
+	}
+	return hour, nil
 }
 
 func (f feed) platforms(s *SurfaceDay) error {

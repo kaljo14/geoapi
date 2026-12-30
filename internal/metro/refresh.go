@@ -133,7 +133,7 @@ func refreshDue(ctx context.Context, db *pgxpool.Conn) (bool, bool, error) {
 	err := db.QueryRow(ctx, `SELECT
 	 (SELECT NOT paused AND (s.service_date IS NULL OR s.service_date < (now() AT TIME ZONE 'Europe/Sofia')::date)
 	  FROM metro_publication p LEFT JOIN metro_snapshots s ON s.id=p.active),
-	 (SELECT NOT paused AND (s.service_date IS NULL OR s.service_date < (now() AT TIME ZONE 'Europe/Sofia')::date)
+	 (SELECT NOT paused AND (s.service_hours IS NULL OR s.service_date < (now() AT TIME ZONE 'Europe/Sofia')::date)
 	  FROM surface_publication p LEFT JOIN surface_snapshots s ON s.id=p.active),
 	 (SELECT count(*)>1 FROM ingestion_runs WHERE status='running' AND mode='collect'
 	  AND started_at>now()-interval '95 minutes')`).Scan(&metroDue, &surfaceDue, &busy)

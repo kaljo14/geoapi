@@ -69,7 +69,17 @@ type analysisSite struct {
 		Start   *string `json:"feed_start"`
 		End     *string `json:"feed_end"`
 		Service *string `json:"service_date"`
+		Hourly  []struct{ Trips, Routes int }
 		Reason  string
+	}
+	Destinations struct {
+		Source, Method, Vintage, Reason string
+		Records                         int
+		Count                           *int
+		Areas                           []struct {
+			ID, Kind, Name string
+			Metres         int
+		}
 	}
 	Parking struct {
 		Records int
@@ -126,13 +136,18 @@ func TestSiteAnalysis(t *testing.T) {
  CREATE TEMP TABLE places(place_id text,category text,name text,business_status text,lat float8,lng float8,scraped_at timestamp);
  CREATE TEMP TABLE surface_stops(stop_id text,stop_name text,geom geometry(Point,4326),snapshot_id bigint);
  CREATE TEMP TABLE surface_publication(active bigint);
- CREATE TEMP TABLE surface_snapshots(id bigint,service_date date,feed_start date,feed_end date);
+ CREATE TEMP TABLE surface_snapshots(id bigint,service_date date,feed_start date,feed_end date,service_hours smallint);
+ CREATE TEMP TABLE surface_pickups(snapshot_id bigint,stop_id text,service_hour smallint,trip_no integer,route_id text);
  CREATE TEMP TABLE parking_current(zone text,geom geometry);
+ CREATE TEMP TABLE sofia_destinations_20261226(osm text PRIMARY KEY,kind text,name text,geom geometry);
  CREATE TEMP TABLE sofia_census_2021(geometry geometry, population integer);`)
 	empty := run(one, 1)[0]
 	require.Nil(t, empty.Population.Coverage)
 	require.Nil(t, empty.Transit.Count)
 	require.Empty(t, empty.Transit.Stops)
+	require.Nil(t, empty.Destinations.Count)
+	require.Empty(t, empty.Destinations.Areas)
+	require.Equal(t, "no_data", empty.Destinations.Reason)
 	require.Equal(t, "no_data", empty.Transit.Reason)
 	require.Nil(t, empty.Parking.Zones)
 	require.Nil(t, empty.Categories[0].Count)
@@ -150,11 +165,39 @@ func TestSiteAnalysis(t *testing.T) {
  ('unpublished','Other',ST_SetSRID(ST_Point(23.32,42.69),4326),2),
  ('inside','Edge',ST_SetSRID(ST_Point(23.32,42.69449),4326),1),
  ('outside','Edge',ST_SetSRID(ST_Point(23.32,42.69450),4326),1);
+ INSERT INTO sofia_destinations_20261226
+ SELECT 'way/'||i,'school','School '||i,ST_MakeEnvelope(23.321+i*.0001,42.689,23.34,42.691,4326)
+ FROM generate_series(1,11) i;
+ INSERT INTO sofia_destinations_20261226 VALUES
+  ('relation/3','park','Park',ST_MakeEnvelope(23.319,42.689,23.321,42.691,4326)),
+  ('way/12','marketplace','Inside',ST_MakeEnvelope(23.319,42.69449,23.321,42.695,4326)),
+  ('way/13','marketplace','Outside',ST_MakeEnvelope(23.319,42.69450,23.321,42.695,4326)),
+  ('way/14','school','Edge of crop',ST_MakeEnvelope(23.520,42.689,23.524,42.691,4326));
  INSERT INTO parking_current VALUES ('green',ST_MakeEnvelope(23.31,42.68,23.33,42.70,4326)),
  ('blue',ST_MakeEnvelope(23.39,42.68,23.41,42.70,4326));`)
 	sites := run("[[23.32,42.69],[23.36,42.69],[23.40,42.69],[23.32,42.69],[23.6,42.85]]", 5)
 	first := sites[0]
 	require.Equal(t, first.Population, sites[3].Population)
+	dest := first.Destinations
+	require.Equal(t, dest, sites[3].Destinations)
+	require.Equal(t, "sofia_destinations_20261226", dest.Source)
+	require.Equal(t, "nearest_mapped_area", dest.Method)
+	require.Equal(t, "2026-12-26", dest.Vintage)
+	require.Equal(t, 15, dest.Records)
+	require.Equal(t, 13, *dest.Count)
+	require.Len(t, dest.Areas, 10)
+	require.Equal(t, "relation/3", dest.Areas[0].ID)
+	require.Equal(t, "park", dest.Areas[0].Kind)
+	require.Equal(t, "Park", dest.Areas[0].Name)
+	require.Zero(t, dest.Areas[0].Metres)
+	require.Equal(t, 90, dest.Areas[1].Metres)
+	require.Zero(t, *sites[1].Destinations.Count)
+	require.Equal(t, "partial_coverage", sites[4].Destinations.Reason)
+	for _, s := range run("[[23.524,42.69],[23.32,42.558],[23.32,42.824]]", 3) {
+		require.Equal(t, "partial_coverage", s.Destinations.Reason)
+		require.Nil(t, s.Destinations.Count)
+		require.Empty(t, s.Destinations.Areas)
+	}
 	require.Equal(t, 1, *first.Categories[0].Count)
 	require.Nil(t, first.Categories[2].Count)
 	shop := first.Categories[0]
@@ -171,6 +214,21 @@ func TestSiteAnalysis(t *testing.T) {
 	require.Equal(t, "2026-01-31", *first.Transit.Start)
 	require.Equal(t, "2027-01-31", *first.Transit.End)
 	require.NotNil(t, first.Transit.Service)
+	require.Nil(t, first.Transit.Hourly) // Legacy snapshot still supplies platforms.
+	exec(`UPDATE pg_temp.surface_snapshots SET service_hours=26;
+ INSERT INTO surface_pickups VALUES
+   (1,'1',8,1,'A5'), (1,'2',8,1,'A5'), (1,'inside',8,2,'A5'), (1,'12',8,3,'A7'),
+   (1,'outside',8,4,'A8'), (2,'1',8,5,'A9'), (1,'1',25,1,'A5');`)
+	service := run("[[23.32,42.69],[23.36,42.69],[23.32,42.69]]", 3)
+	hours := service[0].Transit.Hourly
+	require.Len(t, hours, 26)
+	require.Equal(t, hours, service[2].Transit.Hourly)
+	require.Equal(t, 3, hours[8].Trips)
+	require.Equal(t, 2, hours[8].Routes)
+	require.Equal(t, 1, hours[25].Trips)
+	require.Zero(t, hours[1].Trips)
+	require.Len(t, service[1].Transit.Hourly, 26)
+	require.Zero(t, service[1].Transit.Hourly[8].Trips)
 	require.Equal(t, []string{"green"}, first.Parking.Zones)
 	require.Equal(t, 2, first.Parking.Records)
 	require.Equal(t, "2026-12-24", *first.Parking.Vintage)
@@ -189,6 +247,7 @@ func TestSiteAnalysis(t *testing.T) {
 	require.Nil(t, conflict.Population.Estimate)
 	require.Equal(t, "overlapping_cells", conflict.Population.Reason)
 	require.Nil(t, conflict.Transit.Count)
+	require.Nil(t, conflict.Transit.Hourly)
 	require.Nil(t, conflict.Transit.Start)
 	require.Nil(t, conflict.Transit.End)
 	require.Nil(t, conflict.Parking.Zones)

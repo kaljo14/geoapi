@@ -47,6 +47,9 @@ func (s SurfaceFeed) validate() error {
 	if s.SurfaceDay == nil || s.Retrieved.IsZero() {
 		return fmt.Errorf("no surface service")
 	}
+	if s.ServiceHours < 24 || s.ServiceHours > 48 || len(s.Pickups) == 0 {
+		return fmt.Errorf("no valid hourly surface service")
+	}
 	modes := map[string]int{}
 	routes := map[string]bool{}
 	for _, p := range s.Patterns {
@@ -120,9 +123,13 @@ func PublishSurface(ctx context.Context, db transactionStarter, s SurfaceFeed) e
 			return fmt.Errorf("older surface import on %s", s.ServiceDate)
 		}
 		var id int64
-		err = tx.QueryRow(ctx, `INSERT INTO surface_snapshots(service_date,feed_start,feed_end,retrieved_at,sha256,payload_gzip)
-      VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(service_date,sha256) DO NOTHING RETURNING id`,
-			s.ServiceDate, s.Start, s.End, s.Retrieved, s.SHA256, buf.Bytes()).Scan(&id)
+		// During upgrade the same dated feed may already be active without
+		// hourly data. Backfill once, atomically with its matching pickups.
+		err = tx.QueryRow(ctx, `INSERT INTO surface_snapshots(service_date,feed_start,feed_end,retrieved_at,sha256,payload_gzip,service_hours)
+      VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(service_date,sha256) DO UPDATE
+      SET payload_gzip=excluded.payload_gzip, service_hours=excluded.service_hours, retrieved_at=excluded.retrieved_at
+      WHERE surface_snapshots.service_hours IS NULL RETURNING id`,
+			s.ServiceDate, s.Start, s.End, s.Retrieved, s.SHA256, buf.Bytes(), s.ServiceHours).Scan(&id)
 		switch err {
 		case pgx.ErrNoRows:
 			err = tx.QueryRow(ctx, `SELECT id FROM surface_snapshots WHERE service_date=$1 AND sha256=$2`, s.ServiceDate, s.SHA256).Scan(&id)
@@ -133,7 +140,16 @@ func PublishSurface(ctx context.Context, db transactionStarter, s SurfaceFeed) e
 			}
 			_, err = tx.Exec(ctx, `INSERT INTO surface_stops(snapshot_id,stop_id,stop_name,mode,geom)
          SELECT $1,key,value->>'name',value->>'mode',ST_SetSRID(ST_Point((value->'point'->>0)::float8,(value->'point'->>1)::float8),4326)
-         FROM jsonb_each($2::jsonb)`, id, stops)
+         FROM jsonb_each($2::jsonb) ON CONFLICT(snapshot_id,stop_id) DO NOTHING`, id, stops)
+			if err != nil {
+				return err
+			}
+			_, err = tx.CopyFrom(ctx, pgx.Identifier{"surface_pickups"},
+				[]string{"snapshot_id", "stop_id", "service_hour", "trip_no", "route_id"},
+				pgx.CopyFromSlice(len(s.Pickups), func(i int) ([]any, error) {
+					p := s.Pickups[i]
+					return []any{id, p.Stop, p.Hour, p.Trip, p.Route}, nil
+				}))
 		}
 		if err != nil {
 			return err
@@ -161,7 +177,8 @@ func SurfaceHandler(db *pgxpool.Pool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var payload []byte
 		var revision string
-		err := db.QueryRow(r.Context(), `SELECT s.payload_gzip,s.service_date::text||'-'||s.sha256
+		err := db.QueryRow(r.Context(), `SELECT s.payload_gzip,s.service_date::text||'-'||s.sha256||
+      CASE WHEN s.service_hours IS NOT NULL THEN '-hourly' ELSE '' END
       FROM surface_snapshots s JOIN surface_publication p ON s.id=p.active`).Scan(&payload, &revision)
 		if err != nil {
 			w.Header().Set("Retry-After", "60")
