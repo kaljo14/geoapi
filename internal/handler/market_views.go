@@ -137,7 +137,15 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	// Keep the current inventory on primary-key lookups in that plan, even
 	// with no filters, so it avoids hashing the entire observation archive.
 	trends := view == "analytics" && q.Get("part") != "overview" && q.Get("part") != "comparison"
-	if filteredEvents || filteredAnalytics || trends {
+	// Commercial map counts and cards must look up current observations
+	// only. Scanning every historical observation can exceed the map timeout.
+	typedListings := !oblast && (q.Has("searches") || q.Get("type") != "") &&
+		(view == "viewport" || view == "inventory" || view == "no-pin")
+	if typedListings && view == "viewport" {
+		// Count and map the same narrow set of winning IDs and locations once.
+		query = strings.Replace(query, "viewport_base AS NOT MATERIALIZED", "viewport_base AS MATERIALIZED", 1)
+	}
+	if filteredEvents || filteredAnalytics || trends || typedListings {
 		// Both the duplicate ranking and winner projection use this lookup.
 		query = strings.ReplaceAll(query, "JOIN offer_observations b ON b.id=o.current_observation", currentObservationLookup)
 	}
@@ -424,8 +432,18 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 			return nil, invalid
 		}
 	}
+	// Business selector sends a union of property types. Avoid running the
+	// full saved-search predicate for every type on every listing. Keep the
+	// original rules together if any one of them also filters other fields.
+	var searchTypes []string
 	for i, saved := range searches {
 		searches[i].Type = marketType(saved.Type)
+		if saved.Type != "" && saved.Source == "" && saved.District == "" && saved.Location == "" &&
+			saved.Query == "" && saved.VAT == "" && len(saved.Polygon) == 0 &&
+			saved.Max == nil && saved.Min == nil && saved.Rate == nil &&
+			saved.MinPrice == nil && saved.MaxArea == nil && saved.MinRate == nil {
+			searchTypes = append(searchTypes, searches[i].Type)
+		}
 		if q.Has("region") {
 			searches[i].District = settlementName(saved.District)
 		} else {
@@ -440,6 +458,9 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 				return nil, invalid
 			}
 		}
+	}
+	if len(searchTypes) != len(searches) {
+		searchTypes = nil
 	}
 	encodedSearches, _ := json.Marshal(searches)
 	var reviewed []string
@@ -476,6 +497,6 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		"min": nums["min"], "max": nums["max"], "rate": nums["rate"], "percent": nums["percent"],
 		"min_price": nums["min_price"], "max_area": nums["max_area"], "min_rate": nums["min_rate"], "vat": q.Get("vat"),
 		"polygon": polygon, "bounds": bounds, "cluster": q.Get("cluster") == "1", "pins": q.Get("pins") == "1",
-		"watched": watched, "stars": stars, "searches": string(encodedSearches), "reviewed": reviewed,
+		"watched": watched, "stars": stars, "searchTypes": searchTypes, "searches": string(encodedSearches), "reviewed": reviewed,
 	}, nil
 }
