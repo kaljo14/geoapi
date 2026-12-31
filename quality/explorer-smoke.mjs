@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url'
 const { chromium } = createRequire(resolve(process.argv[2], 'package.json'))('playwright')
 const report = pathToFileURL(resolve(process.argv[3])).href
 const scores = JSON.parse(readFileSync(new URL('results/outcomes.json', import.meta.url))).combined
+const eligible = {pilot: 5, inventory: 42, rent: 42, sale: 0, matched: 0, attempted: 0}
 const stages = ['saved', 'panel_floor', 'panel_binary', 'panel_treatment', 'conflict_guard', 'with_text', 'screened',
   'undisputed_structured']
 const text = n => new Intl.NumberFormat('en-GB').format(n)
@@ -43,11 +44,13 @@ try {
           const read = query => document.querySelector(query).textContent
           return [read('#count'), read('#floors b'), read('#treatments b'), read('#matched_floor td:nth-child(2)'),
             read('#matched_vat td:nth-child(2)'), read('#matched_vat td:nth-child(4)'),
-            document.body.scrollWidth <= innerWidth, document.querySelector('#previous').disabled]
+            read('#pins').split(' · ').slice(0, 2), document.body.scrollWidth <= innerWidth,
+            document.querySelector('#previous').disabled]
         })
         assert.deepEqual(ui, [text(row.n) + ' offers', text(row.floors), text(row.treatments),
           ...[row.matched_floor, row.matched_vat].map(ref => text(ref.exact) + ' / ' + text(ref.labelled)),
-          text(row.matched_vat.unsupported), true, i === 0])
+          text(row.matched_vat.unsupported), [text(row.pins)+' saved approximate points',
+            text(eligible[scope])+' pass map checks'], true, i === 0])
         cases++
       }
     }

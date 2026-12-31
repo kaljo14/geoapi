@@ -6,22 +6,35 @@ The third-party data stays inside the caller's private directory.
 import csv
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from cohorts import key, shop
 from controls import BASE, ROOT
 
 
-def expressions():
-    output = subprocess.check_output(
-        ["go", "test", "-count=1", "-run", "^TestCommercialReplayExpressions$", "-v", "./internal/handler"],
-        text=True, cwd=ROOT, env=dict(os.environ, GEOPULSE_EXPORT_COMMERCIAL_SQL="1",
-                                   RENTAL_TEST_DATABASE_URL="", INGEST_TEST_PORT=""))
+def expressions(points=()):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "points.json"
+        path.write_text(json.dumps(points, allow_nan=False))
+        output = subprocess.check_output(
+            ["go", "test", "-count=1", "-run", "^TestCommercialReplayExpressions$", "-v", "./internal/handler"],
+            text=True, cwd=ROOT, env=dict(os.environ, GEOPULSE_EXPORT_COMMERCIAL_SQL="1",
+                                         GEOPULSE_PIN_INPUT=str(path), RENTAL_TEST_DATABASE_URL="", INGEST_TEST_PORT=""))
     prefix = "GEOPULSE_SQL "
     report, = [json.loads(s[len(prefix):]) for s in output.splitlines() if s.startswith(prefix)]
     return report
+
+
+def points(rows):
+    return [{k: r[k] for k in ("district", "lng", "lat")} for r in rows if r["pin"]]
+
+
+def decisions(rows, handler):
+    return {key(r): reason for r, reason in zip(
+        (r for r in rows if r["pin"]), handler["decisions"] or (), strict=True)}
 
 
 def legacy(name):
@@ -29,7 +42,8 @@ def legacy(name):
 
 
 def emit(rows, bound):
-    handler = expressions()
+    handler = expressions(points(rows))
+    pins = decisions(rows, handler)
     legacy_street = legacy("market_street_clue").split(chr(96))[1]
     chunks = legacy("market_shop_duplicates").split("const marketShopDuplicates = ")[1].split(chr(96))
     if (len(chunks) != 5 or chunks[2].strip() != "+ currentObservationLookup +"
@@ -39,19 +53,22 @@ def emit(rows, bound):
 
     def links(sql):
         return (sql.replace("@aliases", "(SELECT dict FROM config)")
+                .replace("@pinIssues", "(SELECT rejected FROM config)")
                 .replace("@sources", "(SELECT portals FROM config)").replace("@offerSource", "p.source"))
 
     print("""
 CREATE TABLE scope(source text,external_id text,obs_id bigint,market text,kind text,pilot boolean,
-  attempted boolean,outcome text,is_clue boolean,PRIMARY KEY(source,external_id));
+  attempted boolean,outcome text,is_clue boolean,rejection text,PRIMARY KEY(source,external_id));
 COPY scope FROM STDIN WITH (FORMAT csv);""")
     csv.writer(sys.stdout, lineterminator="\n").writerows(
         [*key(r), r["obs_id"], r["market"], r["kind"], shop(r), key(r) in bound,
-         bound.get(key(r), {}).get("result"), bool(r["clue"])] for r in rows)
+         bound.get(key(r), {}).get("result"), bool(r["clue"]), pins.get(key(r)) or None] for r in rows)
     print(r"\.")
     aliases = json.dumps(handler["aliases"], ensure_ascii=False).replace("'", "''")
     print(f"""
 CREATE TABLE config AS SELECT '{aliases}'::jsonb AS dict,
+ (SELECT coalesce(jsonb_object_agg(source||':'||external_id,rejection),'{{}}'::jsonb)
+    FROM scope WHERE rejection IS NOT NULL) AS rejected,
  ARRAY['imot','imoti','address','home2u','bgproperties'] AS portals;
 CREATE TABLE targets AS
 WITH base AS (

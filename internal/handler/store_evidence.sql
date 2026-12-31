@@ -35,11 +35,17 @@ INSERT INTO listing_location_evidence AS e
  SELECT source,external_id,current_observation,
    -- A failed commercial binding cannot support a location or confirm
    -- the URL. A transport outage never reaches this write.
-   CASE WHEN note IS NULL AND (c IS NOT NULL OR canonical_url ~
-      '-(magazin|ofis|sklad|zavedenie|promishleno-pomeshtenie|hotel|biznes-imot)-grad-sofiya(-|$)')
+   CASE WHEN note IS NULL AND (c IS NOT NULL OR imot_commercial_offer(canonical_url,fields->>'property_type'))
       AND (facts->>'rule'='imot-property-v3' OR facts->>'category' IN ('building','address','point')
         OR facts ?| ARRAY['building','address','point'])
-    THEN '{"rule":"imot-property-v3","category":"unavailable"}'::jsonb ELSE facts END,
+    THEN '{"rule":"imot-property-v3","category":"unavailable"}'::jsonb
+    -- If a primary label was supplied for a registry claim, do not
+    -- silently discard a failed URL or numeric-street check and let
+    -- the more precise portion proceed on its own.
+    WHEN facts->>'category' IN ('building','address','point') AND c ? 'street_label'
+      AND NOT coalesce(commercial_street_valid(street),false)
+    THEN facts || '{"category":"conflict","road_check":"unverified_heading"}'::jsonb
+    ELSE facts END,
    CASE WHEN note IS NOT NULL THEN current_observation END,
    CASE WHEN note IS NOT NULL THEN now() END,
    note || CASE WHEN commercial_street_valid(street) THEN street ELSE '{}'::jsonb END

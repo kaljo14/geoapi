@@ -128,7 +128,16 @@ func TestAskingMapSample(t *testing.T) {
 		require.Equal(t, rows[0].High, monitor.High)
 		return snap.Version, rows
 	}
+	// The initial portal point is far outside Lozenets. It cannot count as
+	// mapped or displace its grouped winner. A correction invalidates the
+	// cache and changes only the unpinned count.
+	initial, bad := load()
+	require.Equal(t, 9, bad[0].Unpinned)
+	_, err = pool.Exec(ctx, "UPDATE offers SET location=ST_Point(23.325,42.673,4326) WHERE external_id='1'")
+	require.NoError(t, err)
 	v, rows := load()
+	require.NotEqual(t, initial, v)
+	require.Equal(t, bad[0].Members, rows[0].Members)
 	require.Equal(t, 9, rows[0].N)
 	require.Equal(t, 8, rows[0].Unpinned)
 	require.Nil(t, rows[0].Median)

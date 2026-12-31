@@ -192,6 +192,65 @@ class CommercialDetailTests(unittest.TestCase):
                 detail = photos("imot", url, page, locations=True)["location"]["commercial"]
                 self.assertEqual(detail.get("street_label"), field if accepted else None)
 
+    def test_road_can_veto_a_building_without_becoming_a_display_label(self):
+        body = "Идентификатор: 68134.1.2.3"
+        link = URL + "-ul-testova"
+        for heading in ("бул. Тестова", "ул. Друга", "ул. Тестова</div><div>пл. Друга"):
+            html = panel(url=link, body=body).replace("ул. Тестова", heading)
+            info = photos("imot", link, html, locations=True)["location"]
+            self.assertEqual(info["category"], "conflict")
+            self.assertEqual(info["road_check"], "header_conflict")
+            self.assertNotIn("building", info)
+            self.assertNotIn("street_label", info["commercial"])
+            self.assertEqual(info["commercial"]["floor"]["value"], 0)
+        clear = parse(url=link, body=body)
+        self.assertEqual(clear["building"], "68134.1.2.3")
+        self.assertEqual(clear["commercial"]["street_label"], "ул. Тестова")
+        self.assertNotIn("review_road", clear)
+        private = parse(body=body)
+        self.assertEqual(private["review_road"], "ул. Тестова")
+        self.assertNotIn("street_label", private["commercial"])
+        self.assertNotIn("review_road", parse())
+        self.assertEqual(parse(body="Адрес на магазина: бул. Тестова №17")["category"], "conflict")
+
+    def test_multiple_primary_roads_hold_with_and_without_street_slugs(self):
+        body = "Идентификатор: 68134.1.2.3"
+        for heading in ("ул. Тестова</div><div>пл. Друга", "ул. Тестова и бул. Втора",
+                        "ул. Тестова №17</div><div>улица Друга", "ул. Тестова №17</div> бул. Друга<div>",
+                        "ул. Тестова №17</div><div><span>площад Друга</span>"):
+            for url in (URL, URL + "-ul-testova"):
+                with self.subTest(heading=heading, url=url):
+                    html = panel(url=url, body=body).replace("ул. Тестова", heading)
+                    info = photos("imot", url, html, locations=True)["location"]
+                    self.assertEqual(info["category"], "conflict")
+                    self.assertEqual(info["road_check"], "header_conflict")
+                    self.assertNotIn("building", info)
+                    self.assertNotIn("address", info)
+                    self.assertEqual(info["commercial"]["floor"]["value"], 0)
+
+    def test_explicit_competing_addresses_can_only_veto(self):
+        body = "Сграда с идентификатор 68134.1.2.3"
+        for clause in ("Адрес на имота: ул. Втора №17, София", "Адрес на магазина: ул. Втора №17, гр. София",
+                       "Адрес на обекта: ул. Втора №17, офис 2", "Адрес на офиса: ул. Втора №17",
+                       "Адрес на обекта: ул. Втора 17", "ул. Втора №17", "Не е адрес на магазина: ул. Тестова №17",
+                       "Адрес на обекта: ул. Друга №17", "Адрес на обекта: ул. Втора №17, " + "А" * 250):
+            for url in (URL, URL + "-ul-testova"):
+                with self.subTest(clause=clause, url=url):
+                    info = parse(url=url, body=body + "; " + clause)
+                    self.assertEqual(info["category"], "conflict")
+                    self.assertNotIn("building", info)
+                    self.assertNotIn("address", info)
+                    self.assertIn("road_check", info)
+        clear = parse(body=body + "; Адрес на магазина: ул. Тестова №17")
+        self.assertEqual(clear["address"], "ул. Тестова №17")
+        self.assertEqual(clear["building"], "68134.1.2.3")
+        for heading in ("ул. Тестова №17", "ул. Втора №17-19", "ул. „Втора“"):
+            html = panel(body=body + "; Адрес на магазина: ул. Тестова №19").replace(
+                "<div>ул. Тестова</div>", "<div>" + heading + "</div>")
+            info = photos("imot", URL, html, locations=True)["location"]
+            self.assertEqual(info["category"], "conflict")
+            self.assertIn("road_check", info)
+
     def test_duplicates(self):
         info = parse("2", "Цената е с ДДС", extra_fields="<div>Етаж: <strong>3</strong></div>",
                      extra_price="<div>Цената е без ДДС</div>")

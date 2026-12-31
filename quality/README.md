@@ -1,6 +1,6 @@
 # Reproducing the Sofia commercial audit
 
-[Read the results and limits](REPORT.md) · [Anonymous outputs](results) · [Input fingerprints](inputs)
+[Read the results and limits](REPORT.md) · [Independent review](review/independent-supplement.md) · [Anonymous outputs](results) · [Input fingerprints](inputs)
 
 Run commands from the **backend root**. Use a full clone of the feature branch with its original commits. The backend baseline is `d9bda14cbb1a2cc40221ff2ff4d13afca195f0dc`. The UI baseline is `f54d1b448420ea3bf5e186c4000c13044e0042dd` in the sibling frontend repository. The paired regressions read immutable revisions from Git. Keep these commits reachable. A shallow or squash-only copy can still reproduce the anonymous scores.
 
@@ -46,16 +46,20 @@ npm run lint
 npm run build
 # Optional, uses the installed local Playwright 1.66.0 package
 node tests/commercial-smoke.mjs ../private/browser
+node tests/commercial-map-smoke.mjs ../private/browser
 cd ../neofyis-geopulse
+node ../my-map/local/export-market-pins.mjs | cmp - internal/handler/commercial_pins.json
 ```
 
-Omit the `SOFIA_SURFACE_JSON` assignment if that optional fixture is unavailable. The synthetic browser comparison runs English and Bulgarian at 320, 390 and 1280 pixels. It checks valid data, missing and stale evidence and conflicts. The commercial components need no website, account or running API.
+Omit the `SOFIA_SURFACE_JSON` assignment if that optional fixture is unavailable. The synthetic browser comparison runs English and Bulgarian at 320, 390 and 1280 pixels. It checks valid data, missing and stale evidence and conflicts. The second Chrome test runs the guest app on loopback with controlled delivery of the viewport and map tiles. It checks a rendered feature in each response order. Neither test needs an account or running API.
+
+The last command checks the backend's embedded copy of the frontend's existing SofiaPlan area policy. If the browser's commercial list, buffered polygons or aliases change, regenerate this JSON with the same exporter and repeat the parity and historical checks. Never generate listing positions from this file.
 
 ## 3 · Restore private history
 
 The complete replay requires the original **trusted** pg_dump custom-format backups and the private inputs below. They are intentionally outside Git. Only use dumps that you are authorized to process. No protected source data comes with a public checkout. The script allocates a fresh directory with mode 0700, mounts dumps read-only, restores selected tables in a network-isolated PostGIS 18 container with no host port, runs the SQL and drops the container on exit. It never uses an application database URL. Pre-cache Docker images, Go modules and frontend dependencies for air-gapped use.
 
-For a minimal single-backup run including inventory, data health, temporal checks, registry comparisons and unit stress tests, use a **new output directory** on each run.
+For a minimal single-backup run including inventory, data health, temporal checks, the migration benchmark, registry comparisons and unit stress tests, use a **new output directory** on each run. Go and the backend dependencies are required to extract the actual compiled API street checks.
 
 ```sh
 umask 077
@@ -84,19 +88,25 @@ quality/replay.sh "$out" \
 "$PYTHON" -B quality/check.py "$out"
 ```
 
-The final glob must expand to exactly one path. See [snapshot hashes](inputs/snapshots.sha256) for role order and [reference digests](inputs/references.sha256) for the exact release files. The full comparator verifies the snapshot manifest, all 14 copied check ledgers, all JSON outputs and both private queues. An intentionally reduced run will differ. Score checks use bytes to catch denominator, field, formatting or ordering changes without printing sensitive contents. The network-isolated restore image in the reference run was `postgis/postgis:18-3.6` at digest `sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4`.
+The final glob must expand to exactly one path. See [snapshot hashes](inputs/snapshots.sha256) for role order and [reference digests](inputs/references.sha256) for the exact release files. The full comparator verifies both input manifests, all 14 copied check ledgers, [29 derived files](inputs/derived.sha256), all 26 JSON outputs and both private queues. The five optional reference files are fingerprinted at start and finish. An intentionally reduced run will differ. Score checks use bytes to catch denominator, field, formatting or ordering changes without printing sensitive contents. The network-isolated restore image in the reference run was `postgis/postgis:18-3.6` at digest `sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4`.
 
 * `LEDGERS` is a private directory of coded sample observations, including the frozen controls, revisits, cards and grammatical tags. [Expected counts and hashes](inputs/inputs.json). The script copies only named files to `checks/`, checks for concurrent changes and validates membership, observation, scope and age. It does not retrieve old pages.
 * `ARCHIVE` must be the private research `lonctus.history.v1` release with a manifest and verified capture and observation tables. The combined 503-attempt study requires both this and the complete ledgers. The archival join excludes the source application's own copies.
 * `PBF` is the pinned Sofia OSM extract. `PLACES` is the pinned normalized Overture input. Both are optional independent spatial tests. [Overture reader](overture.py) contains a separate, bounded download mode. The normal replay uses local files only. [Attribution and limits](REPORT.md#scope-of-access-and-attribution).
-* `FRONTEND` is the matching sibling worktree with its original Git history and locked dependencies installed. The replay compares the actual current map and pairing functions with a temporary copy of the original sources.
+* With the OSM input, [roadcheck.py](roadcheck.py) also compares masked road types. It aggregates each census and optional Places group by a whole district and transliterated name. Each probe source is excluded from all predictor votes when scoring that source. `reference` reports independent agreement, disagreement, unresolved outputs and abstention. `snapshots` compares competing readings with publisher URL labels. For a completed replay, run `"$PYTHON" -B quality/roadcheck.py --report "$out" | diff -u "$out/results/road-types.json" -`. These counts only prioritize private checks.
+* `FRONTEND` is the matching sibling worktree with its original Git history and locked dependencies installed. The replay compares the actual current map and pairing functions with temporary copies of the original sources and the intermediate terms checks at `16b3545`. [pins.py](pins.py) runs the old and current compiled inventory predicates on the same restored rows. [map-timing.mjs](map-timing.mjs) measures delayed map readiness on the same points with the real Vue layer and a controlled map. Counts and failure cases are in [maps.json](results/maps.json) under `pin_validation`. Select the client revision first, then the snapshot and market. Within those sections `before` and `after` apply the earlier and later API policies to that client. The `sql` result uses the matching API revision.
+* Optionally add `PIN_TIMINGS=1` with `FRONTEND` for `pin-timings.txt`. Rows give market, operation, median and maximum execution time in milliseconds. One warm-up followed by nine measurements uses PostGIS with JIT and parallel gather disabled, alternating test order. Timing is excluded from digest comparisons.
+* [edges.py](edges.py) generates the two independent review panels for saved searches. The replay compares PostGIS with the browser and exact rational triangle arithmetic. `slopes` in [maps.json](results/maps.json) contains the before and after decisions. `inclusive` reconstructs the intermediate edge-only guard.
 * [projection.py](projection.py) creates an isolated shadow schema, shifts both clocks by the same amount, applies the real migration and gallery statement and rolls back. [api.py](api.py) exports compiled Go SQL through a test-only hook. The database never receives original page HTML. No run publishes locations.
+* [upgrade.py](upgrade.py) shadows the entire old evidence table and verifies the candidate fingerprints, the effect of the upgrade on street clues and another legacy write. [releases.py](releases.py) uses the current files and the pinned pre-review revision `21f587e0aa94d8968a91a4c61ce3d42bae355c89`. The two [release comparisons](results/releases.json) run in temporary, rolled-back schemas. The ordinary integration test also exercises a rollback with a legacy approval and two simultaneous PostgreSQL sessions. All approvals, edition changes and release actions in these tests involve invented claims.
 
 ### Private outputs and review
 
+The [verification protocol](VERIFICATION.md) prepares prediction-free CSV forms and scores independent confirmations against the paired decisions. Its lookup and forms stay outside Git. It requires a verified full replay. Blank readings produce no accuracy estimate.
+
 The entire output parent is private. It includes normalized records, positions, geometry probes, historical IDs, URLs and review leads. Never copy a JSONL file, dump, private database export, review queue or unredacted log into a PR. The tracked [results](results) are anonymous aggregates. The raw databases and live pages are not reconstructed from anonymous cells.
 
-* `triage.jsonl` is sorted by conflict, pilot and context priority. Check source, ID, observation, time and reason before manually reopening a question. `links-review.jsonl` contains possible pairs for independent confirmation, including the observation identities and supporting or missing fields. Neither file is an import format.
+* `triage.jsonl` is sorted by conflict, pilot and context priority. Check source, ID, observation, time and reason before manually reopening a question. `street_type_recheck` asks for confirmation where a second data source supports an alternative type. The other `street_type_*` flags describe split or insufficient evidence. No flag changes the road, type or displayed position. `links-review.jsonl` contains possible pairs for independent confirmation, including the observation identities and supporting or missing fields. A `resolve_pin_conflict_first` action holds both sides until the advertised area and point are checked. Neither file is an import format.
 * The address tool reads one explicit Sofia property address from stdin to avoid shell history. A complete address is required. Add `--building-id` only for an explicitly supplied ID. Use `--sector retail` or another registered use for a disjoint corroboration test. Without `--osm`, the weaker registry-only branch is labelled with `outline_check: false`. Never use the response as a point or a confirmed match.
 
 ```sh

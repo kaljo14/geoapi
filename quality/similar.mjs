@@ -27,7 +27,7 @@ function evaluate(rows, market) {
   const subset = matchListings(offers, selected)
   const counts = { offers: offers.length, subjects: candidates.size, pairs: 0, same_portal: 0,
     multi_candidate: 0, known_vat_mismatch: 0, unknown_vat_on_either: 0, equal_known_floor: 0,
-    missing: 0, asymmetric: 0, pilot_pairs: 0, shop_pairs: 0, subset_disagreements: 0 }
+    missing: 0, asymmetric: 0, pilot_pairs: 0, shop_pairs: 0, hidden: 0, subset_disagreements: 0 }
   const known = x => x === 'included' || x === 'excluded'
   const members = new Set()
   for (const a of offers) {
@@ -43,6 +43,7 @@ function evaluate(rows, market) {
       counts.same_portal += a.source === b.source
       counts.multi_candidate += near.length > 1 || other.length > 1
       counts.missing += !!(a.missing_count || b.missing_count)
+      counts.hidden += !!(a.hiddenPin || b.hiddenPin)
       counts.known_vat_mismatch += known(a.vat) && known(b.vat) && a.vat !== b.vat
       counts.unknown_vat_on_either += !known(a.vat) || !known(b.vat)
       counts.equal_known_floor += a.floor != null && a.floor === b.floor

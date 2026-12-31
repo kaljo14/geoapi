@@ -6,6 +6,26 @@ Additional property filters: `min_price` (EUR), `max_area` (m²), `min_rate`
 (EUR/m²) and `vat` (`included`, `excluded`, `unknown`). Saved searches use
 the same names. Historical pin and polygon filters return `unsupported`.
 
+For city commercial categories, current `mapped` counts, saved areas,
+viewport grids and asking-map coverage use the same portal-point screen
+as the browser. The screen runs before pagination, after choosing grouped
+winners. Failed checks return null `lat` and `lng` plus a `hiddenPin`
+reason. An offer remains discoverable under No pin. A valid coordinate is
+still approximate. Original observations and prices are unchanged.
+Candidates computed from a rejected coordinate are withheld. A separately
+confirmed rental building or unit can still be displayed by the review UI.
+The map uses the eligible portal point or a separately approved replacement
+from migration 61. The same coverage check applies to both. An explicit
+reviewer selection in the rental interface does not change the search
+filters. The oblast uses its own rules.
+
+Pass each drawn area as longitude and latitude pairs. A saved search may
+omit the polygon or send an empty list. A populated polygon needs three
+non-collinear points and at most 200 vertices. Saved and direct searches
+include the boundary and apply to usable points only. The client follows
+the server's edge order and double-precision cross product. Tiny differences
+from exact geometry can occur at machine precision.
+
 The `summary` and `activity` views return two scan coverage flags. `covered`
 means at least one completed collection matched the portal and time filters.
 `baseline_only` means every such scan was the first successful inventory for
@@ -126,7 +146,8 @@ history. Treat missing, expired and unsupported evidence as unknown.
   label. Unknown VAT may only match unknown VAT. A third matching ad,
   conflicting known floors or two known pins more than 100 m apart suppress
   the hint. Current detail can veto a conflicting or asymmetrically known
-  treatment or level. Detail cannot create a new pair or supply a peer's
+  treatment or level. A withheld coordinate on either offer also vetoes
+  the pair. Detail cannot create a new pair or supply a peer's
   fields. Each result includes the other portal and ID, URL, area, price,
   VAT, floor, last sighting, optional distance in metres and `evidence` of
   `same_terms`, `same_floor` or `nearby_pins`. Review the other ad separately.

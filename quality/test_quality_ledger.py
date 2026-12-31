@@ -170,6 +170,11 @@ class TestQuality(unittest.TestCase):
         self.assertEqual(pairs([ad(), ad(source="address", price="1000.01")])[1], [])
 
     def test_triage_keeps_identity_and_flags_only(self):
+        flagged = ad(pin=True)
+        claim, = review([flagged], [], {}, None, pin_issues={key(flagged)})
+        self.assertIn("portal_pin_conflict", claim["reasons"])
+        self.assertIn("confirm_pin_precision", claim["reasons"])
+        self.assertNotIn("lng", claim)
         item = checked(floor={"status": "text", "value": 0}, page_location="building")
         entry, = review([ad(floor=1)], [], {key(item): item}, None)
         self.assertIn("floor_conflict", entry["reasons"])

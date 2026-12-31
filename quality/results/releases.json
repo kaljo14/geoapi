@@ -1,0 +1,90 @@
+{
+  "first_visit": {
+    "after": {
+      "eligible_for_review": {
+        "errors": [],
+        "false_negative": 0,
+        "false_positive": 0,
+        "true_negative": 19,
+        "true_positive": 6
+      },
+      "public_label": {
+        "errors": [],
+        "false_negative": 0,
+        "false_positive": 0,
+        "true_negative": 23,
+        "true_positive": 2
+      }
+    },
+    "before": {
+      "eligible_for_review": {
+        "errors": [
+          "first_multiple_headers",
+          "first_multiple_inline",
+          "first_multiple_private",
+          "first_multi_registry_id_number",
+          "first_multi_registry_label_address",
+          "first_multi_registry_number_alone",
+          "first_multi_registry_roads",
+          "first_no_separator",
+          "first_number_then_second",
+          "first_other_office",
+          "first_private_name",
+          "first_private_type",
+          "first_uncorroborated_number",
+          "first_unscoped_number",
+          "first_wrong_city_suffix",
+          "first_wrong_header_name",
+          "first_wrong_header_type",
+          "first_wrong_suite"
+        ],
+        "false_negative": 0,
+        "false_positive": 18,
+        "true_negative": 1,
+        "true_positive": 6
+      },
+      "public_label": {
+        "errors": ["first_multi_registry_label_address", "first_multi_registry_roads", "first_wrong_city_suffix"],
+        "false_negative": 0,
+        "false_positive": 3,
+        "true_negative": 20,
+        "true_positive": 2
+      }
+    }
+  },
+  "initial": "21f587e0aa94d8968a91a4c61ce3d42bae355c89",
+  "transitions": {
+    "after": {
+      "display": {
+        "errors": [],
+        "false_negative": 0,
+        "false_positive": 0,
+        "true_negative": 13,
+        "true_positive": 6
+      },
+      "eligible_for_review": {
+        "errors": [],
+        "false_negative": 0,
+        "false_positive": 0,
+        "true_negative": 8,
+        "true_positive": 11
+      }
+    },
+    "before": {
+      "display": {
+        "errors": ["id_rechecked", "id_restored_edition", "legacy_after_conflict", "missing_after_conflict", "prior_evidence_returns", "rechecked_after_switch", "reverted_edition"],
+        "false_negative": 0,
+        "false_positive": 7,
+        "true_negative": 6,
+        "true_positive": 6
+      },
+      "eligible_for_review": {
+        "errors": ["changed_edition", "id_new_edition", "id_restored_edition", "legacy_after_conflict", "missing_after_conflict", "reverted_edition"],
+        "false_negative": 0,
+        "false_positive": 6,
+        "true_negative": 2,
+        "true_positive": 11
+      }
+    }
+  }
+}

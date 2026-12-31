@@ -12,6 +12,7 @@ import sys
 from cohorts import final_validation, follow_up, identity_audit, key, read, validation
 from metrics import BINARY
 from study import bind, latest_checks
+from upgrade import SHADOW_REVIEWS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -79,11 +80,17 @@ COPY checks FROM STDIN WITH (FORMAT csv);
 -- Move both clocks by the same duration so the test works years later.
 CREATE VIEW offers AS SELECT o.source,o.external_id,o.current_observation,
  o.lifecycle,o.location,o.missing_count,o.last_seen+(now()-(SELECT max(observed) FROM checks)) AS last_seen
- FROM public.offers o JOIN checks USING(source,external_id);
+ FROM public.offers o;
 CREATE TABLE listing_location_evidence (LIKE public.listing_location_evidence INCLUDING ALL);
+-- The activation hook belongs only to the shadow schema.
+CREATE TABLE cadastre_current AS SELECT * FROM public.cadastre_current;
+-- The actual upgrade also holds old location claims outside the sampled
+-- checks. Include them in the citywide API comparison for every pass.
 INSERT INTO listing_location_evidence SELECT e.* FROM public.listing_location_evidence e
- JOIN checks USING(source,external_id);
+ LEFT JOIN checks q USING(source,external_id)
+ WHERE q.source IS NOT NULL OR e.evidence->>'category' IN ('building','address','point');
 """)
+    print(SHADOW_REVIEWS)
     print((ROOT / "migrations/000072_commercial_evidence.up.sql").read_text())
     print("PREPARE store_quality(text,text,bigint,jsonb,text) AS")
     print((ROOT / "internal/handler/store_evidence.sql").read_text().rstrip(";\n") + ";")

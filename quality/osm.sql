@@ -73,7 +73,9 @@ ORDER BY name COLLATE "C",district COLLATE "C";
 WITH parsed AS MATERIALIZED (
  SELECT b.geom,(regexp_match(b.address, '(?:^|, *)((?:ул|бул|пл)[.] +[^,№]+?) *№ *([1-9][0-9]{0,3})[а-я]? *$','i')) AS parts
  FROM cadastre_current c JOIN cadastre_buildings b USING(dataset_id)
- WHERE b.address LIKE 'гр. София,%№%' AND b.purpose NOT IN
+ WHERE b.address LIKE 'гр. София,%№%'
+   AND b.address !~* '\m(ул|улица|бул|булевард|пл|площад)([.]|\s)[^№]*,'
+   AND b.purpose NOT IN
     ('Гараж','Постройка на допълващото застрояване','Сграда за енергопроизводство')
 ), labels AS (
  SELECT DISTINCT p.parts[1] AS road,p.parts[2] AS house,location_district(n.properties->>'kvname') AS district

@@ -22,6 +22,7 @@ ROMAN = str.maketrans(dict(zip("абвгдежзийклмнопрстуфхцч
                                "a b v g d e zh z i y k l m n o p r s t u f h ts ch sh sht a y yu ya".split())))
 HOUSE = re.compile(r"([1-9][0-9]{0,3})\s*([а-яa-z]?)")
 ROAD = re.compile(r"(улица|ул|булевард|бул|площад|пл)(?:\.\s*|\s+)(.+)")
+EARLIER_ROAD = re.compile(r"(?:^|,\s*)(?:ул|улица|бул|булевард|пл|площад)(?:[.]|\s)[^№]*,")
 OLD = re.compile(r"(ул|бул|пл) .+ [0-9]+[а-яa-z]?")
 SECTORS = ("retail", "office", "food", "storage", "health_social", "personal_services", "sport_leisure",
            "administrative", "childcare")
@@ -149,6 +150,7 @@ class Registry:
         self.roads = defaultdict(set)
         self.types = defaultdict(set)
         self.seen, self.auxiliary = set(), set()
+        self.multiple_roads = set()
         self.dataset = None
 
     def add_building(self, building, address, old, is_auxiliary):
@@ -164,6 +166,10 @@ class Registry:
         broad, extra = _registry(address)
         self.expanded.add(broad, building, extra)
         if broad:
+            # Keep competing records in every index. Dropping an
+            # intersection outright could make another building unique.
+            if EARLIER_ROAD.search(norm(address)):
+                self.multiple_roads.add(building)
             for k in (key, broad):
                 if k:
                     self.roads[road_slug(" ".join(k[:2]))].add(broad[:2])
@@ -295,6 +301,8 @@ class Registry:
         supported = self.map_loaded or bool(self.outlines.by_key)
         candidates = self.candidates(key, broad, " ".join(key), use_osm=supported)
         candidate = candidates["local_joint" if supported else "additional_veto"]
+        if candidate.building in self.multiple_roads:
+            return Result("ambiguous")
         if building_id and candidate.building != building_id:
             return Result("conflict")
         return candidate
@@ -457,7 +465,8 @@ def evaluate(path, osm=None, places=None):
         counts[group][partition][stage].update(
             distinct_agree=sum(left == right for left, right in values),
             distinct_disagree=sum(left != right for left, right in values))
-    return ({"dataset": reg.dataset, "buildings": len(reg.seen), "results": counts}, reg.roads)
+    return ({"dataset": reg.dataset, "buildings": len(reg.seen),
+             "multiple_registry_roads": len(reg.multiple_roads), "results": counts}, reg.roads)
 
 
 if __name__ == "__main__":

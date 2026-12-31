@@ -1,5 +1,26 @@
 {
-  "pilot_reasons": {"ask_for_entrance": 198, "confirm_pin_precision": 6, "floor_absent": 19, "floor_body_mention": 11, "floor_conflict": 1, "floor_previous_only": 2, "floor_unchecked": 12, "inspect_floor_context": 1, "inspect_floor_subject": 3, "inspect_height_m": 1, "inspect_usable_sqm": 1, "inspect_window_m": 1, "recheck_source": 6, "street_abbreviation_review": 3, "street_boundary_25m": 1, "street_boundary_distant_or_missing": 2, "vat_conflict": 4, "vat_unchecked": 16},
+  "pairs_with_hidden_pin": 3,
+  "pilot_reasons": {
+    "ask_for_entrance": 198,
+    "confirm_pin_precision": 6,
+    "floor_absent": 19,
+    "floor_body_mention": 11,
+    "floor_conflict": 1,
+    "floor_previous_only": 2,
+    "floor_unchecked": 12,
+    "inspect_floor_context": 1,
+    "inspect_floor_subject": 3,
+    "inspect_height_m": 1,
+    "inspect_usable_sqm": 1,
+    "inspect_window_m": 1,
+    "portal_pin_conflict": 1,
+    "recheck_source": 6,
+    "street_abbreviation_review": 3,
+    "street_boundary_25m": 1,
+    "street_boundary_distant_or_missing": 2,
+    "vat_conflict": 4,
+    "vat_unchecked": 16
+  },
   "pilot_states": {
     "floor": {"absent": 19, "body_mention": 11, "conflict": 1, "saved": 19, "structured": 142, "unchecked": 12},
     "vat": {"conflict": 4, "saved": 63, "structured": 121, "unchecked": 16}
@@ -21,18 +42,23 @@
     "inspect_usable_sqm": 4,
     "inspect_window_m": 1,
     "location_conflict": 1,
+    "portal_pin_conflict": 4,
     "recheck_source": 12,
     "street_abbreviation_review": 107,
     "street_boundary_250m": 2,
     "street_boundary_25m": 36,
     "street_boundary_distant_or_missing": 28,
     "street_registry_only": 30,
+    "street_type_different_registry_type": 4,
+    "street_type_map_registry_disagree": 43,
+    "street_type_recheck": 6,
+    "street_type_sources_split": 3,
     "vat_absent": 2,
     "vat_conflict": 7,
     "vat_text": 2,
     "vat_unchecked": 16,
     "verify_building": 3
   },
-  "review_ad_count": 533,
+  "review_ad_count": 585,
   "review_pairs": 34
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -127,7 +128,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 		}
 		if !sale && !addressOnly && os.Getenv("CADASTRE_ENABLED") == "1" && query.Get("cadastre") == "1" {
 			join = " LEFT JOIN rental_map rm ON rm.source=i.source AND rm.external_id=i.offer_id::text AND i.lifecycle='active' "
-			extra = " || jsonb_build_object('resolution',rm.resolution)"
+			extra = " || jsonb_build_object('resolution'," + strings.ReplaceAll(reviewedRentalResolution, "@pinIssues", "$3") + ")"
 		}
 		inventoryTail := `    UNION ALL
     SELECT a.source,NULL,false,'unknown',a.offer_id, a.url,NULL::text,NULL::jsonb,NULL::jsonb, NULL::numeric, a.property_type, a.neighborhood, a.area_sqm, a.price_eur,
@@ -168,7 +169,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 				inventoryTail += " AND o.location IS NOT NULL"
 				// Count the unplaced group winners without joining observations.
 				result += `,
-    'unplaced', (SELECT count(*) FROM located_offers o
+    'unplaced', (SELECT count(*) FROM screened o
         WHERE o.source=ANY($2) AND o.lifecycle='active' AND o.location IS NULL
           AND NOT EXISTS (SELECT FROM grouped g
               WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))`
@@ -176,10 +177,14 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
 				inventoryTail += " AND o.location IS NULL"
 			}
 		}
-		err := pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+		err := pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly, IsoLevel: pgx.RepeatableRead}, func(tx pgx.Tx) error {
 			// Parallel joins on the citywide inventory can exceed Docker's
 			// shared memory limit. Keep the setting local to this snapshot.
-			if _, err := tx.Exec(ctx, "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true)"); err != nil {
+			if _, err := tx.Exec(ctx, "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout','4500',true), set_config('jit','off',true)"); err != nil {
+				return err
+			}
+			rejected, err := commercialPinIssues(ctx, tx, pgx.NamedArgs{"sources": sources, "aliases": cityAliases})
+			if err != nil {
 				return err
 			}
 			return tx.QueryRow(ctx, `
@@ -193,6 +198,8 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
     FROM located_offers o JOIN offer_observations b ON b.id=o.current_observation
     WHERE o.property_group IS NOT NULL AND o.lifecycle='active'
       AND o.source=ANY($2) AND (NOT $1 OR o.source='address')
+ ), screened AS NOT MATERIALIZED (
+    `+strings.ReplaceAll(screenedLocations, "@pinIssues", "$3")+`
  ), inventory AS (
     SELECT o.source,(b.fields->>'area_max_sqm')::numeric AS area_max_sqm,
            coalesce((b.fields->>'price_from')::boolean,false) AS price_from,b.fields->>'vat' AS vat,
@@ -205,13 +212,17 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
                      'url',alt.canonical_url,'offer_id',alt.external_id::bigint) ORDER BY alt.rank)
             FROM grouped alt WHERE alt.property_group=o.property_group AND alt.rank>1
               AND o.lifecycle='active') AS other_listings
-    FROM located_offers o JOIN offer_observations b ON b.id=o.current_observation
+    FROM screened o JOIN offer_observations b ON b.id=o.current_observation
     LEFT JOIN offer_galleries g ON g.source=o.source AND g.external_id=o.external_id AND g.canonical_url=b.canonical_url
     WHERE o.source=ANY($2) AND (NOT $1 OR o.source='address')
     AND NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1)
 `+inventoryTail+`
  )`+historyCTEs+`, cards AS (
-    SELECT i.*, to_jsonb(i) || jsonb_build_object('source',split_part(i.source,'_',1),
+    SELECT i.*, to_jsonb(i) ||
+        CASE WHEN i.lifecycle<>'historical' AND $3::jsonb ? (i.source||':'||i.offer_id)
+             THEN jsonb_build_object('hiddenPin',$3::jsonb->>(i.source||':'||i.offer_id))
+             ELSE '{}'::jsonb END ||
+        jsonb_build_object('source',split_part(i.source,'_',1),
         'price_per_sqm',CASE WHEN NOT i.price_from AND i.area_max_sqm IS NULL THEN round(i.price_eur/nullif(i.area_sqm,0),2) END,
         'history',`+historyPoints+`) `+extra+` AS card
     FROM inventory i`+historyJoin+join+`
@@ -221,7 +232,7 @@ func listingOffers(pool *pgxpool.Pool, logger *zap.Logger, addressOnly, sale boo
     'observed_at',(SELECT max(last_successful_cursor) FROM sources WHERE source=ANY($2) AND (NOT $1 OR source='address')),
     'clocks',(SELECT json_object_agg(split_part(source,'_',1),last_successful_cursor) FROM sources WHERE source=ANY($2) AND (NOT $1 OR source='address')),
     `+result+`
- ) FROM cards`, addressOnly, sources).Scan(&body)
+ ) FROM cards`, addressOnly, sources, rejected).Scan(&body)
 		})
 		if err != nil {
 			logger.Error("read local listings", zap.Error(err))

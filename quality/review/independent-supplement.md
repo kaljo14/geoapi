@@ -1,0 +1,92 @@
+# Independent checks on street claims and displayed points
+
+I checked the server and map client against Sofia inventories from December 2026. I used read-only historical queries, coded page readings and generated examples. I tested migrations in separate copies inside transactions that were rolled back. I made no portal requests or persistent database changes.
+
+## Which points appear
+
+| December | Rentals | Saved points | Withheld | Eligible | Visible positions | Eligible pilot offers | Sales with points |
+|---|---|---|---|---|---|---|---|
+| 19 | 4,807 | 43 | 3 | 40 | 39 | 4 of 205 | 0 of 2,584 |
+| 22 | 4,870 | 48 | 4 | 44 | 42 | 5 of 212 | 0 of 2,612 |
+| 30 | 4,709 | 46 | 4 | 42 | 40 | 5 of 204 | 0 of 2,574 |
+
+The 137 saved points include repeat observations. I reproduced all 11 decisions to withhold a point. Every eligible point kept its original coordinates.
+
+On 30 December the old server counted 46 mapped rentals. The client already withheld four. With the revised server filter, 42 rentals appear under Mapped and 4,667 under No pin. For shop rentals overlapping 50–150 m² at up to €2,000 a month, the split is five and 199. These tests establish which points the software shows. Physical accuracy remains unknown.
+
+I ran the map component with simulated map events and saved responses. When data arrived before the map style, the earlier component drew nothing in all three tests. The revised component drew the same eligible listings as on a ready map. The latest response won. Two style changes retained one listener per interaction, and disposal removed those listeners. I did not test real tiles or network timing.
+
+I checked saved areas with open and closed rings across all three inventories and both markets. The server and client also agreed on 20,376 synthetic point checks. Both use the same neighbourhood policy.
+
+## Drawn search boundaries
+
+I compared archived and revised clients on 4,360 generated points on or very near polygon edges. The database included 3,182 in their respective areas.
+
+| Client rule | Included despite database rejection | Missed despite database inclusion |
+|---|---|---|
+| Archived client | 387 | 1,071 |
+| Add explicit edge checks | 387 | 28 |
+| Match database edge order and arithmetic | 0 | 0 |
+
+Both final implementations differed from exact arithmetic on the binary inputs in 42 cases. Of these, 41 used a polygon spanning much of the world. The tests deliberately stress rounding. They give no estimate of the disagreement rate in real searches.
+
+## What the heading supports
+
+I joined three previous building claims to the registry and later readings for the same observations. One street matched, one matched in name but differed in road type, and one had no usable heading. The later readings retained claim categories without identifiers. This comparison therefore assumes the previously saved building in each case.
+
+I reran the worker and detail query expressions on 503 coded attempts. Of 491 matched observations, 170 had readable reference headings. The registry check reduced the retained count from 167 to 166. No emitted clue in the matched set contradicted or lacked a reference. Of 71 direct Bulgarian headings, 62 overlap URL clues. The city projection has 2,434 clues across 7,283 offers. Only the checked subset supports the transcription comparison. The coded observations cannot reveal how newer checks would handle the original page layouts.
+
+Of 102,502 registry entries with a typed final road and marked house number, 81 had another distinct typed road before it. The private matcher's stricter input rules identified 80 such buildings. Withholding these changed none of its proposals on the saved commercial, census or place inputs.
+
+The parser passed 24 additional controls, including 19 competing primary road claims. Combining 15 invented building and address descriptions with five heading patterns produced 60 holds and 15 possible registry checks. These were regression checks after disclosure. The writer also withheld an unsupported numeric street attached to a building claim while retaining the zero floor.
+
+## Road types
+
+I rebuilt the ten comparisons from the local extracts, including both reference sets, the reserved names, all three inventories and their shop subsets. I checked the census and cadastral inputs separately against the historical database. I reproduced 41,546 census readings and 44,137 distinct combinations of road label, house number and district after trimming spaces. Excluding 21 combinations with potentially competing roads left the scores unchanged. I used the supplied OpenStreetMap and Places extracts.
+
+Of 2,429 offer clues on 30 December, 1,282 could be compared across 293 district and name groups. The rule required two different registered house numbers after dropping letter suffixes, one normalized spelling, a mapped name and no contrary type in either source. In 654 comparisons the mapped name supplied no explicit type. These included eight of the nine disagreements.
+
+The nine disagreements covered four groups. Six were in one group where the census supported the competing type and Places gave no usable type. On two offers both references supported the ad. On the last, the census gave no usable type and Places had competing types. Requiring support from both references left 806 offer labels across 208 groups. All 806 agreed. Of those, 478 lacked an explicit map type. In the shop subset, 37 of 55 clues could be compared and 27 met the stronger standard.
+
+I also withheld each reference source from predictions about its own labels. On the reserved names, 361 of 366 comparisons agreed across 514 census groups, and 337 of 338 across 874 Places groups. Under the stronger rule the same 237 groups agreed in both directions. Counting these twice would overstate the evidence. These tests compare names and road types. They cannot establish a property's location or identify which source made an error.
+
+## What happens when evidence changes
+
+I replayed 44 generated cases on backend revision `21f587e` and the revised code. I ran each parser and evaluated the writer, road comparison, candidate, label and point display queries. I modelled the approval and trigger transitions in memory. All eight groups of counts matched the separate migration replay.
+
+| Decision | States tested | Intended positives retained in both versions | Earlier false positives | Revised false positives |
+|---|---|---|---|---|
+| First visit eligible for human review | 25 | 6 | 18 | 0 |
+| First visit shows a public street heading | 25 | 2 | 3 | 0 |
+| Later state eligible for human review | 19 | 11 | 6 | 0 |
+| Later state displays an approved point | 19 | 6 | 7 | 0 |
+
+Neither version missed an intended positive here. Each pair of rows tests the same inputs. After an edition switch or a conflict, restoring an old value no longer restored the old approval. A VAT change alone preserved the approval. These related scenarios cannot estimate error rates on real listings.
+
+## What changes during rollout
+
+I reran the migration benchmark on a copy of the complete 30 December location evidence table. Three of 55,204 rows changed. All three commercial building claims were pending before migration. Migration 72 held all three while preserving the original claims and observations. The one pending candidate outside the commercial group and all other candidate fingerprints were unchanged.
+
+The holds removed two of 2,429 available URL clues immediately. Before any fresh visits, that left 1,712 rentals and 715 sales, or 2,427 in all, including 55 pilot clues. The 2,434 figure above assumes a separate replay of 503 coded visits.
+
+In a second isolated copy I ran the actual migrations and triggers with the archived writer from `d9bda14` and the revised writer. The old writer kept all three historical claims on hold. Combining their saved identifiers with the later coded readings allowed two to return to human review. Only one had a visible street heading. Neither produced a point. The third stayed on hold for the road-type conflict. A later old write withheld all three again and suppressed the current detail annotations.
+
+The historical database contained no reviews or released rules. With invented records, a previously approved point disappeared on migration. It stayed hidden after an older write and a successful new check, returned after an explicit new approval, and disappeared after another old write.
+
+I reproduced a stale display after an initial downgrade followed by an old write. The revised downgrade kept the superseded approval withdrawn. An old writer could submit the claim for review again, but the point stayed hidden. A separate control kept a current commercial approval, a residential approval and the rule release intact. Repeating the migration cycle did not duplicate the withdrawal. I verified rollback and unchanged original database state. Simultaneous changes were outside this test.
+
+## Review leads and limits
+
+I reproduced 28 earlier directed suggestions and 16 remaining ones among 661 active shop rentals. The latter represent eight reciprocal pairs with no additions. Pilot suggestions fell from ten directed links to zero. In the separate browser fallback, the latest 669 rental pairs fell to seven and all 182 sale pairs disappeared. Eleven stale or contradictory peer controls stayed hidden and one unchanged control remained visible.
+
+The historical inventories had no reviewed commercial groups. In a generated group, screening the winning point did not substitute another member. Two withdrawn rentals with points stayed outside active totals. A separately confirmed building may be shown by the review interface while the listing retains its server-side location classification.
+
+I checked the new private queue against the earlier 533 offers. The nine road type disagreements and 43 further conflicts between map and registry added 52 offers. Another four registry warnings concerned offers already in the queue. I reproduced the membership and reasons for all 585 offers, including all 204 pilot offers. Three of 34 review pairs require point conflicts to be resolved first. None of these comparisons establishes that two ads describe one unit. Confirming a precise location still requires reliable evidence tied to the advertised property.
+
+## Independent verification forms
+
+I rebuilt the sample from the frozen observations and checked every case code and lookup entry. The 503 attempted offers and 585 queue entries overlapped on 289 offers. The forms added 50 other rentals and 50 other sales for 899 offers in total. All 46 saved points were included.
+
+My separate price, area and district comparison found the same 80 eligible cross-portal pairs. All were rentals. They shared 123 observations, with one ad in 14 pairs. Of the 80, 43 had equal terms, 36 were isolated, 34 passed the conflict checks and 13 had additional support. These comparisons cannot measure missed duplicates outside the sample.
+
+The forms and lookup contained no predictions. I reproduced every decision and the blank scores. I also tested invented answers in memory, including negative answers, zero floors and missing labels. The scores matched separate counts and all 36 malformed submissions were rejected. No independent property answers were supplied. Physical accuracy remains unknown.

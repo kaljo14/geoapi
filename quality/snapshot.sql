@@ -61,7 +61,8 @@ SELECT json_build_object(
  'registry_road',CASE WHEN e.observation_id=c.current_observation AND e.evidence->>'category'='building'
    THEN (SELECT location_street(split_part(b.address,'№',1))
      FROM cadastre_current active JOIN cadastre_buildings b USING(dataset_id)
-     WHERE b.building_id=e.evidence->>'building' AND b.address ~ '^[^№]+№ *[0-9]+[а-яА-Яa-zA-Z]? *$') END,
+     WHERE b.building_id=e.evidence->>'building' AND b.address ~ '^[^№]+№ *[0-9]+[а-яА-Яa-zA-Z]? *$'
+       AND b.address !~* '(^|,\s*)(ул|улица|бул|булевард|пл|площад)([.]|\s)[^№]*,') END,
 \else
  'location_category',NULL,'location_rule',NULL,
 \endif

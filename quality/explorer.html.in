@@ -152,7 +152,7 @@ footer{padding:6px 0 25px;line-height:1.55}
 </div></section>
 <div class="findings">
 <section class="support"><span class="minor">All commercial offers</span><h2>What a street clue can tell us</h2>
-<p>Usable clues rise from <strong>@@OLD_STREETS@@ to @@NEW_STREETS@@</strong> after checking URLs, local names and competing evidence. One published street type conflicts with a recorded building and is withheld. A street gives a lead for a question. No number, entrance or map point follows from it.</p>
+<p>Replaying recorded URLs and page checks raises the projected count from <strong>@@OLD_STREETS@@ to @@NEW_STREETS@@</strong>. One street type conflicts with a recorded building and is withheld. A street name helps frame a question about the premises. No number, entrance or map point follows from it.</p>
 <p>The city shop review list falls from <strong>@@ORIGINAL_LINKS@@ to @@LINKS@@ possible pairs</strong>. No match is confirmed and nothing is transferred across ads.</p>
 </section>
 <section class="support"><span class="minor">Independent stress tests</span><h2>Why locations remain unassigned</h2>
@@ -203,7 +203,7 @@ function show() {
   byId('next').disabled=i===series.length-1
   chart('floors',base,row,count(row.ground)+' ground floor · '+count(row.n-row.floors)+' without a usable level')
   chart('treatments',base,row,count(row.binary_vat)+' included or excluded · '+count(row.not_charged)+' explicitly not charged · '+count(row.n-row.treatments)+' unknown')
-  byId('pins').textContent=count(row.pins)+' approximate points · '+count(row.all_three)+' with a level, VAT treatment and point · No new locations assigned'
+  byId('pins').textContent=count(row.pins)+' saved approximate points · '+count(row.visible)+' pass map checks · '+count(row.all_three)+' offers with a level, VAT treatment and saved point · No new locations assigned'
   byId('reference').textContent=count(row.matched_floor.n)+' of '+count(row.n)+' offers in this selection matched the detailed source check. Results below use only those matched offers.'
   for(const key of ['matched_floor','matched_vat']) {
     const score=row[key]

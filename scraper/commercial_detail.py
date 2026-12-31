@@ -56,21 +56,27 @@ def invalid_road_name(name):
     return bool(_NOT_A_NAME.search(name))
 
 
+def street_heading(header):
+    """Read one visible primary road. Alone it can only challenge a claim."""
+    field = _one(header.xpath("./div"))
+    if field is None or len(header) != 1 or not whole(field) or (field.tail or "").strip():
+        return None
+    label = _text(field)
+    if not _STREET_LABEL.fullmatch(label) or invalid_road_name(label.split(" ", 1)[1]):
+        return None
+    return label
+
+
 def street_label(header, url):
     """Keep the original Bulgarian spelling only when the complete URL agrees.
 
     A wholly numeric street still requires district-specific registry support
     in the worker. Never interpret any number as a building or entrance.
     """
-    field = _one(header.xpath("./div"))
-    if (field is None or len(header) != 1 or not whole(field) or (field.tail or "").strip()
-            or len(re.findall(r"-(?:ul|bul|pl|bl)-", url)) != 1):
-        return None
-    label = _text(field)
-    if (not _STREET_LABEL.fullmatch(label) or invalid_road_name(label.split(" ", 1)[1])
-            or not url.endswith("-" + slugify(label))):
-        return None
-    return label
+    label = street_heading(header)
+    if label and len(re.findall(r"-(?:ul|bul|pl|bl)-", url)) == 1 and url.endswith("-" + slugify(label)):
+        return label
+    return None
 
 
 def identity(url):

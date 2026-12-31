@@ -16,6 +16,7 @@ if [[ ! -f quality/snapshot.sql || "$out/" == "$repo/"* ]]; then
     exit 2
 fi
 mkdir -m 700 "$out"
+"$python" -B quality/check.py --references > "$out/references.sha256"
 if [[ -n "${LEDGERS:-}" ]]; then
     "$python" -B quality/ledgers.py "$LEDGERS" "$out/checks" > "$out/inputs.json"
     LEDGERS="$out/checks"
@@ -90,6 +91,8 @@ if [[ -n "${PBF:-}" ]]; then
     "$python" -B quality/osm.py "$PBF" "$out/quality.v2.jsonl" |
         query_db quality > "$out/geo-osm.jsonl"
     args+=(--osm "$out/geo-osm.jsonl")
+    "$python" -B quality/roadcheck.py --sql "$PBF" ${PLACES:+--places "$PLACES"} |
+        query_db quality > "$out/road-types.jsonl"
 fi
 if [[ -n "${PLACES:-}" ]]; then
     "$python" -B quality/overture.py --sql "$PLACES" | query_db quality > "$out/places-anchors.jsonl"
@@ -116,6 +119,11 @@ fi
 "$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs4.jsonl" "$out/results" \
     --health "$out/health.jsonl" --timeline "$out/timeline.jsonl" ${args[@]+"${args[@]}"}
 query_db quality < quality/legacy.sql | "$python" -m json.tool --sort-keys --indent 2 > "$out/results/legacy.json"
+if [[ -f "$out/road-types.jsonl" ]]; then
+    "$python" -B quality/roadcheck.py --report "$out" > "$out/results/road-types.json"
+fi
+"$python" -B quality/upgrade.py "$out/quality.v2.jsonl" | query_db quality |
+    "$python" -m json.tool --sort-keys --indent 2 > "$out/results/upgrade.json"
 query_db quality < quality/units.sql | "$python" -B quality/units.py > "$out/results/units.json"
 if [[ -n "${PLACES:-}" ]]; then
     "$python" -B quality/overture.py --summary "$PLACES" > "$out/results/places.json"
@@ -127,6 +135,15 @@ if [[ -n "${ARCHIVE:-}" ]]; then
     "${audit[@]}" --street-results "$out/archives.jsonl" > "$out/results/archives.json"
 fi
 if [[ -n "${FRONTEND:-}" ]]; then
+    "$python" -B quality/edges.py | query_db quality > "$out/edges.json"
+    for db in quality early prior; do
+        if [[ -s "$out/$db.v2.jsonl" ]]; then
+            "$python" -B quality/pins.py "$out/$db.v2.jsonl" | query_db "$db" > "$out/$db.pins.json"
+        fi
+    done
+    if [[ "${PIN_TIMINGS:-}" == 1 ]]; then
+        "$python" -B quality/pins.py "$out/quality.v2.jsonl" --timings | query_db quality > "$out/pin-timings.txt"
+    fi
     "$python" -B quality/maps.py "$out" "$FRONTEND" > "$out/results/maps.json"
 fi
 if [[ -n "${LEDGERS:-}" ]]; then
@@ -141,5 +158,11 @@ fi
 "$python" -B quality/reading.py > "$out/results/reading.json"
 if [[ -n "${LEDGERS:-}" ]]; then
     "$python" -B quality/regressions.py > "$out/results/regressions.json"
+    "$python" -B quality/releases.py | query_db quality |
+        "$python" -B quality/releases.py --summary > "$out/results/releases.json"
 fi
+"$python" -B quality/check.py --references | cmp - "$out/references.sha256" || {
+    echo 'Reference input changed during replay.' >&2
+    exit 1
+}
 echo "Aggregates are in $out/results. Keep the parent directory private." >&2

@@ -39,6 +39,8 @@ const marketShopDuplicates = `CASE WHEN p.category='Shop' AND p.lifecycle='activ
        FROM (SELECT external_id FROM same_terms WHERE source=@offerSource LIMIT 2) own
      ) ELSE false END
      AND alt.property_group IS NULL AND alt.vat=p.vat
+     AND NOT (@pinIssues::jsonb ? (p.source||':'||p.external_id))
+     AND NOT (@pinIssues::jsonb ? (alt.source||':'||alt.external_id))
      AND (p.floor IS NULL OR alt.floor IS NULL OR p.floor=alt.floor)
      AND (metres IS NULL OR metres<=100)
      -- Detail evidence may veto an old suggestion but never create,

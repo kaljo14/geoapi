@@ -14,6 +14,6 @@ var marketStreetDetail = `CASE WHEN EXISTS(
  SELECT FROM listing_location_evidence e JOIN offers o
    ON (o.source,o.external_id,o.current_observation)=(e.source,e.external_id,e.observation_id)
  WHERE (e.source,e.external_id)=(p.source,p.external_id)
-   AND e.evidence->>'rule'='imot-property-v3'
+   AND (e.evidence->>'rule'='imot-property-v3' OR e.evidence ? 'road_check')
    AND e.evidence->>'category' IN ('conflict','unavailable')
 ) THEN NULL ELSE ` + marketStreetClue + ` END`

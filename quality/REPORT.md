@@ -2,13 +2,13 @@
 
 **Decision for the 30 December 2026 snapshot** · Show current, attributed facts alongside the original offer. Keep location, parcel, unit and duplicate decisions behind review. This is a replay of local backups and bounded source checks from 31 December. Production data, collection schedules, releases and asking prices are unchanged.
 
-[Run the benchmarks](README.md) · [Field scores](results/outcomes.json) · [Collector controls](results/regressions.json) · [Review queue totals](results/triage.json)
+[Run the benchmarks](README.md) · [Field scores](results/outcomes.json) · [Collector controls](results/regressions.json) · [Independent review](review/independent-supplement.md) · [Review queue totals](results/triage.json)
 
 ## What changes for a searcher
 
 In a search for a **50–150 m² shop for rent, up to €2,000 per month**, 204 results qualify. Only 20 had a floor and 63 a VAT treatment. The additional evidence supports **161 floors and 184 VAT treatments** after withholding disputes. Of those treatments, 86 specify included or excluded and 98 explicitly say no VAT is charged. The distinction matters for comparing prices. We made no tax calculation. Six offers have approximate points. Only one has all three fields. **No new point, entrance, building, parcel or unit has been assigned.**
 
-| Same offer set | N | Floors before → after | VAT treatment before → after | Approximate points | All three before → after |
+| Same offer set | N | Floors before → after | VAT treatment before → after | Saved approximate points | All three before → after |
 |---|---:|---:|---:|---:|---:|
 | Commercial inventory | 7,283 | 3,478 → 3,775 | 3,447 → 3,715 | 46 | 6 → 6 |
 | Rental | 4,709 | 2,753 → 2,961 | 2,787 → 2,959 | 46 | 6 → 6 |
@@ -17,6 +17,8 @@ In a search for a **50–150 m² shop for rent, up to €2,000 per month**, 204 
 | Matched source checks, overlapping subset | 491 | 88 → 385 | 212 → 480 | 0 | 0 → 0 |
 
 All 298 newly supported floors were labelled ground floor, a frequent omission in catalogue rows. Of 269 additional VAT treatments, 65 were included or excluded and 204 were explicitly not charged. One pre-existing floor and one pre-existing VAT term are disputed. Their stored values remain in history. Excluding them explains the net changes of +297 and +268. These counts describe the evidence available **if the checked pages were freshly processed together**. There is no full-inventory extrapolation. Saved fields elsewhere can still be wrong.
+
+Of the 46 saved points, **42 pass the map checks**, including five of six in the shop pilot. The four withheld points have neither a usable level nor a VAT treatment. The all-three counts are unchanged if restricted to points passing the checks. No displayed point is a verified entrance.
 
 ### Counting rules
 
@@ -134,6 +136,10 @@ The date rule recognizes 8 December, 11 August and 6 September as names. Other d
 
 The same URL rules yield 1,745 rental and 729 sale clues on Dec 19, then 1,767 and 734 on Dec 22. In 805 archived Imot observations the old and new URL shapes recovered 116 and 155 of 158 recorded hints, with zero slug differences. Some historical hints come from URLs themselves. This is format coverage, with correlated references.
 
+The 2,434 is a **projection on frozen readings**. Only 71 direct labels survived the replay. Other headings have a reference transcription or no direct field, without the original markup. The current reader also rejects ambiguous visible primary fields. Its yield on a fresh citywide scan cannot be determined from those records.
+
+At upgrade, **before any new visits**, the compiled detail query shows 2,427 clues, 1,712 rentals and 715 sales, including 55 in the pilot. Two of the 2,429 raw URL clues are temporarily held on previously unbound building claims. The table above measures the individual rules on one fixed input. Do not add the two temporary holds to the later vetoes.
+
 ### Testing the spatial interpretation
 
 * The first citywide road test supported 1,917/2,429 name and district intersections, found 72 disagreements, 126 unresolved areas and 314 unattested names. Adding mapped squares and explicit area aliases gives 1,168 typed roads, 750 untyped intersections and 68 squares. Of the 66 remaining disagreements, 36 are within 25 m of a boundary, two within 100–250 m and 28 farther or missing. A further 30 have registry-only support, 107 deserve abbreviation review, 138 lack a resolved area and 102 lack a resolved name. These are **plausibility checks**, never reasons to relocate an ad or expand a name automatically.
@@ -141,7 +147,47 @@ The same URL rules yield 1,745 rental and 729 sale clues on Dec 19, then 1,767 a
 * Three reviewed district labels now resolve to existing area outlines. ПЗ Илиянци adds eight, ПЗ Хладилника six and ж.гр.Зоопарк one. On the same frontend inputs, unmatched rentals drop from 313 to 302 and unmatched sales from 231 to 227. Visible points stay at 42 of 46. Five of six pilot points display and 13 pilot rows lack a matching area. The other points fail existing map checks. Homonymous districts, a campus and industrial-zone coincidences were left unresolved. Area outlines only.
 * The 46 saved approximate points occupy 44 positions. Only 23 intersect a single cadastral building. Of the 46, eight have zero buildings within 25 m, eight have one and 30 have several. The pilot split is 1/1/4. The entrance test against 5,099 mapped entrances gives 39/6/1, and 6/0/0 for the pilot. Lack of a mapped entrance is not evidence that a site lacks one. Neither nearest nor sole geometry establishes the listed premises.
 
-[Street audit](results/streets.json) · [Spatial checks](results/geography.json) · [Actual map replay](results/maps.json)
+### Testing the type of road separately
+
+For each known district we hid the road type on a different set of addresses and compared the readings of the same transliterated name. We used the street or square geometry, the recorded type on at least two distinct cadastral house numbers and, in separate tests, the other reference. The two repeated numbers of one building or entrance count once. Nobody's coordinates were assigned to an offer. We tried current and former OSM name tags separately. The `official_name:bg` tag records a mapper's label. It cannot certify a municipal renaming.
+
+Of 41,546 census and 16,503 Places readings lying in one district, 33,646 and 16,106 parsed as usable typed names. Repetitions collapse to 2,036 and 3,260 district/name groups, respectively. Three and 49 groups give conflicting types. Each table entry gives **agreement / disagreement / unsupported**. A withheld group is the column total minus these three counts. Each source is excluded from its own predictions. These measures test compatibility with reference spelling. The 2011 census may predate a renaming. Map, registry and place labels can share upstream sources.
+
+| Comparison | Census, 2,036 | Places, 3,260 | Same rule against 2,429 offer clues, agree / differ |
+|---|---:|---:|---:|
+| Explicit map type only | 150 / 19 / 0 | 249 / 4 / 21 | 1,148 / 6 |
+| Assume a street for untyped roads, diagnostic | 1,799 / 20 / 1 | 1,939 / 18 / 37 | 1,901 / 12 |
+| Unique type with two registry numbers | 1,595 / 23 / 3 | 1,385 / 27 / 23 | 1,427 / 59 |
+| Require an explicit map type and matching registry | 93 / 7 / 0 | 129 / 1 / 8 | 686 / 1 |
+| Also allow untyped segments with unique spelling | 1,523 / 11 / 1 | 1,337 / 9 / 16 | 1,342 / 9 |
+| Veto even one competing registered number | 1,512 / 9 / 1 | 1,321 / 8 / 14 | 1,273 / 9 |
+| Alternative, also allow the OSM official spelling | 1,513 / 9 / 1 | 1,323 / 8 / 15 | 1,279 / 9 |
+| Apply any opposing external type as a veto | 1,497 / 7 / 1 | 1,313 / 6 / 14 | 1,140 / 6 |
+| Require affirmative support from another source | 970 / 7 / 1 | 970 / 3 / 12 | 1,123 / 6 |
+
+With the single-number veto, the fixed name split had five disagreements in 366 assessed groups of 514 census groups, and one in 338 of 874 Places groups. With external corroboration the two reference columns share the same 970 matching groups, including the same 237 held-out matches. They cannot be counted twice. The single-number veto compares 1,282 offer readings across 293 district/name groups. Of those, 654 rely on a map name with no explicit road type.
+
+The nine offer disagreements span four groups. Six share one district and name, with the older census supporting the competing type and no Places label. On two, both external sources support the ad. One has mixed Places labels and no census reading. Another 43 have a conflict between a map type and the registry, with both external sources supporting the ad on 34 of those 43. Four have a different registry type with insufficient mapping support. All are flagged privately. Requiring both external sources to agree leaves 806 comparisons in 208 groups and no different offer labels, versus 832 comparisons on 19 Dec and 841 on 22 Dec. This agreement cannot decide which party is correct elsewhere. We did not change any publisher's road type. [Type comparisons](results/road-types.json)
+
+### Getting the same offers on the map and in search
+
+The earlier API counted every saved point as mapped. The app declined some of them after receiving the page. Those offers disappeared from both filtered lists. Apply the same existing SofiaPlan neighbourhood screen before the API filters, groups grid markers or takes a page. Preserve the original point and grouped winner. Return a reason on the card, expose the offer under No pin and withhold suggestions derived from a failed point. An independent manual confirmation can still open on request.
+
+| December rentals | N | Mapped API before → after | No pin before → after | Lost between views | Visible markers | Offers rendered with delayed tiles before → after |
+|---|---:|---:|---:|---:|---:|---:|
+| 19 | 4,807 | 43 → 40 | 4,764 → 4,767 | 3 → 0 | 39 | 0 → 40 |
+| 22 | 4,870 | 48 → 44 | 4,822 → 4,826 | 4 → 0 | 42 | 0 → 44 |
+| 30 | 4,709 | 46 → 42 | 4,663 → 4,667 | 4 → 0 | 40 | 0 → 42 |
+
+The display validator supplies the reference label for eligibility. Across 137 saved rental observations including repeats, the API had 126 supported inclusions, 11 false inclusions and zero missed eligible points. The new API kept all 126 supported, blocked the 11 and moved none. The 30 Dec holds cover two shops, an office and a workshop, all from Address. All sales are unplaced at all three dates. Citywide review fields and asking prices are unchanged by this screen. The 20,376 synthetic area-policy probes include ring vertices, holes, ambiguous districts, suburbs, spelling and non-breaking spaces. Both implementations now agree on all 6,597 allowed and 13,779 held results and the exact reasons.
+
+When the basemap was ready both layers rendered all 126 eligible observations, with zero coordinate or grouping errors. The delayed case in the table deliberately returns listings before style readiness. The current layer waits for readiness, restores a lost style and unregisters listeners when detached. A separate local Chrome check covers both load orders. These tests establish behavior in controlled orderings. They do not measure how often a user encountered the race.
+
+In nine warm local SQL measurements, median mapped-count time changed from 6.27 to 6.34 ms for rentals and 30.56 to 30.59 ms for sales. Collecting the points for the screen took an additional median 1.58 and 13.51 ms respectively. The screen selects raw and approved points separately, then checks them in Go on the same read snapshot. These SQL timings exclude client evaluation and network overhead. They are hardware-specific. See the optional timing run in the [reproduction guide](README.md).
+
+The old saved-polygon SQL failed on a citywide rectangle in all six market/date runs. Correctly closing the ring returned all 126 eligible rental observations and no false inclusions across those runs. With a valid server shape, the former browser missed five of nine covered axis probes and kept zero of 21 outside. It now includes all nine and keeps zero outside. Across 4,360 synthetic sloping and near-edge probes PostgreSQL covered 3,182. The original client gave 387 false inclusions and 1,071 misses. Including explicit edges alone left 387 and 28. Following the database's edge order and double-precision cross product gave zero and zero. Exact rational arithmetic on the same binary inputs disagrees with both on 42 sub-resolution cases, 41 on deliberately world-spanning polygons. These checks cover membership in a drawn search area. They confer no additional spatial precision.
+
+[Street audit](results/streets.json) · [Spatial checks](results/geography.json) · [Actual map replay](results/maps.json) · [Synthetic edges](edges.py)
 
 ## Address normalization and cadastral matching
 
@@ -208,6 +254,21 @@ The independent reviewer checked both headings against the cadastral streets. Bo
 
 The challenge reduced two displayable headings to one and blocked one of three pending proposals. In the actual writer, a conflicting location payload vetoes a fresh approval, hides both street presentations and invalidates the earlier location fingerprint. A new matching street requires review. Changing VAT alone leaves that fingerprint alone. All three are still in the manual queue. A valid identifier can describe a larger sale, an adjoining lot or a different unit. We did not infer exact coordinates, use an office as an address, publish the legal text or retain any portal contact details.
 
+### Keeping a withheld point from returning
+
+The independent review found that an earlier approved point could reappear when an older payload or cadastral edition returned. The revised writer records the edition even for a building with no heading. It checks a full registered address when only a number and road were supplied. A separate heading with no corresponding URL may veto a building without supplying a public clue. Competing property and office clauses, two primary roads and ambiguous registry prefixes hold the decision. A numerical ID never establishes a frontage. A changed spatial decision advances a revision on the same observation. A district or URL fallback cannot undo a road conflict.
+
+| Synthetic decision, starting at `21f587e` | Tests | Before TP / FP / TN / FN | After TP / FP / TN / FN |
+|---|---:|---:|---:|
+| First visit eligible for human review | 25 | 6 / 18 / 1 / 0 | 6 / 0 / 19 / 0 |
+| Same first visits, visible source spelling | 25 | 2 / 3 / 20 / 0 | 2 / 0 / 23 / 0 |
+| Sequential states eligible for human review | 19 | 11 / 6 / 2 / 0 | 11 / 0 / 8 / 0 |
+| Same states, visible individually approved point | 19 | 6 / 7 / 6 / 0 | 6 / 0 / 13 / 0 |
+
+The two rows per suite measure different decisions on the same cases. A review candidate is never an automatic placement. The sequences include a rule release and explicit approvals in rolled-back synthetic schemas only. [Release challenge](releases.py) · [Per-case errors](results/releases.json)
+
+We also applied the upgrade to a shadow copy of all 55,204 prior location checks. Exactly three changed status. All three old commercial building claims were pending before, zero after, and zero after replaying the old writes. Their stored IDs and observations were preserved. One unrelated pending candidate retained its fingerprint. No approvals or releases existed in this history. A separate synthetic upgrade hid an old approved point. The rollback test uncovered a risk of restoring it when the older writer resumed. The down migration now appends a withdrawal only for an invalidated commercial approval, preserving the original record. No actual user review was made. A two-connection test also exercises a collector before and during an edition switch. The second visit waited for the new edition, detected its changed road type and held the point. [Upgrade benchmark](results/upgrade.json)
+
 ## Longitudinal and cross-portal evidence
 
 The earlier backups expose 17 older Address floors on otherwise stable offers missing that field today, two in the pilot. Older April tables contain 51 Address and 19 BulgarianProperties ads with only 11 and two comparable current rows. Twenty-seven Address snippets include 25 with digits, but no usable typed street and trailing house number. Two April points were geocoded. Neither source supplies a missing current floor or point among those comparable rows. Seven manual Home2U rows have zero URL overlaps with saved history, though two match on size and price. Five had a default exact flag, insufficient evidence of provenance. All historical transfers remain disabled.
@@ -228,6 +289,8 @@ We compared exact and near area and price, district, kind, market, period, VAT, 
 | Browser-only sale fallback | 182 pairs, every one same-portal | 0 | All current sales are from a single portal |
 
 The separate offline analysis accepts more raw district spellings than the API's reviewed alias table. It also retains potential review leads where VAT is missing. A heuristic match and a confirmed pair are distinct outcomes. Equality of two unknown values is not positive support. The API only **removes** previous shop hints when current evidence disagrees. Local results use reciprocal uniqueness, compatible current terms and extra support. The shop drawer also checks the actual citywide API list and peer version. Do not sum UI and API counts or apply pair evidence to another ad. [Pair experiments](results/combined_links.json) · [UI checks](results/maps.json)
+
+The private queue flags three of the 34 leads for a pin dispute first. These stay available for manual investigation. No location transfers. The earlier browser fallback on 19 Dec had 711 pairs. The terms screen left seven and the pin screen six. On 22 Dec the sequence was 736 → 7 → 7 and on 30 Dec 669 → 7 → 7. These are counts of review suggestions. A suppressed pair might still refer to the same property.
 
 A control hides source-local IDs between two backups, scores links only after matching and repeats with all true edges removed. On the Dec 22 → Dec 30 comparison there are 7,236 eligible earlier rows, 6,903 with the same ID still present. A wrong ID is a real disagreement for this test even if a repost might describe the same property.
 
@@ -270,7 +333,9 @@ Only the initial independent challenge was blind on first submission. It became 
 5. **Calibrate duplicates and locations with independent confirmations.** The separate private pair queue has 34 leads. Confirm same and different units, deliberately including adjacent shops, repeated developer price lists, ads with unknown VAT and expired IDs. Sample negative pairs and abstentions as well as predictions. Preserve the adjudication source, date and precision. No release threshold can be estimated responsibly from the current selected samples.
 6. **Recover collection observability.** Only a retained contemporaneous artifact could resolve the 37 incomplete historical memberships. A new scan establishes membership only at the new observation time. Keep explicit full/reuse counts, run references and non-sensitive failure categories for future checks. Include new portals only with demonstrably permitted scope and a supported category, price period, evidence and withdrawal contract.
 
-The private triage file covers 533 distinct offers, with overlapping reasons and no contact details. Its ordering favors conflicts and the pilot. It is an action list for this snapshot, not an exhaustive count of all missing city fields. Revalidate each observation before acting. [Queue totals](results/triage.json)
+The private triage file covers 585 distinct offers, with overlapping reasons and no contact details. The street-type checks added 52 distinct offers to the original 533. Its ordering favors conflicts and the pilot. The queue covers selected cases in this snapshot. Revalidate each observation before acting. [Queue totals](results/triage.json)
+
+For independent follow-up, the [private verification protocol](VERIFICATION.md) prepares 899 offers including 100 controls, all 46 saved points and all 80 near pairs. It keeps predicted values off the forms and scores both retained and withheld cases against explicit answers. The dry run had zero such answers. Real-world unit, point and contract accuracy remain unknown.
 
 ## Scope of access and attribution
 

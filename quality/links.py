@@ -119,7 +119,7 @@ def assess(a, b, supplements):
     }
 
 
-def pairs(rows, *, supplements=None, histories=()):
+def pairs(rows, *, supplements=None, histories=(), comparisons=None):
     """Agreement is symmetric and missingness is never supporting evidence."""
     supplements = supplements or {}
     dates = [{key(r): r for r in history} for history in histories]
@@ -147,6 +147,10 @@ def pairs(rows, *, supplements=None, histories=()):
                     state_equal = consistent and e["vat_state_equal"]
                     previous_hint = (isolated and a["vat"] == b["vat"] and not assess(a, b, {})["conflicts"])
                     supported = consistent and (e["known_floor_equal"] or e["known_vat_equal"] or e["nearby_pins"])
+                    if comparisons is not None:
+                        # The verification frame must include rejected candidates.
+                        comparisons.append(((a, b), dict(exact=exact, isolated=isolated,
+                                                         consistent=consistent, supported=supported)))
                     repeated = sum(all(stable(before.get(key(r)), r) for r in (a, b)) for before in dates)
                     scopes = [market, market + "_" + kind]
                     if shop(a) or shop(b):

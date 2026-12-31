@@ -1,6 +1,7 @@
 {
   "buildings": 162542,
   "dataset": "sofia-68134-20261217",
+  "multiple_registry_roads": 80,
   "results": {
     "additional_uses": {
       "all": {

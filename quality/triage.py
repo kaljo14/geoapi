@@ -10,6 +10,7 @@ from cohorts import key, read, shop
 from geography import Roads
 from links import pairs, stable
 from metrics import BINARY, render
+from roadcheck import Evidence
 from study import latest_checks
 from streets import Directory
 
@@ -49,7 +50,7 @@ def registry_flag(ad, check):
     return None
 
 
-def review(rows, history, checked, roads, directory=None, readings=None):
+def review(rows, history, checked, roads, directory=None, readings=None, pin_issues=frozenset(), road_types=None):
     previous = [{key(r): r for r in past} for past in history]
     for r in rows:
         item = checked.get(key(r), {})
@@ -62,12 +63,16 @@ def review(rows, history, checked, roads, directory=None, readings=None):
             flags.add("recheck_source")
         if r["pin"]:
             flags.add("confirm_pin_precision")
+            if key(r) in pin_issues:
+                flags.add("portal_pin_conflict")
         if shop(r) and not r["pin"]:
             flags.add("ask_for_entrance")
         for label in (r["location_category"], item.get("page_location")):
             if label in SITE:
                 flags.add(SITE[label])
         if flag := registry_flag(r, item):
+            flags.add(flag)
+        if road_types and (flag := road_types.flag(r)):
             flags.add(flag)
         if roads and r["clue"]:
             test = roads.check(r)
@@ -104,18 +109,29 @@ def write(directory, name, records):
             print(json.dumps(r, ensure_ascii=False, sort_keys=True), file=file)
 
 
-def queues(rows, history, checked, roads, destination, directory=None, readings=None):
+def queues(rows, history, checked, roads, destination, directory=None, readings=None, road_types=None):
     if (destination.resolve().is_relative_to(Path(__file__).resolve().parents[1])
             or destination.stat().st_mode & 0o077):
         raise ValueError("use a private directory outside the repository with mode 0700")
-    queue = sorted(review(rows, history, checked, roads, directory, readings), key=lambda r: (
+    import api
+    decisions = api.decisions(rows, api.expressions(api.points(rows)))
+    pin_issues = {k for k, why in decisions.items() if why}
+    queue = sorted(review(rows, history, checked, roads, directory, readings, pin_issues, road_types), key=lambda r: (
         not any("conflict" in f or f in SITE.values() for f in r["reasons"]),
         not r["pilot"], "inspect_floor_subject" not in r["reasons"], "inspect_floor_context" not in r["reasons"], key(r)))
     _, leads = pairs(rows, supplements=checked, histories=history)
+    held = 0
+    for pair in leads:
+        if any(key(obs) in pin_issues for obs in pair["observations"]):
+            held += 1
+            pair["action"] = "resolve_pin_conflict_first"
+            for obs in pair["observations"]:
+                if key(obs) in pin_issues:
+                    obs["portal_pin_conflict"] = True
     write(destination, "triage", queue)
     write(destination, "links-review", leads)
     return {
-        "review_ad_count": len(queue), "review_pairs": len(leads),
+        "review_ad_count": len(queue), "review_pairs": len(leads), "pairs_with_hidden_pin": held,
         "reasons": Counter(f for r in queue for f in r["reasons"]),
         "pilot_reasons": Counter(f for r in queue if r["pilot"] for f in r["reasons"]),
         "pilot_states": {f: Counter(field_state(r, checked.get(key(r), {}), f) for r in rows if shop(r))
@@ -142,5 +158,7 @@ if __name__ == "__main__":
     if args.archive and args.ledgers and (args.ledgers / "narrative.jsonl").exists():
         from narrative import cohort, flags
         readings = flags(cohort(rows, checks), checks, read(args.ledgers / "narrative.jsonl"))
+    extra = args.run / "road-types.jsonl"
     print(render(queues(rows, history, checks, Roads(path) if path.exists() else None, args.run,
-                        Directory.load(path) if path.exists() else None, readings)), end="")
+                        Directory.load(path) if path.exists() else None, readings,
+                        Evidence.load(path, extra) if extra.exists() else None)), end="")

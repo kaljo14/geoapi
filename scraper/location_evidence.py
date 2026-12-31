@@ -6,7 +6,8 @@ from urllib.parse import urlsplit
 from lxml import etree
 
 from commercial_detail import (KINDS, commercial_kind, district_agrees, invalid_road_name, offer_is_current,
-                               primary, property_text, slugify, structured, title_consistent, withdrawn)
+                               primary, property_text, slugify, street_heading, street_label, structured,
+                               title_consistent, withdrawn)
 
 RULE = "imot-property-v3"
 URL = re.compile(r"https://www\.imot\.bg/obiava-(([12])[a-z][0-9]{15})-(dava-pod-naem|prodava)-"
@@ -14,6 +15,8 @@ URL = re.compile(r"https://www\.imot\.bg/obiava-(([12])[a-z][0-9]{15})-(dava-pod
 STREET = r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)(?:\.\s*|\s+)"
 NUMBER = r"[1-9][0-9]{0,3}[а-яa-z]?"
 LABEL = r"адрес на (?:магазина|имота|помещението|обекта|заведението|склада|сградата)\s*:\s*"
+OFFICE_ADDRESS = r"адрес на офиса\s*:\s*"
+ADDRESS_CONTEXT = re.compile(r"(?:\b(?:" + LABEL + "|" + OFFICE_ADDRESS + ")|^" + STREET + r".{0,70}№)", re.I)
 NAME = r'[а-яa-z0-9 .\-]{2,65}'
 NAMED = re.compile(STREET + r'(?:["„“«](' + NAME + r')["“”»]|([а-яa-z][а-яa-z .\-]{1,63}))\.?', re.I)
 ROAD_ONLY = re.compile(r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)(?:\.\s*|\s+)[1-9][0-9]{1,2}\.?", re.I)
@@ -133,6 +136,7 @@ def property_evidence(doc, url):
         address = numbered_address(" ".join(child.itertext()))
         if address:
             addresses.add(address)
+    numbered_primary = bool(addresses)
     # A bare complete address/ID is accepted only if it is the entire
     # property description. In a longer description require a subject.
     single = " ".join(text.split())
@@ -141,11 +145,20 @@ def property_evidence(doc, url):
         buildings.update(formal_buildings(single))
     mentioned, named_roads = set(), set()
     road = re.search(r"-(ul|bul|pl)-([a-z0-9-]+)$", url)
+    primary_road = street_heading(locations[0]) if commercial else None
+    unresolved_address = False
+    if primary_road:
+        named_roads.add(slugify(primary_road))
     for clause in re.split(r"[;!\n]", text):
         line = " ".join(clause.split())
-        if not line or len(line) > 160:
+        if not line:
             continue
-        if RISK.search(line):
+        explicit = commercial and ADDRESS_CONTEXT.search(line)
+        if len(line) > 160 or RISK.search(line):
+            if explicit:
+                unresolved_address = True
+            if len(line) > 160:
+                continue
             if MARKED.fullmatch(line):
                 mentioned.add(line)
             continue
@@ -155,12 +168,16 @@ def property_evidence(doc, url):
         # never supply an address of its own.
         # A separate office might be the broker. It can cause an ambiguity
         # but cannot provide the proposed location of the advertised shop.
-        subject = label or re.match(r"адрес на офиса\s*:\s*", line, re.I)
+        subject = label or re.match(OFFICE_ADDRESS, line, re.I)
         if subject and not address:
             name_only = re.sub(r",\s*(?:гр\.?\s*|град\s+)?софия\.?$", "", line[subject.end():], flags=re.I)
             name = NAMED.fullmatch(name_only)
             if ROAD_ONLY.fullmatch(name_only) or (name and re.search("[а-яa-z]", name[1] or name[2], re.I)):
                 named_roads.add(slugify(name_only))
+            elif explicit:
+                unresolved_address = True
+        elif explicit and not address:
+            unresolved_address = True
         if address:
             mentioned.add(address)
             if label or (line == single and not commercial):
@@ -220,6 +237,27 @@ def property_evidence(doc, url):
         conflict = True
     hint = bool(re.search(r"-(?:ul|bul|bl|pl)-", urlsplit(url).path) or re.search(STREET, heading + " " + text, re.I))
     result = {"rule": RULE, "street_hint": hint, "generic": generic}
+    if commercial:
+        # A conflicting or ambiguous primary heading must not disappear
+        # just because it would be ineligible for public display.
+        # Include sibling fields and loose text, even when the first field
+        # already yielded a valid number. Never use these tokens as a clue.
+        markers = re.findall(r"(?<!\w)" + STREET, heading, re.I)
+        if len(markers) > 1 or (markers and not (primary_road or numbered_primary) and
+                               (road or buildings or addresses)):
+            return dict(result, category="conflict", road_check="header_conflict")
+    if commercial and (buildings or addresses):
+        # A partial address, another office or an unassigned number may
+        # disqualify an ID. None supplies the missing street or number.
+        if (unresolved_address or mentioned - addresses or
+                (named_roads and not (primary_road or addresses))):
+            return dict(result, category="conflict", road_check="address_conflict")
+        if conflict or (buildings and road and not addresses and not street_label(locations[0], url)):
+            return dict(result, category="conflict", road_check="header_conflict")
+        if buildings and primary_road and not road:
+            # Private veto only. SQL checks this against the registered
+            # address and never adds it to the public commercial fields.
+            result["review_road"] = primary_road
     if conflict or max(map(len, (addresses, buildings, points))) > 1:
         return dict(result, category="conflict")
     if buildings:

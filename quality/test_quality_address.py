@@ -19,6 +19,16 @@ class TestRegistry(unittest.TestCase):
         self.ref = Registry()
         self.ref.add_building(ONE, STORED, OLD, False)
 
+    def test_a_second_registry_road_is_a_veto_not_a_unique_suffix(self):
+        junction = 'гр. София, район Тест, бул. Първи, ул. "Гора" №12А'
+        self.ref.add_building(TWO, junction, OLD, False)
+        self.ref.add_support(ONE, "ул. Гора", "12а")
+        self.assertEqual(self.ref.review(LABEL), Result("ambiguous"))
+        solo = Registry()
+        solo.add_building(TWO, junction, OLD, False)
+        solo.add_support(TWO, "ул. Гора", "12а")
+        self.assertEqual(solo.review(LABEL), Result("ambiguous"))
+
     def test_normalization_type_titles_and_number(self):
         self.assertEqual(parse('улица „Гора“ № 12 А'), (("ул", "гора", "12а"), False))
         self.assertEqual(parse(STORED), parse(LABEL))

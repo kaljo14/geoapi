@@ -63,7 +63,7 @@ const marketWinners = `WITH grouped AS (
  FROM located_offers o JOIN offer_observations b ON b.id=o.current_observation
  WHERE o.property_group IS NOT NULL AND o.lifecycle='active' AND o.source=ANY(@sources)
 ), winners AS NOT MATERIALIZED (
- SELECT o.* FROM located_offers o
+ ` + screenedLocations + `
  WHERE o.source=ANY(@sources)
    AND ((@view::text IN ('detail','comparables') AND o.source=@offerSource::text AND o.external_id=@offer::text)
         OR NOT EXISTS (SELECT FROM grouped g WHERE g.source=o.source AND g.external_id=o.external_id AND g.rank>1))
@@ -108,7 +108,7 @@ const marketListingFields = `o.source, o.external_id, o.lifecycle, o.location, o
           AND (f.min_rate IS NULL OR price_per_sqm>=f.min_rate)
           AND (coalesce(f.vat,'')='' OR coalesce(nullif(l.vat,''),'unknown')=f.vat)
           AND (CASE WHEN jsonb_array_length(f.polygon)>=3 THEN ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(
-            jsonb_build_object('type','Polygon','coordinates',jsonb_build_array(f.polygon||(f.polygon->0))))),l.location)
+            jsonb_build_object('type','Polygon','coordinates',jsonb_build_array(f.polygon||jsonb_build_array(f.polygon->0))))),l.location)
             ELSE true END)
           AND (coalesce(f.query,'')='' OR strpos(lower(concat_ws(' ',category,property_type,neighborhood,external_id,address_text)),lower(f.query))>0)
    ) END)
@@ -129,6 +129,9 @@ const marketLocationFilters = `(@source::text='' OR l.source=@source)
    AND (@polygon::text IS NULL OR ST_Covers(ST_MakeValid(ST_GeomFromGeoJSON(@polygon::text)),l.location))`
 
 const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_group'-'category') ||
+  CASE WHEN p.lifecycle<>'historical' AND @pinIssues::jsonb ? (p.source||':'||p.external_id)
+    THEN jsonb_build_object('hiddenPin',@pinIssues::jsonb->>(p.source||':'||p.external_id))
+    ELSE '{}'::jsonb END ||
   jsonb_build_object('source',split_part(p.source,'_',1), 'offer_id',p.external_id::bigint,
    'image_urls',coalesce((SELECT CASE WHEN p.lifecycle='active' THEN ` + galleryPreview + ` ELSE ` + galleryURLs + ` END FROM offer_galleries g
      WHERE g.source=p.source AND g.external_id=p.external_id AND g.canonical_url=p.url),p.image_urls),
@@ -140,6 +143,18 @@ const marketCard = `(to_jsonb(p)-'external_id'-'location'-'last_seen'-'property_
      JOIN offer_observations obs ON obs.id=alt.current_observation
      WHERE g.property_group=p.property_group AND (g.source,g.external_id)<>(p.source,p.external_id)
        AND p.lifecycle='active'))`
+
+// Withholding a raw point must also withhold the nearby buildings it
+// suggested. Keep independent human decisions and their revision metadata.
+const reviewedRentalResolution = `CASE
+ WHEN rm.resolution IS NULL OR NOT (@pinIssues::jsonb ? (rm.source||':'||rm.external_id)) THEN rm.resolution
+ WHEN rm.resolution->>'status' IN ('building_confirmed','unit_confirmed')
+ THEN rm.resolution || '{"shared":false,"candidates":[]}'::jsonb
+ ELSE (rm.resolution - ARRAY['building_id','unit_id','address','lat','lng']) ||
+      '{"shared":false,"candidates":[],"status":"unlocated"}'::jsonb END`
+
+const rentalCardResolution = `(SELECT ` + reviewedRentalResolution + `
+ FROM rental_map rm WHERE rm.source=p.source AND rm.external_id=p.external_id AND p.lifecycle='active')`
 
 // Endpoint matches and individual price changes must agree on comparable terms.
 const comparableTerms = `coalesce((e.old_values->>'price_from')::boolean,false)=coalesce((e.new_values->>'price_from')::boolean,false)

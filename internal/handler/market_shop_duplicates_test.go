@@ -92,6 +92,11 @@ func TestShopDuplicateHints(t *testing.T) {
 	}
 
 	check(t, "", "same_terms")
+	for _, id := range []string{"imot:11", "address:11"} {
+		args["pinIssues"] = map[string]string{id: "Outside the advertised neighborhood"}
+		check(t, "", "")
+	}
+	args["pinIssues"] = "{}"
 	check(t, `INSERT INTO current_commercial_evidence VALUES('imot','11','{"floor":{"status":"structured","value":0}}')`, "same_terms")
 	check(t, `INSERT INTO current_commercial_evidence VALUES('imot','11','{"vat":{"status":"text","value":"included"}}')`, "same_terms")
 	check(t, `INSERT INTO current_commercial_evidence VALUES('imot','12','{"vat":{"status":"conflict"}}')`, "same_terms")

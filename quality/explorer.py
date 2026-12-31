@@ -76,6 +76,17 @@ def build(root):
     registry = load("addresses")["results"]["commercial"]["all"]
     units = load("units")["all"]
     site = load("triage")
+    maps = load("maps")["pin_validation"]["after"]["quality"]
+    checks = {k: maps[k]["sql"]["mapped"] for k in ("rent", "sale")}
+    checks["inventory"] = checks["rent"] + checks["sale"]
+    checks["pilot"] = maps["rent"]["sql"]["pilot_mapped"]
+    for scope, rows in data.items():
+        for row in rows:
+            row["visible"] = count(checks.get(scope, 0))
+            if row["visible"] > row["pins"] or (scope not in checks and row["pins"]):
+                raise ValueError("unscored point or inconsistent saved/visible counts")
+    if data["inventory"][0]["pins"] - checks["inventory"] != site["reasons"]["portal_pin_conflict"]:
+        raise ValueError("unreconciled portal points")
     pages = recalculated["combined"]["attempted"]["outcomes"]
     attempts = sum(pages.values())
     if data["matched"][0]["n"] != pages["matched"] or api["all"]["matches"] != pages["matched"]:
