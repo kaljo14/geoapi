@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import NamedTuple
 
-from cohorts import key, read, shop
+from cohorts import key, observation_sql, read, shop
 from links import stable
 from metrics import BINARY, render, score
 
@@ -23,10 +23,7 @@ class Event(NamedTuple):
 
 
 def sql(rows):
-    ids = [r["obs_id"] for r in rows]
-    if not ids or len(ids) != len(set(ids)) or any(type(i) is not int or i <= 0 for i in ids):
-        raise ValueError("unusable observation key")
-    return Path(__file__).with_suffix(".sql").read_text().replace(":ids", ",".join(map(str, ids)))
+    return observation_sql(rows, Path(__file__).with_suffix(".sql"))
 
 
 def histories(rows, lines):

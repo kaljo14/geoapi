@@ -363,6 +363,22 @@ A control hides source-local IDs between two backups, scores links only after ma
 
 Pruning edges can create singletons, so coverage is not monotone. The earlier Dec 19 control gives 15 wrong of 5,570 exact, two of 1,538 with corroboration and street, and 71 in that last test without true edges. These are same-portal controls. **Cross-portal identity accuracy remains unknown.** No terms, pins or addresses were transferred. [Hidden IDs](results/hidden_ids.json)
 
+### Do photo links corroborate a match?
+
+We tested only the saved references. The 30 Dec URLs cover 7,035 of 7,283 offers. In **all three inventories**, literal URLs, lowercase paths, filenames and stems without extensions gave zero cross-portal matches. Keeping just the digits of the stem yielded nine shared keys on 30 Dec. Those keys connected 52 ads into 101 Address–Home2U rental pairs, with up to seven shared keys per pair. Three pairs shared a district after alias resolution, 40 a property type, one a price and **none an area**. None met the existing review criteria. Allowing matches across dates adds five more pairs. None of the 106 agreed within 5% on both area and price in any combination of the observed dates. Their actual unit identities are unknown. No photo links were used as matching evidence.
+
+The same-source test reconnected earlier and later ads using a shared key only if each ad had just one counterpart in its own source. It includes all grouped offers, so the denominators differ from the terms screen above. The 22 Dec set has 7,482 ads with 7,137 IDs present on 30 Dec. The 19 Dec set has 7,391 with 6,991 present. All suggested links in the ordinary test agreed with their source-local IDs, at different observation times. We then removed every true edge **before** testing uniqueness.
+
+| Saved reference | IDs recovered, 22 Dec | IDs recovered, 19 Dec | Wrong after removing true edges, 22 / 19 Dec |
+|---|---:|---:|---:|
+| Literal URL | 6,791 | 6,636 | 0 / 0 |
+| Lowercase path | 6,791 | 6,636 | 0 / 0 |
+| Filename | 6,820 | 6,653 | 0 / 0 |
+| Stem | 6,820 | 6,653 | 0 / 0 |
+| Digits of stem | 6,824 | 6,668 | 1 / 1 |
+
+This apparent success largely comes from the label itself. **68,839 of 69,015** current references contain the external ID in their path. Excluding such references on both sides leaves 176 references on only 11 current ads. The first four rules now recover 11 and 10 IDs. Digits alone recover nine and eight and make the same single wrong suggestion in both negative tests. The overlap prevents counting those errors as independent. Even identical photographs could be reused for several units. [Saved media checks](results/media.json)
+
 ## Independent review and false positives
 
 An independent reviewer used separate SQL and Python, a pre-reveal code snapshot, sealed tests, fresh temporal joins, geometry and projection checks, and later a blinded grammar reading. The reviewer challenged missing candidates, geographic leakage, stale browser peers, numeric street ambiguity, parser context, visible structured fields, price identity and incomplete historical runs. The resulting fixes were retested. In particular we now split even malformed address rows by the same folded street, reject conflicting spellings and arbitrary numeric slugs, check the exact observation and reject stale peers. Earlier results retaining disputed saved values were 3,776/3,716. The headline removes those values.

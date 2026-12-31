@@ -10,6 +10,13 @@ def key(row):
     return row["source"], row["id"]
 
 
+def observation_sql(rows, template):
+    ids = [r["obs_id"] for r in rows]
+    if not ids or len(ids) != len(set(ids)) or any(type(i) is not int or i <= 0 for i in ids):
+        raise ValueError("unusable observation key")
+    return template.read_text().replace(":ids", ",".join(map(str, ids)))
+
+
 def read(path):
     rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line]
     if not rows or len(set(map(key, rows))) != len(rows):

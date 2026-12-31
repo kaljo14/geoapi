@@ -132,6 +132,16 @@ for db in "${dbs[@]}"; do
             query_db "$db" < quality/membership.sql ;;
     esac
 done | "$python" -B quality/membership.py "$out" ${ARCHIVE:+--archive "$ARCHIVE"} > "$out/results/membership.json"
+# Saved references and URL-matched galleries only. Compare the keys in
+# memory so private digests never become a second persistent collection.
+for db in "${dbs[@]}"; do
+    case "$db" in
+        quality|early|prior)
+            printf '["backup","%s"]\n' "$db"
+            "$python" -B quality/media.py --sql "$out/$db.v2.jsonl" | query_db "$db"
+            printf '["end"]\n' ;;
+    esac
+done | "$python" -B quality/media.py "$out" > "$out/results/media.json"
 if cmp -s "$out/snapshots.sha256" quality/inputs/snapshots.sha256; then
     "$python" -B quality/review/scan_ambiguity.py --container "$cid" > "$out/ambiguity.txt"
 fi
