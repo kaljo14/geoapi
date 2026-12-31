@@ -4,11 +4,16 @@ from gallery import photos
 from location_evidence import evidence
 
 URL = "https://www.imot.bg/obiava-1c178462619425660-prodava-tristaen-apartament-grad-sofiya-lozenets"
-SHOP = "https://www.imot.bg/obiava-2c178462619425660-dava-pod-naem-magazin-grad-sofiya-tsentar-ul-iskar"
+SHOP = "https://www.imot.bg/obiava-2c178462619425660-dava-pod-naem-magazin-grad-sofiya-tsentar-bul-vitosha"
 
 
-def page(text="", data=None):
-    return ('<div class="obTitle"><h1>Продава</h1></div><div class="location">град София, Лозенец</div>'
+def page(text="", data=None, url=URL):
+    code = url.split("obiava-")[1].split("-")[0]
+    heading = "Дава под Наем МАГАЗИН" if url == SHOP else "Продава 3-СТАЕН"
+    district = "Център" if url == SHOP else "Лозенец"
+    return (f'<link rel="canonical" href="{url}"><div class="obTitle"><h1>{heading}'
+            f'<span>Обява: {code}</span></h1></div><div class="advHeader">'
+            f'<div class="location">град София, {district}</div></div>'
             '<div class="moreInfo"><div class="text">' + text + '</div></div>'
             '<div class="location">град София, ул. Служебна №100</div>'
             '<script type="application/ld+json">' + json.dumps(data or {}) + '</script>')
@@ -38,15 +43,15 @@ class TestLocationEvidence(unittest.TestCase):
 
     def test_explicit_shop_address_is_a_review_candidate_only(self):
         for marker in ("", "номер ", "No. ", "Nº ", "N° "):
-            doc = page(f'Адрес на магазина: бул. „Витоша“ {marker}21а.')
+            doc = page(f'Адрес на магазина: бул. „Витоша“ {marker}21а.', url=SHOP)
             result = photos("imot", SHOP, doc, locations=True)["location"]
-            self.assertEqual(result["rule"], "imot-property-v2")
+            self.assertEqual(result["rule"], "imot-property-v3")
             self.assertEqual(result["category"], "address")
             self.assertEqual(result["address"], 'бул. „Витоша“ №21а')
             self.assertNotIn("point", result)
             self.assertNotIn("building", result)
             self.assertNotIn("Служебна", str(result))
-        info = evidence(page('Адрес на обекта: ул. "Искър" 9; ул. Друга №17а'), SHOP)
+        info = evidence(page('Адрес на обекта: ул. "Искър" 9; ул. Друга №17а', url=SHOP), SHOP)
         self.assertEqual(info["category"], "conflict")
         self.assertNotIn("address", info)
 
@@ -58,7 +63,7 @@ class TestLocationEvidence(unittest.TestCase):
                      'Контакт: адрес на магазина: ул. „Искър“ 17',
                      'до пл. Гарибалди №12', 'ул. „Искър“ №17–19', 'ул. Примерна №12/14'):
             with self.subTest(line=line):
-                result = evidence(page(line), SHOP)
+                result = evidence(page(line, url=SHOP), SHOP)
                 self.assertEqual(result["category"], "street")
                 self.assertNotIn("address", result)
                 self.assertNotIn("point", result)

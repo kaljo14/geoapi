@@ -109,3 +109,14 @@ class DetailFloorTests(unittest.TestCase):
         html = site()[url] + '<div class="characteristic"><span class="label">Floor</span><span class="value">Groundfloor of 9</span></div><div>Floor: 7</div>'
         bg.enrich(row, html)
         self.assertEqual(row["floor"], 0)
+
+
+class CompleteLabelTests(unittest.TestCase):
+    def test_floor_and_vat(self):
+        for phrase, expected in (("Groundfloor", 0), ("Floor: 2 of 5", 2), ("Floor: 1-3", None),
+                                 ("Floor: 2 + basement", None), ("storage in basement", None)):
+            listing = card(123).replace("Groundfloor", phrase).replace("without VAT", "with VAT or without VAT")
+            node = bg.document(listing).select_one(".component-property-item")
+            row = bg.parse_rent(node, TIME)
+            self.assertEqual(row["floor"], expected)
+            self.assertEqual(row["vat"], "unknown")

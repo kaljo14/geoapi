@@ -1,78 +1,209 @@
 """Small, review-only location signals from public Imot property sections."""
-import json
 import math
 import re
 from urllib.parse import urlsplit
 
 from lxml import etree
 
-RULE = "imot-property-v1"
-STREET = r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)\.?\s+"
-NUMBER = r"[1-9][0-9]{0,3}[а-яa-z]?(?!\w|\s*[-–—/]|[.,]\d)"
-ADDRESS = re.compile(r"(?<!\w)" + STREET + r'["„“”«»\w .-]{2,65}?\s*№\s*' + NUMBER, re.I)
-# Without №, require an explicit property address label and the entire
-# clause. Quoting the street name separates it from the building number.
-# "ул. 8", "Младост 4" and "ул. Витоша 120 кв.м" supply no such evidence.
-PROPERTY_ADDRESS = re.compile(
-    r"адрес на (?:магазина|имота|помещението|обекта)\s*:\s*"
-    r'(?P<street>' + STREET + r'["„“«](?P<name>[\w .-]{2,65})["“”»])\s+(?:(?:номер|No\.|Nº|N°)\s*)?'
-    r"(?P<number>" + NUMBER + r")\.?", re.I)
-BUILDING = re.compile(r"(?:идентификатор|кадастрален номер)\s*[:№]?\s*(68134\.\d+\.\d+\.\d+)(?!\d|\.\d)", re.I)
+from commercial_detail import (KINDS, commercial_kind, district_agrees, primary, property_text,
+                               slugify, structured, title_consistent)
+
+RULE = "imot-property-v3"
+URL = re.compile(r"https://www\.imot\.bg/obiava-(([12])[a-z][0-9]{15})-(dava-pod-naem|prodava)-"
+                 r"([a-z0-9-]+)-grad-sofiya(?:-[a-z0-9]+)*")
+STREET = r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)(?:\.\s*|\s+)"
+NUMBER = r"[1-9][0-9]{0,3}[а-яa-z]?"
+LABEL = r"адрес на (?:магазина|имота|помещението|обекта|заведението|склада|сградата)\s*:\s*"
+NAME = r'[а-яa-z0-9 .\-]{2,65}'
+MARKED = re.compile(
+    r"(?P<street>" + STREET + r'(?:["„“«](?P<quoted>' + NAME + r')["“”»]|(?P<name>' + NAME + r')))'
+    r"\s*№\s*(?P<number>" + NUMBER + r")\.?", re.I)
+QUOTED = re.compile(
+    r"(?P<street>" + STREET + r'["„“«](?P<quoted>' + NAME + r')["“”»])\s+'
+    r"(?:(?:номер|No\.|Nº|N°)\s*)?(?P<number>" + NUMBER + r")\.?", re.I)
+BUILDING = re.compile(
+    r"(?:(?:сграда(?:та)?|имотът|обектът) с )?(?:идентификатор(?: на сградата)?|кадастрален номер)"
+    r"\s*[:№]?\s*(68134(?:\.[0-9]{1,9}){3})\.?", re.I)
+RISK = re.compile(
+    r"контакт|агенци|брокер|срещ[ау]|ориентир|метро|офис(?:ът|а)? на|съсед|в близост|"
+    r"паркомясто|оглед|адрес за|наш(?:ия|ият)? офис|\bдо\b|\bдруг|\bс/у\b", re.I)
+WITHDRAWN = re.compile(
+    r"не (?:е|са) (?:предмет|част|включен)|не се (?:предлага|продава|отдава)|заличен|премахнат|"
+    r"съборен|разрушен|изключва|вариант [0-9]|предишн|алтернатив|друг (?:имот|обект|магазин)|"
+    r"друг[ао] (?:сграда|помещение)|примерен адрес|неактуал|стар(?:ия[т]?|а|о) адрес", re.I)
+
+
+# Formal sale descriptions often enumerate a parcel and its building.
+# Require a positive subject, a property attribute following the ID and
+# the *same* three-part parcel in the text. A unit never supplies a parent.
+_IDENTIFIER = r"68134(?:\.[0-9]{1,9}){3}"
+_FULL_ID = re.compile(r"(?<![\w.])" + _IDENTIFIER + r"(?!\w|\.\d)")
+_FORMAL = re.compile(
+    r"\b(?:сграда(?:та е обект)?|сградата) с идентификатор\s*[:№]?\s*(" + _IDENTIFIER
+    + r")\s*,\s*(?:със застроена площ|находяща се в гр\.\s*софия\b)", re.I)
+_PARCEL = re.compile(
+    r"\b(?:поземлен имот|имот|пи) с идентификатор\s*[:№]?\s*(68134(?:\.[0-9]{1,9}){2})(?!\w|\.\d)", re.I)
+
+
+def formal_buildings(text):
+    if len(text) > 20000 or WITHDRAWN.search(text):
+        return set()
+    parcels = set(_PARCEL.findall(text))
+    valid = set()
+    for m in _FORMAL.finditer(text):
+        context = text[max(0, m.start()-110):m.start()]
+        if re.search(r"съсед|чужд|контакт|агенци|ориентир|отсрещ|срещу|\bдо\b|\bне\b|друг|граничи|близост", context, re.I):
+            continue
+        if m[1].rsplit(".", 1)[0] in parcels:
+            valid.add(m[1])
+    return valid
+
+
+def numbered_address(clause, *, labelled=False):
+    """Match the whole clause. Never take a prefix of a range, unit or measurement."""
+    line = " ".join(clause.split())
+    m = MARKED.fullmatch(line)
+    if not m and labelled:
+        m = QUOTED.fullmatch(line)
+    if not m:
+        return None
+    name = m["quoted"] or m["name"]
+    if (not re.search("[а-яa-z]", name, re.I) or RISK.search(name)
+            or re.search(r"\b(?:ул|бул|пл|бл|вх|ет|кв|офис|тел|вход|ап|номер)\b", name, re.I)
+            or re.search(r"\d{5}", name) or re.search("[мm]$", m["number"], re.I)):
+        return None
+    return f'{m["street"].strip()} №{m["number"]}'
+
+
+def _bound(doc, url):
+    match = URL.fullmatch(url)
+    if not match or (match[2] == "1") != (match[3] == "prodava"):
+        return None
+    if doc.xpath('//link[@rel="canonical"]/@href') != [url]:
+        return None
+    titles = doc.xpath('//div[@class="obTitle"]/h1')
+    if len(titles) != 1:
+        return None
+    code = [" ".join("".join(n.itertext()).split()) for n in titles[0].xpath("./span")]
+    if code != ["Обява: " + match[1]]:
+        return None
+    title = " ".join((titles[0].text or "").casefold().split())
+    prefix = "продава " if match[2] == "1" else "дава под наем "
+    if not title.startswith(prefix):
+        return None
+    if match[4] in KINDS or match[4] == "biznes-imot":
+        if not commercial_kind(title, match[1], match[4]):
+            return None
+        # A conflicting structured identity also invalidates legal IDs and
+        # addresses, even if the H1 itself looks plausible.
+        for item in structured(doc):
+            if item.get("@type") != "Offer" or item.get("url") != url:
+                continue
+            product = item.get("itemOffered")
+            if (not isinstance(product, dict) or product.get("sku") != match[1]
+                    or product.get("url", url) != url or product.get("@type") != "Product"):
+                return None
+    return match[4]
 
 
 def property_evidence(doc, url):
-    # A second .location belongs to the agency. Ignore all contacts, page-wide
-    # coordinates, recommendations and generic Organization JSON-LD.
-    locations = doc.xpath('(//div[@class="location"])[1]')
-    heading = " ".join(locations[0].itertext()).strip() if locations else ""
-    if not heading.startswith("град София,"):
-        heading = ""
-    description = doc.xpath('(//div[@class="moreInfo"]/div[@class="text"])[1]')
-    text = " ".join(description[0].itertext()) if description else ""
+    # A dealer's panel may be the only .location. Position in document order
+    # is not evidence that a node belongs to this property.
+    slug = _bound(doc, url)
+    if not slug:
+        return {"rule": RULE, "category": "unavailable"}
+    locations = doc.xpath('//div[@class="advHeader"]//div[@class="location"]')
+    heading = " ".join(" ".join(locations[0].itertext()).split()) if len(locations) == 1 else ""
+    if (not heading.startswith("град София,") or not primary(locations[0])
+            or not title_consistent(doc.xpath('//div[@class="obTitle"]/h1')[0], locations[0])):
+        return {"rule": RULE, "category": "unavailable"}
+    commercial = slug in KINDS or slug == "biznes-imot"
+    if commercial and not district_agrees(url, locations[0]):
+        return {"rule": RULE, "category": "unavailable"}
+    text = property_text(doc)
     addresses, buildings, points = set(), set(), set()
-    rule = RULE
-    for line in [heading, *re.split(r"[;!\n]", text)]:
-        line = " ".join(line.split())
-        if re.search(r"контакт|агенция|брокер|в близост|до\s+(?:ул|бул|пл)|срещу|нашият? офис", line, re.I):
+    # Only the street subfield, never a district or a block number.
+    for child in locations[0].xpath("./div"):
+        if not primary(child) or any(not primary(n) for n in child.xpath(".//*")):
             continue
-        addresses.update(ADDRESS.findall(line))
-        explicit = PROPERTY_ADDRESS.fullmatch(line)
-        if explicit and re.search("[а-яa-z]", explicit["name"], re.I):
-            addresses.add(f"{explicit['street']} №{explicit['number']}")
-            rule = "imot-property-v2"
-        buildings.update(BUILDING.findall(line))
+        address = numbered_address(" ".join(child.itertext()))
+        if address:
+            addresses.add(address)
+    # A bare complete address/ID is accepted only if it is the entire
+    # property description. In a longer description require a subject.
+    single = " ".join(text.split())
+    formal_ids = set(_FULL_ID.findall(single))
+    if "-prodava-" in url:
+        buildings.update(formal_buildings(single))
+    mentioned = set()
+    for clause in re.split(r"[;!\n]", text):
+        line = " ".join(clause.split())
+        if not line or len(line) > 160:
+            continue
+        if RISK.search(line):
+            if MARKED.fullmatch(line):
+                mentioned.add(line)
+            continue
+        label = re.match(LABEL, line, re.I)
+        address = numbered_address(line[label.end():] if label else line, labelled=bool(label))
+        if address:
+            mentioned.add(address)
+            if label or (line == single and not commercial):
+                addresses.add(address)
+        if line == single or re.match(r"(?:сграда(?:та)?|имотът|обектът) с |идентификатор на сградата", line, re.I):
+            if found := BUILDING.fullmatch(line):
+                buildings.add(found[1])
+    # A second, less clearly scoped number must never resolve a conflict.
+    conflict = (len(mentioned | addresses) > 1 or len(formal_ids) > 1
+                or (addresses and len(re.findall(STREET + r"[^;!\n]{1,70}?№", text, re.I)) > 1)
+                or (buildings and len(set(re.findall(r"68134(?:\.\d+){3,4}", text))) > 1))
     generic = False
-    for raw in doc.xpath('//script[@type="application/ld+json"]/text()'):
-        try:
-            data = json.loads(raw)
-        except (ValueError, RecursionError):
+    for item in structured(doc):
+        if item.get("@type") in ("Organization", "RealEstateAgent"):
+            generic |= bool(item.get("address"))
             continue
-        for item in data if isinstance(data, list) else [data]:
-            if not isinstance(item, dict):
+        if item.get("@type") == "Offer":
+            if item.get("url", url) != url:
                 continue
-            if item.get("@type") in ("Organization", "RealEstateAgent"):
-                generic |= bool(item.get("address"))
+            item = item.get("itemOffered")
+        if not isinstance(item, dict) or item.get("url") != url:
+            continue
+        # The portal's commercial Product/seller metadata does not establish
+        # a property address. Keep legacy residential evidence in its market.
+        allowed = ("House", "Residence", "Accommodation") if slug in ("kashta", "vila") else (
+            ("Apartment", "Residence", "Accommodation") if slug.endswith("-apartament") else ())
+        if item.get("@type") not in allowed:
+            continue
+        addr = item.get("address")
+        if isinstance(addr, dict):
+            if str(addr.get("addressLocality", "София")).strip().casefold() not in ("софия", "sofia"):
                 continue
-            if item.get("@type") == "Offer":
-                item = item.get("itemOffered")
-            if not isinstance(item, dict) or item.get("@type") not in ("Apartment", "House", "Residence", "Accommodation"):
+            if isinstance(addr.get("streetAddress"), str):
+                address = numbered_address(addr["streetAddress"])
+                if address:
+                    addresses.add(address)
+        geo = item.get("geo")
+        if isinstance(geo, dict):
+            try:
+                lat, lng = float(geo["latitude"]), float(geo["longitude"])
+            except (KeyError, TypeError, ValueError, OverflowError):
                 continue
-            if item.get("url") != url:
-                continue
-            addr = item.get("address")
-            if isinstance(addr, dict) and isinstance(addr.get("streetAddress"), str):
-                addresses.update(ADDRESS.findall(addr["streetAddress"]))
-            geo = item.get("geo")
-            if isinstance(geo, dict):
-                try:
-                    lat, lng = float(geo["latitude"]), float(geo["longitude"])
-                except (KeyError, TypeError, ValueError, OverflowError):
-                    continue
-                if math.isfinite(lat) and math.isfinite(lng) and 42.55 < lat < 42.86 and 23.1 < lng < 23.65:
-                    points.add((lng, lat))
+            if math.isfinite(lat) and math.isfinite(lng) and 42.55 < lat < 42.86 and 23.1 < lng < 23.65:
+                points.add((lng, lat))
+    if addresses:
+        road = re.search(r"-(ul|bul|pl)-([a-z0-9-]+)$", url)
+        # A second prose mention or URL clue cannot silently choose
+        # between two different numbers or two different roads.
+        for address in addresses:
+            if road and slugify(address.split(" №")[0]) != road[1] + "-" + road[2]:
+                conflict = True
+            if re.search(STREET + r"[^;!\n]{1,70}?№", text, re.I) and address not in mentioned:
+                conflict = True
+    if (addresses or buildings or points) and WITHDRAWN.search(text):
+        conflict = True
     hint = bool(re.search(r"-(?:ul|bul|bl|pl)-", urlsplit(url).path) or re.search(STREET, heading + " " + text, re.I))
-    result = {"rule": rule, "street_hint": hint, "generic": generic}
-    if max(map(len, (addresses, buildings, points))) > 1:
+    result = {"rule": RULE, "street_hint": hint, "generic": generic}
+    if conflict or max(map(len, (addresses, buildings, points))) > 1:
         return dict(result, category="conflict")
     if buildings:
         result["building"] = buildings.pop()

@@ -1,0 +1,87 @@
+"""Definitions shared by the read-only commercial benchmarks."""
+import hashlib
+import json
+import re
+from decimal import Decimal
+from pathlib import Path
+
+
+def key(row):
+    return row["source"], row["id"]
+
+
+def read(path):
+    rows = [json.loads(line) for line in Path(path).read_text().splitlines() if line]
+    if not rows or len(set(map(key, rows))) != len(rows):
+        raise ValueError("empty input or repeated listing identity")
+    return rows
+
+
+def digest(rows):
+    # Include the source (rent and sale IDs are different namespaces).
+    ids = sorted(map(key, rows))
+    return hashlib.sha256(json.dumps(ids, separators=(",", ":")).encode()).hexdigest()
+
+
+def shop(r, low=50, high=150, cap=2000):
+    return (r["market"] == "rent" and r["kind"] == "Shop" and r["price"] is not None
+            and Decimal(r["price"]) <= cap and bool(r["area"])
+            and Decimal(r["area"]) <= high and low <= Decimal(r["max_area"] or r["area"]))
+
+
+def panels(rows):
+    return {"rent": [r for r in rows if r["market"] == "rent"],
+            "sale": [r for r in rows if r["market"] == "sale"],
+            "shops": [r for r in rows if r["market"] == "rent" and r["kind"] == "Shop"],
+            "small": [r for r in rows if shop(r, 30, 60, 1900)],
+            "pilot": [r for r in rows if shop(r)],
+            "pilot_core": [r for r in rows if shop(r) and (r["district"] or "").strip().casefold()
+                           in ("център", "лозенец", "center", "tsentar", "centre", "lozenets")]}
+
+
+def date_streets(rows):
+    return {"date_streets": [r for r in rows if r["clue"] and re.match(r"[0-9]+ ", r["clue"]["name"])]}
+
+
+def validation(rows, cards):
+    """Unseen, fixed-size holdout and a separate numbered-street challenge."""
+    excluded = {key(r) for sample in (assignment(rows), date_streets(rows))
+                for group in sample.values() for r in group} | set(map(key, cards))
+    available = [r for r in rows if r["source"] in ("imot", "imot_sale") and not r["missing"]]
+    numbered = [r for r in available if re.search(r"-ul-[1-9][0-9]{0,2}$", r["url"])]
+    excluded.update(map(key, numbered))
+    samples = {}
+    for market in ("rent", "sale"):
+        items = []
+        pool = sorted((r for r in available if key(r) not in excluded and r["market"] == market
+                       and r["price"] and r["area"] and not r["price_from"] and not r["max_area"]),
+                      key=lambda r: hashlib.sha256(("confirm-v1/" + "/".join(key(r))).encode()).digest())
+        common = ("Office", "Склад", "Заведение", "Shop")
+        for kind in (*common, "other"):
+            items.extend([r for r in pool if (r["kind"] if r["kind"] in common else "other") == kind][:8])
+        samples["validation_" + market] = items
+    samples["numbered_streets"] = numbered  # May overlap earlier work. Never pool.
+    return samples
+
+
+def assignment(rows):
+    """Fixed order. No selection by parser success, and no reserve substitutions."""
+    def sort_key(r):
+        return hashlib.sha256(("commercial-v1/" + "/".join(key(r))).encode()).digest()
+
+    available = [r for r in rows if not r["missing"] and r["source"] in ("imot", "imot_sale")]
+    groups = {"pilot": sorted((r for r in available if shop(r)), key=sort_key)}
+    for market in ("rent", "sale"):
+        pool = sorted((r for r in available if not shop(r) and r["price"] and r["area"]
+                       and r["market"] == market and r["location_category"] not in ("building", "conflict")),
+                      key=sort_key)
+        groups[market + "_control"] = []
+        for kind in ("Office", "Склад", "Заведение", "other"):
+            def classify(r):
+                return r["kind"] if r["kind"] in ("Office", "Склад", "Заведение", "Shop") else "other"
+            groups[market + "_control"].extend([r for r in pool if classify(r) == kind][:10])
+        if market == "sale":
+            groups["sale_control"].extend([r for r in pool if r["kind"] == "Shop"][:10])
+    groups["location_review"] = sorted((r for r in available if r["location_category"] in ("building", "conflict")),
+                                        key=sort_key)
+    return groups

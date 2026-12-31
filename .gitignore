@@ -34,3 +34,10 @@ scraper/__pycache__/
 scraper/*.jsonl
 scraper/*.csv
 scraper/*.log
+
+# Local-only commercial checks and private ledgers
+quality/**/__pycache__/
+quality/**/*.jsonl
+quality/**/*.csv
+quality/**/*.dump
+quality/**/*.log

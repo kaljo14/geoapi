@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -72,6 +73,7 @@ func TestListingLocationReview(t *testing.T) {
 	}
 	migrate("000051_cadastre_search.up")
 	migrate("000061_listing_locations.up")
+	migrate("000072_commercial_evidence.up")
 	check := func(sql string) {
 		t.Helper()
 		var ok bool
@@ -87,6 +89,74 @@ func TestListingLocationReview(t *testing.T) {
 	}
 	store("1", 0, `{"category":"street"}`)
 	check("SELECT count(*)=0 FROM listing_location_evidence")
+	t.Run("commercial detail remains separate", func(t *testing.T) {
+		const payload = `{"category":"building","building":"68134.1.2.3","rule":"imot-property-v3",
+		 "commercial":{"rule":"imot-commercial-v1","kind":"Магазин","district":"Лозенец",
+		  "area":"75.00","price":"2000.00","unknown":"discard",
+		  "floor":{"status":"structured","value":0},"vat":{"status":"text","value":"not_charged"}}}`
+		exec(`INSERT INTO offers(source,external_id,current_observation,last_seen)
+ VALUES ('imot','6',6,now()),('imot_sale','7',7,now());
+ INSERT INTO offer_observations VALUES (6,'url','{"property_type":"Магазин","neighborhood":"Лозенец",
+ "area_sqm":"75.00","price_eur":"2000.00","transaction":"rent","period":"month","currency":"EUR",
+ "floor":null,"vat":"unknown"}');
+ INSERT INTO offer_observations SELECT 7,'sale',fields||'{"transaction":"sale","period":"total"}' FROM offer_observations WHERE id=6;`)
+		store("6", 6, payload)
+		check(`SELECT count(*)=1 AND bool_and(detail->>'review_only'='true' AND detail->>'source'='imot_detail'
+ AND detail->>'observation_id'='6' AND detail->>'checked_at' IS NOT NULL AND detail#>>'{floor,status}'='structured'
+ AND detail#>'{floor,value}'='0'::jsonb AND detail#>>'{vat,value}'='not_charged') FROM current_commercial_evidence`)
+		check(`SELECT NOT (evidence ? 'commercial') AND NOT (commercial ?| ARRAY['area','price','district','unknown'])
+ FROM listing_location_evidence WHERE external_id='6'`)
+		check("SELECT count(location)=0 FROM located_offers")
+		exec("CREATE TEMP TABLE saved_hash AS SELECT fingerprint FROM listing_location_candidates WHERE external_id='6'")
+		store("6", 6, strings.Replace(payload, "not_charged", "included", 1))
+		check("SELECT fingerprint=(SELECT fingerprint FROM saved_hash) FROM listing_location_candidates WHERE external_id='6'")
+		check("SELECT fields->>'vat'='unknown' AND fields->>'floor' IS NULL FROM offer_observations WHERE id=6")
+		exec(`UPDATE offer_observations SET fields=fields||'{"floor":1,"vat":"excluded"}' WHERE id=6`)
+		check(`SELECT detail->'floor'='{"status":"conflict"}'::jsonb AND detail->'vat'='{"status":"conflict"}'::jsonb
+ FROM current_commercial_evidence`)
+		for _, update := range []string{"missing_count=1", "lifecycle='withdrawn'", "current_observation=7",
+			"last_seen=now()-interval '8 days'", "location=ST_Point(23.32,42.68,4326)"} {
+			exec("UPDATE offers SET " + update + " WHERE external_id='6'")
+			check("SELECT count(*)=0 FROM current_commercial_evidence")
+			exec("UPDATE offers SET missing_count=0,lifecycle='active',current_observation=6,last_seen=now(),location=NULL WHERE external_id='6'")
+		}
+		// A pre-migration worker can still write a new location check.
+		// It must never extend the life of a commercial detail or carry it
+		// to a different catalogue observation.
+		exec("UPDATE listing_location_evidence SET checked_at=now()")
+		check("SELECT count(*)=0 FROM current_commercial_evidence")
+		exec("UPDATE listing_location_evidence SET checked_at=commercial_checked_at,commercial_observation_id=5")
+		check("SELECT count(*)=0 FROM current_commercial_evidence")
+		exec("UPDATE listing_location_evidence SET commercial_observation_id=6,checked_at=now()-interval '8 days',commercial_checked_at=now()-interval '8 days'")
+		check("SELECT count(*)=0 FROM current_commercial_evidence")
+		for _, swap := range [][2]string{{"75.00", "75.01"}, {"2000.00", "1900.00"}, {"Магазин", "Офис"},
+			{"Лозенец", "Център"}, {"not_charged", "unknown"}, {"structured", "conflict"}, {"text", "absent"},
+			{`"value":0`, `"value":"0"`}, {`"value":0`, `"value":0,"excerpt":"unsafe"`}, {"building\"", "unavailable\""}} {
+			store("6", 6, strings.Replace(payload, swap[0], swap[1], 1))
+			check("SELECT count(*)=0 FROM current_commercial_evidence")
+			check(`SELECT evidence='{"category":"unavailable","rule":"imot-property-v3"}'::jsonb
+ AND commercial_observation_id IS NULL AND commercial_checked_at IS NULL
+ FROM listing_location_evidence WHERE external_id='6'`)
+		}
+		exec(`UPDATE offer_observations SET canonical_url='https://www.imot.bg/obiava-2m111111111111111-dava-pod-naem-magazin-grad-sofiya-lozenets' WHERE id=6`)
+		target := galleryTarget{"imot", "6", "https://www.imot.bg/obiava-2m111111111111111-dava-pod-naem-magazin-grad-sofiya-lozenets", 6}
+		if err := storeEvidence(ctx, pool, target, json.RawMessage(`{"rule":"imot-property-v3","category":"building","building":"68134.1.2.3"}`)); err != nil {
+			t.Fatal(err)
+		}
+		check("SELECT count(*)=0 FROM listing_location_candidates WHERE external_id='6'")
+		for _, target := range []galleryTarget{{"imot_sale", "7", "other", 7}, {"imot_sale", "7", "sale", 6},
+			{"imot_sale", "7", "sale", 7}} {
+			if err := storeEvidence(ctx, pool, target, json.RawMessage(payload)); err != nil {
+				t.Fatal(err)
+			}
+			if target.URL == "sale" && target.Observation == 7 {
+				check("SELECT count(*)=1 FROM current_commercial_evidence WHERE external_id='7'")
+			} else {
+				check("SELECT count(*)=0 FROM current_commercial_evidence WHERE external_id='7'")
+			}
+		}
+		exec("DELETE FROM offers WHERE external_id IN ('6','7')")
+	})
 	store("1", 1, `{"category":"address","address":"улица Тестова №17а"}`)
 	store("3", 3, `{"category":"address","address":"ул. Тестова №17"}`)
 	store("4", 4, `{"category":"point","point":[23.5,42.61]}`)
@@ -132,5 +202,6 @@ func TestListingLocationReview(t *testing.T) {
 	check("SELECT location IS NULL FROM located_offers WHERE external_id='1'")
 	exec("SELECT review_listing_location(fingerprint,'reject','tester','generic point') FROM listing_location_candidates WHERE external_id='1'")
 	check("SELECT count(*)=0 FROM listing_location_releases WHERE rule='property-point-v1'")
+	migrate("000072_commercial_evidence.down")
 	migrate("000061_listing_locations.down")
 }

@@ -1,0 +1,125 @@
+"""Invented HTML only. No public page, identifier or contact is required."""
+import json
+import unittest
+
+from gallery import photos
+from listing_fields import floor_value, vat_value
+from commercial_detail import text_signals
+
+
+KEY = "2m" + "0" * 14 + "1"
+URL = f"https://www.imot.bg/obiava-{KEY}-dava-pod-naem-magazin-grad-sofiya-tsentar"
+
+
+def panel(level="Партер от 6", vat="Не се начислява ДДС", body="", *, key=KEY, url=URL,
+          heading="Дава под Наем МАГАЗИН", extra_fields="", extra_price="", amount="1 100",
+          price="1100", sku=None, currency="EUR", area="52,50", district="град София, Център"):
+    offer = {"@type": "Offer", "url": url, "price": price, "priceCurrency": currency,
+             "itemOffered": {"@type": "Product", "sku": sku or key, "url": url,
+                             "address": {"streetAddress": "ул. Грешна №3"}},
+             "seller": {"@type": "Organization", "address": {"streetAddress": "ул. Тайна №42"}}}
+    field = "" if level is None else f"<div>Етаж: <strong>{level}</strong></div>"
+    note = "" if vat is None else f"<div>{vat}</div>"
+    return f"""<link rel="canonical" href="{url}">
+    <div class="obTitle"><h1>{heading}<span>Обява: {key}</span></h1></div>
+    <div class="advHeader"><div class="location">{district}<div>ул. Тестова</div></div></div>
+    <div class="adParams"><div>Площ: <strong>{area} m<sup>2</sup></strong></div>{field}{extra_fields}</div>
+    <div class="adPrice"><div class="price"><div class="cena">{amount} €</div>{note}{extra_price}</div></div>
+    <div class="moreInfo"><div class="text">{body}</div></div>
+    <div class="dealer">Етаж: 12. Адрес на магазина: ул. Грешна №21. Цената е с ДДС.</div>
+    <script type="application/ld+json">{json.dumps(offer)}</script>"""
+
+
+def parse(*args, **kwargs):
+    return photos("imot", kwargs.get("url", URL), panel(*args, **kwargs), locations=True)["location"]
+
+
+class CompleteFieldTests(unittest.TestCase):
+    def test_numeric_and_named(self):
+        for phrase, want in (("2-ри ет. от 4", 2), ("3-ти етаж", 3), ("0", 0), (" -1 ", -1),
+                             ("ПАРТЕРЕН   ЕТАЖ", 0), ("партер от 4", 0), ("Ground floor of 9", 0),
+                             ("Сутерен", -1), ("Basement", -1), ("13 of 16", 13)):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(floor_value(phrase), want)
+
+    def test_no_prefixes(self):
+        for raw in (None, True, "", "1-3", "2 / 4", "0 + 1", "3,4", "1.5", "-0", "03",
+                    "Партер и сутерен", "надпартер", "полусутерен", "мазе 2", "6 от 5",
+                    "Партер от 0", "Ground floor + basement", "3 от 6, офис 2", "7 етажа"):
+            with self.subTest(raw=raw):
+                self.assertIsNone(floor_value(raw))
+
+    def test_vat_exact(self):
+        for raw, want in (("Цената е с включено ДДС", "included"),
+                          ("Цената е без ДДС.", "excluded"),
+                          ("Не се начислява ДДС", "not_charged"),
+                          ("Без ДДС за депозит", None), ("такса с ДДС", None),
+                          ("Цената е с ДДС или без ДДС", None), ("Цена с ДДС?", None)):
+            self.assertEqual(vat_value(raw), want)
+
+
+class CommercialDetailTests(unittest.TestCase):
+    def test_gallery_opt_in_only(self):
+        self.assertEqual(photos("imot", URL, panel()), [])
+        result = parse()
+        self.assertEqual(set(result), {"rule", "category", "commercial", "street_hint", "generic"})
+        self.assertEqual(result["commercial"], {
+            "rule": "imot-commercial-v1", "kind": "Магазин", "district": "Център",
+            "price": "1100.00", "area": "52.50", "floor": {"status": "structured", "value": 0},
+            "vat": {"status": "structured", "value": "not_charged"}})
+        self.assertNotIn("Грешна", str(result))
+        self.assertNotIn("Тайна", str(result))
+
+    def test_identity_gates(self):
+        for changes in ({"sku": "other"}, {"district": "град Пловдив, Център"}, {"key": "other"},
+                        {"heading": "Дава под наем ОФИС"}, {"heading": "Продава МАГАЗИН"},
+                        {"price": "1050"}, {"amount": "от 1 100"}, {"area": "50 до 60"},
+                        {"currency": "USD"}, {"price": None}, {"price": "NaN"},
+                        {"extra_fields": "<div>Площ: <strong>60 m²</strong></div>"}):
+            with self.subTest(changes=changes):
+                self.assertNotIn("commercial", parse(**changes))
+        other = URL + "-ul-nepoznata"
+        for html in (panel(url=other), panel() + panel(), panel().replace("canonical", "alternate"),
+                     panel().replace('"Product"', '"Organization"')):
+            self.assertNotIn("commercial", photos("imot", URL, html, locations=True)["location"])
+
+    def test_mixed_and_sale(self):
+        key = "1o" + "0" * 14 + "2"
+        url = f"https://www.imot.bg/obiava-{key}-prodava-ofis-grad-sofiya-tsentar"
+        info = parse("3-ти от 5", "Цената е без ДДС", key=key, url=url, heading="Продава ОФИС")
+        self.assertEqual(info["commercial"]["floor"], {"status": "structured", "value": 3})
+        self.assertEqual(info["commercial"]["vat"], {"status": "structured", "value": "excluded"})
+        info = parse("2", "Цената е с ДДС", extra_fields="<div>Етаж: <strong>3</strong></div>",
+                     extra_price="<div>Цената е без ДДС</div>")
+        for f in ("floor", "vat"):
+            self.assertEqual(info["commercial"][f], {"status": "conflict"})
+
+    def test_no_overwrites_from_text(self):
+        info = parse("1 от 3", "Не се начислява ДДС",
+                     "<p>Магазинът е на партер.</p><p>Наемът е без ДДС.</p>")
+        for field in ("floor", "vat"):
+            self.assertEqual(info["commercial"][field], {"status": "conflict"})
+        info = parse("надпартерен", "ДДС по договаряне")
+        for field in ("floor", "vat"):
+            self.assertEqual(info["commercial"][field], {"status": "unparsed"})
+
+    def test_explicit_subject(self):
+        info = parse(None, None, "Магазинът е разположен на партерния етаж.<br>Цената е без ДДС.")
+        self.assertEqual(info["commercial"]["floor"], {"status": "text", "value": 0})
+        self.assertEqual(info["commercial"]["vat"], {"status": "text", "value": "excluded"})
+        self.assertEqual(text_signals("Офисът се намира на втори етаж.")[0], {2})
+        info = parse(None, None, "Магазинът е на партер. Има второ ниво.")
+        self.assertEqual(info["commercial"]["floor"], {"status": "ambiguous"})
+
+    def test_context_is_not_a_value(self):
+        for description in ("Магазинът не е на партер.", "Сградата е на 6 етажа.",
+                            "Вход на партер. Продават се 4 магазина на първи етаж.",
+                            "Такса без ДДС.", "Комисиона с ДДС.", "Наемът е без ДДС за паркинг.",
+                            "Етаж: 2-3", "Паркомясто в сутерен.", "Адрес на агенцията. Партер.",
+                            '<div class="broker">Етаж: 2</div>',
+                            '<div hidden>Магазинът е на партер.</div>',
+                            '<script>Магазинът е на партер.</script>'):
+            with self.subTest(description=description):
+                info = parse(None, None, description)
+                self.assertNotIn("value", info["commercial"]["floor"])
+                self.assertNotIn("value", info["commercial"]["vat"])

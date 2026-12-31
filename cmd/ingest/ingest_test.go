@@ -242,6 +242,7 @@ func TestPublication(t *testing.T) {
 	migrate("000060_gallery_prefix", "up")
 	migrate("000061_listing_locations", "up")
 	migrate("000062_scan_reused_observations", "up")
+	migrate("000072_commercial_evidence", "up")
 	for _, p := range []portal{imoti, imotiSale} {
 		path, kind, transaction, period, history := "наеми/офис", "Офис", "rent", "month", "rental_history"
 		if p.sale() {
@@ -771,6 +772,16 @@ func TestPublication(t *testing.T) {
 			require.NotEqual(t, labels[3], raw.(map[string]any)["neighborhood"])
 		}
 	}
+	// No observation is published when the collector fails. Only an
+	// allowlisted status crosses the run boundary.
+	rejected, fail := imot.process(ctx, db, "collect", true, func() (*scan, error) {
+		return nil, fmt.Errorf("%w: untrusted input", errScanValidation)
+	})
+	require.ErrorIs(t, fail, errScanValidation)
+	require.Equal(t, "scan_validation", rejected.Status)
+	check(`(SELECT count(*)=1 FROM ingestion_runs WHERE source='imot' AND status='failed'
+ AND error_code='scan_validation' AND observed_at IS NULL AND ended_at IS NOT NULL)`)
+	migrate("000072_commercial_evidence", "down")
 	migrate("000062_scan_reused_observations", "down")
 	migrate("000061_listing_locations", "down")
 	migrate("000060_gallery_prefix", "down")
@@ -787,6 +798,18 @@ func TestPublication(t *testing.T) {
 	migrate("000046_address_price_history", "down")
 	check("(SELECT count(*)=2 FROM adres_locations)")
 	migrate("000045_offer_ingestion", "down")
+}
+
+func TestCollectionFailureCodes(t *testing.T) {
+	for i, code := range []string{"imot_access", "imot_throttled", "imot_fetch", "imot_catalogue_moved",
+		"imot_coverage", "imot_price_format", "imot_scope", "imot_format", "collection_or_validation"} {
+		err := exec.CommandContext(t.Context(), "sh", "-c", `exit "$1"`, "collector", strconv.Itoa(40+i)).Run()
+		require.Error(t, err)
+		require.Equal(t, code, imot.failureCode(fmt.Errorf("collector failed: %w", err)))
+		require.Equal(t, code, imotSale.failureCode(err))
+		require.Equal(t, "collection_or_validation", imoti.failureCode(err))
+	}
+	require.Equal(t, "collection_or_validation", imot.failureCode(fmt.Errorf("exit status 40")))
 }
 
 func TestScheduleContinuesAfterFailure(t *testing.T) {

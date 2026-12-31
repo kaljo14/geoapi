@@ -8,6 +8,23 @@ URL = imot.SALE + '/moderno-predgradie'
 RENT = imot.RENT + '/zona-b-19'
 
 
+class FailureTest(unittest.TestCase):
+    def test_exit_protocol(self):
+        classified = [
+            (ValueError("challenge page"), 40),
+            (imot.recovery.Recoverable("fetch retries exhausted site HTTP 429"), 41),
+            (imot.recovery.Recoverable("fetch retries exhausted site HTTP 503"), 42),
+            (imot.CatalogueMoved("Imot total changed district"), 43),
+            (ValueError("wrong Imot card count district"), 44),
+            (ValueError("unknown Imot price private-id"), 45),
+            (ValueError("wrong Imot canonical site"), 46),
+            (ValueError("some untrusted text HTTP 429"), 47),
+        ]
+        for error, code in classified:
+            with self.subTest(code=code):
+                self.assertEqual(int(imot.failure_code(error)), code)
+
+
 def sample(serial=101, floor=2, area='80'):
     code = f'1b{170000000000000 + serial}'
     return dict(code=code, url=f'//www.imot.bg/obiava-{code}-prodava-dvustaen-apartament-grad-sofiya-moderno-predgradie',
@@ -223,3 +240,35 @@ class ImotTests(unittest.TestCase):
                          [items[:40], items[40:]])
         with self.assertRaises(ValueError):
             list(imot.district_pages(pages.__getitem__, URL))
+
+
+class CityCommercialTest(unittest.TestCase):
+    def test_exact_card_slots(self):
+        for details, expected in (("100 кв.м, Партер от 6, ТЕЦ", 0),
+                                  ("100,50 кв.м, ул. Тестова, Партер от 2", 0),
+                                  ("100 кв.м, бул. Тест, 2-ри ет. от 4, тел.", 2),
+                                  ("100 кв.м, 2-ри ет.", 2), ("100 кв.м, Сутерен от 5", -1),
+                                  ("100 кв.м, партерен вход", None),
+                                  ("100 кв.м, 2-ри ет. от 1", None),
+                                  ("100 кв.м, друг офис, 2-ри ет. от 3", None),
+                                  ("100 кв.м, Партер от 3, 1-ви ет. от 3", None),
+                                  ("100 кв.м, Партер от 6 до 8", None),
+                                  ("100 кв.м, Партер от 6 и сутерен", None),
+                                  ("100 кв.м, Партер", None), ("офис, Партер от 5", None)):
+            with self.subTest(details=details):
+                self.assertEqual(imot.commercial_floor(details), expected)
+
+    def test_ground_does_not_merge_ads(self):
+        rows = [dict(rental(i), area="80", floor=0, signature="same") for i in [3, 4]]
+        header, *ads = imot.collect({"zona-b-19": 2}, lambda _: (2, rows), NOW, False)
+        self.assertEqual(header["total"], 2)
+        self.assertTrue(all(x["floor"] == 0 and not x.get("reposts") for x in ads))
+
+    def test_exact_vat_price_suffix(self):
+        for suffix, expected in (("Цената е с включено ДДС", "included"),
+                                 ("Не се начислява ДДС", "unknown"), ("Цената е без ДДС", "excluded")):
+            row = imot.adapt(dict(rental(5), price="1 100 € " + suffix), NOW, False)
+            self.assertEqual((row["vat"], row["price_eur"]), (expected, "1100.00"))
+        for label in ("Цена без ДДС и такси", "Цената е с ДДС Цената е без ДДС"):
+            with self.assertRaises(ValueError):
+                imot.adapt(dict(rental(5), price="1 100 € " + label), NOW, False)

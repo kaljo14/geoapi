@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# From the backend root. Trusted pg_dump custom-format inputs only.
+# No production connection, host port, portal request or persistent database.
+set -euo pipefail
+umask 077
+if [[ $# != 2 && $# != 4 ]]; then
+    echo 'Usage: quality/replay.sh NEW_PRIVATE_DIRECTORY LATEST_DUMP [EARLY_DUMP PRIOR_DUMP]' >&2
+    exit 2
+fi
+python=${PYTHON:-python3}
+absolute_path() { "$python" -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve())' "$1"; }
+out=$(absolute_path "$1")
+repo=$(absolute_path .)
+if [[ ! -f quality/snapshot.sql || "$out/" == "$repo/"* ]]; then
+    echo 'Run from the worktree root and keep the output outside it.' >&2
+    exit 2
+fi
+mkdir -m 700 "$out"
+dbs=(quality)
+if [[ $# == 4 ]]; then dbs+=(early prior); fi
+mounts=()
+args=()
+shift
+for db in "${dbs[@]}"; do
+    file=$(absolute_path "$1")
+    shift
+    [[ -s "$file" && -f "$file" ]]
+    mounts+=(--mount "type=bind,source=$file,target=/$db.dump,readonly")
+    "$python" -c 'import hashlib,sys; print(sys.argv[2],hashlib.file_digest(open(sys.argv[1],"rb"),"sha256").hexdigest())' "$file" "$db" >> "$out/snapshots.sha256"
+    if [[ "$db" != quality ]]; then args+=("--$db" "$out/$db.v2.jsonl"); fi
+done
+cid=
+remove_private_restore() {
+    if [[ -n "$cid" ]]; then docker rm -fv "$cid" >/dev/null; fi
+}
+trap remove_private_restore EXIT
+trap 'exit 130' INT TERM
+cid=$(docker run --network none --platform linux/amd64 --shm-size=512m -d \
+    -e POSTGRES_DB=quality -e POSTGRES_HOST_AUTH_METHOD=trust "${mounts[@]}" \
+    postgis/postgis:18-3.6 postgres -c listen_addresses='' -c max_parallel_workers_per_gather=1 \
+    -c shared_buffers=256MB -c maintenance_work_mem=192MB)
+for ((i=0;i<180;i++)); do
+    if docker logs "$cid" 2>&1 | grep 'PostgreSQL init process complete' >/dev/null &&
+        docker exec "$cid" pg_isready -q -U postgres -d quality; then break; fi
+    sleep 1
+done
+if [[ $i -eq 180 ]]; then echo 'PostGIS startup timed out' >&2; exit 1; fi
+query_db() {
+    local db=$1
+    shift
+    docker exec -i "$cid" psql -XqAt -U postgres -d "$db" -v ON_ERROR_STOP=1 "$@"
+}
+clue=$(cat internal/handler/market_street_clue.sql)
+for db in "${dbs[@]}"; do
+    echo "Restoring $db in a network-isolated container" >&2
+    if [[ "$db" != quality ]]; then
+        docker exec "$cid" createdb -U postgres "$db"
+        query_db "$db" -c 'CREATE EXTENSION IF NOT EXISTS postgis'
+    fi
+    docker exec "$cid" pg_restore -l "/$db.dump" > "$out/$db.toc"
+    awk -v db="$db" '
+        /MATERIALIZED VIEW DATA/ { next }
+        /TABLE DATA/ && !/public (ingestion_runs|sources|offers|offer_events|offer_observations|scan_reused_observations|cadastre_[a-z_]+|sofiaplan_neighborhoods|sofiaplan_census_addresses|schema_migrations|listing_location_[a-z_]+|rental_reviews|adres_locations|address_baseline|bgproperties_baseline|bgproperties_locations|offer_galleries) / { next }
+        /TABLE DATA/ && db!="quality" && /public (cadastre_buildings|cadastre_units|sofiaplan_census_addresses|rental_reviews) / { next }
+        {print}' "$out/$db.toc" > "$out/$db.needed"
+    docker cp "$out/$db.needed" "$cid:/$db.needed"
+    docker exec "$cid" pg_restore --exit-on-error --no-owner --no-acl -U postgres -d "$db" \
+        --jobs 3 --schema=public --use-list="/$db.needed" "/$db.dump" > "$out/$db.restore" 2>&1 ||
+        { echo "See $out/$db.restore" >&2; exit 1; }
+    # Immediately after restore the planner can combine a spatial probe
+    # with a full dataset-key scan once per census point. Collect statistics
+    # first so the single-row current dataset is correctly costed.
+    query_db "$db" -c 'ANALYZE offers; ANALYZE offer_observations; ANALYZE ingestion_runs; ANALYZE sofiaplan_neighborhoods;'
+    if [[ "$db" == quality ]]; then
+        query_db quality -c 'ANALYZE cadastre_current; ANALYZE cadastre_buildings; ANALYZE cadastre_units; ANALYZE sofiaplan_census_addresses; ANALYZE scan_reused_observations;'
+    fi
+    query_db "$db" -v clue="$clue" < quality/snapshot.sql > "$out/$db.v2.jsonl"
+    query_db "$db" < quality/review/reproduce.sql > "$out/$db.reviewer.txt"
+done
+query_db quality < quality/review/availability.sql > "$out/availability.txt"
+query_db quality < quality/reference.sql > "$out/refs3.jsonl"
+query_db quality < quality/health.sql > "$out/health.jsonl"
+query_db quality -v clue="$clue" < quality/timeline.sql > "$out/timeline.jsonl"
+if [[ -n "${PBF:-}" ]]; then
+    "$python" -B quality/osm.py "$PBF" "$out/quality.v2.jsonl" |
+        query_db quality > "$out/geo-osm.jsonl"
+    args+=(--osm "$out/geo-osm.jsonl")
+fi
+if [[ -n "${LEDGERS:-}" ]]; then
+    args+=(--ledgers "$LEDGERS")
+    "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS/confirmed.jsonl" |
+        query_db quality > "$out/worker-projection.jsonl"
+fi
+"$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs3.jsonl" "$out/results" \
+    --health "$out/health.jsonl" --timeline "$out/timeline.jsonl" ${args[@]+"${args[@]}"}
+if [[ -n "${FRONTEND:-}" ]]; then
+    "$python" -B quality/maps.py "$out" "$FRONTEND" ${FRONTEND_BASE:+"$FRONTEND_BASE"} > "$out/results/maps.json"
+fi
+echo "Aggregates are in $out/results. Keep the parent directory private." >&2

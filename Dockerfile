@@ -12,17 +12,17 @@ FROM alpine:3.24 AS local-collector
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
 WORKDIR /app
 COPY --from=collector-build /ingest /ingest
-COPY scraper/recovery.py ./scraper/
+COPY scraper/recovery.py scraper/listing_fields.py scraper/scrape_address.py ./scraper/
 ENTRYPOINT ["/ingest", "collect", "--source", "address", "--live", "--local-compose"]
 
 FROM local-collector AS rental-shadow
-COPY scraper/recovery.py scraper/scrape_address.py scraper/scrape_bgproperties.py scraper/scrape_home2u.py scraper/scrape_sales.py scraper/scrape_imoti.py scraper/scrape_imot.py scraper/scrape_oblast.py scraper/sofia_oblast.txt ./scraper/
+COPY scraper/commercial_detail.py scraper/scrape_bgproperties.py scraper/scrape_home2u.py scraper/scrape_sales.py scraper/scrape_imoti.py scraper/scrape_imot.py scraper/scrape_oblast.py scraper/sofia_oblast.txt ./scraper/
 USER 65532:65532
 ENTRYPOINT ["/ingest", "collect", "--live", "--shadow"]
 
 FROM alpine:3.24
 RUN apk add --no-cache ca-certificates python3 py3-httpx py3-beautifulsoup4 py3-lxml
-COPY scraper/gallery.py scraper/location_evidence.py scraper/scrape_address.py scraper/recovery.py /scraper/
+COPY scraper/gallery.py scraper/location_evidence.py scraper/listing_fields.py scraper/commercial_detail.py scraper/scrape_address.py scraper/recovery.py /scraper/
 COPY --from=build /geopulse /geopulse
 COPY --from=build /metro /metro
 EXPOSE 8080

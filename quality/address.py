@@ -1,0 +1,324 @@
+"""Offline, candidate-only Sofia address index and spatial cross-check.
+
+The index never receives the probe geometry or its containing building. No
+point, apartment or entrance is returned. Multiple structures block a match.
+"""
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
+import json
+from pathlib import Path
+import re
+import unicodedata
+
+PREFIX = {"ул": "ул", "улица": "ул", "бул": "бул", "булевард": "бул",
+          "пл": "пл", "площад": "пл"}
+TITLES = {"д р": "доктор", "ген": "генерал", "проф": "професор", "акад": "академик",
+          "арх": "архитект", "инж": "инженер", "полк": "полковник",
+          "подполк": "подполковник", "пор": "поручик", "подпор": "подпоручик"}
+ROMAN = str.maketrans(dict(zip("абвгдежзийклмнопрстуфхцчшщъьюя",
+                               "a b v g d e zh z i y k l m n o p r s t u f h ts ch sh sht a y yu ya".split())))
+HOUSE = re.compile(r"([1-9][0-9]{0,3})\s*([а-яa-z]?)")
+ROAD = re.compile(r"(улица|ул|булевард|бул|площад|пл)(?:\.\s*|\s+)(.+)")
+OLD = re.compile(r"(ул|бул|пл) .+ [0-9]+[а-яa-z]?")
+CANONICAL = re.compile(r'(?:гр\.\s*софия,\s*(?:(?:район|р-н) [^,№]+,\s*)?)?'
+                       r'(?P<road>[^,№]+?)\s*№\s*(?P<house>[^,№]+)'
+                       r'(?P<extra>,\s*(?:бл|вх|блок|вход)\.?\s+.{1,60})?')
+
+
+def norm(label):
+    return " ".join(unicodedata.normalize("NFC", label).casefold().split())
+
+
+@lru_cache(maxsize=30000)
+def street(label, titles=False):
+    """Keep the street type. No initials, aliases of people or fuzzy edits."""
+    match = ROAD.fullmatch(norm(label))
+    if not match:
+        return None
+    raw = match[2].strip(' "„“”«»')
+    if not re.fullmatch(r"[а-яa-z0-9. \-–]{1,85}", raw):
+        return None
+    name = " ".join(re.findall(r"[а-яa-z0-9]+", raw))
+    if not name or not re.search("[а-яa-z]", name) or re.search(r"\b(?:вх|ап|бл|блок|офис|етаж|до)\b", name):
+        return None
+    if titles:
+        for word, expanded in TITLES.items():
+            if name.startswith(word + " "):
+                name = expanded + name[len(word):]
+                break
+    return PREFIX[match[1]], name
+
+
+def from_fields(road, number, suffix=None, *, titles=False):
+    if not road or not number:
+        return None
+    house = HOUSE.fullmatch(norm(number))
+    name = street(road, titles)
+    if not name or not house or (suffix and house[2] != norm(suffix)):
+        return None
+    return (*name, house[1] + house[2])
+
+
+def parse(raw, *, titles=False):
+    """Return (key, qualified). A block/entrance is never discarded for uniqueness."""
+    if raw and (m := CANONICAL.fullmatch(norm(raw))):
+        return from_fields(m["road"], m["house"], titles=titles), bool(m["extra"])
+    return None, False
+
+
+@dataclass(frozen=True)
+class Result:
+    status: str
+    building: str | None = None
+
+
+class Index:
+    def __init__(self):
+        self.by_key = defaultdict(set)
+        self.qualified = set()
+
+    def add(self, key, building, qualified=False):
+        if key:
+            self.by_key[key].add(building)
+            if qualified:
+                self.qualified.add(key)
+
+    def lookup(self, key):
+        ids = self.by_key.get(key, ())
+        if not ids:
+            return Result("none")
+        if len(ids) != 1 or key in self.qualified:
+            return Result("ambiguous")
+        return Result("review", next(iter(ids)))
+
+
+def road_slug(road):
+    return (" ".join(re.findall("[a-z0-9]+", norm(road).translate(ROMAN)))).strip()
+
+
+def _registry(raw):
+    # Only for a trusted, structured Sofia registry address. Blocks and
+    # entrances contribute to ambiguity but cannot support a unique hit.
+    if not raw or not raw.startswith("гр. София,") or raw.count("№") != 1:
+        return None, False
+    before, after = raw.split("№")
+    road = before.rsplit(",", 1)[-1]
+    number, sep, _ = after.partition(",")
+    number = re.sub(r"^([1-9][0-9]{0,3}) *- *([а-яА-Я])$", r"\1\2", number.strip())
+    return from_fields(road, number, titles=True), bool(sep)
+
+
+def _votes(candidate, competitors, auxiliary, *, filter_use=False):
+    if not candidate.building:
+        return candidate
+    if any(v.status == "ambiguous" or (v.building and v.building != candidate.building) for v in competitors):
+        return Result("ambiguous")
+    if filter_use and candidate.building in auxiliary:
+        return Result("use_check")
+    return candidate
+
+
+def _letter(number):
+    # A hyphen followed by exactly one Cyrillic letter is a suffix.
+    # "12-14", "12/14" and letters following numeric ranges never collapse.
+    return re.sub(r"^([1-9][0-9]{0,3}) *- *([а-яА-Я])$", r"\1\2", (number or "").strip())
+
+
+class Registry:
+    """Candidate-only index. Probe labels and target geometry are not stored."""
+
+    def __init__(self):
+        self.raw, self.exact, self.expanded = Index(), Index(), Index()
+        self.apartments = Index()
+        self.outlines = Index()
+        self.roads = defaultdict(set)
+        self.types = defaultdict(set)
+        self.seen, self.auxiliary = set(), set()
+        self.dataset = None
+
+    def add_building(self, building, address, old, is_auxiliary):
+        if building in self.seen or not re.fullmatch(r"68134(?:\.[0-9]+){3}", building):
+            raise ValueError("wrong or duplicated building identity")
+        self.seen.add(building)
+        if is_auxiliary:
+            self.auxiliary.add(building)
+        if old and OLD.fullmatch(old):
+            self.raw.add(old, building)
+        key, qualified = parse(address)
+        self.exact.add(key, building, qualified)
+        broad, extra = _registry(address)
+        self.expanded.add(broad, building, extra)
+        if broad:
+            for k in (key, broad):
+                if k:
+                    self.roads[road_slug(" ".join(k[:2]))].add(broad[:2])
+            self.types[broad[1]].add(broad[0])
+
+    def add_support(self, building, road, number):
+        if building not in self.seen:
+            raise ValueError("unrecognised supporting parent")
+        self.apartments.add(from_fields(road, _letter(number), titles=True), building)
+
+    @classmethod
+    def load(cls, path, probes=None, osm=None):
+        instance = cls()
+        with Path(path).open(encoding="utf-8") as file:
+            for line in file:
+                item, *data = json.loads(line)
+                if item == "dataset":
+                    if instance.dataset is not None:
+                        raise ValueError("ambiguous dataset")
+                    instance.dataset, = data
+                elif item == "building":
+                    instance.add_building(*data)
+                elif item == "support":
+                    instance.add_support(*data)
+                elif item == "probe":
+                    if probes is not None:
+                        probes.append(("census", *data))
+                elif item == "unit":
+                    if probes is not None:
+                        kind, road, number, old, parent = data
+                        probes.append(("retail" if kind == "retail" else "office", road, number, None, old, [parent]))
+                else:
+                    raise ValueError("unexpected reference row")
+        if not instance.dataset or not instance.seen:
+            raise ValueError("incomplete reference set")
+        if osm:
+            instance.add_osm(osm, probes)
+        return instance
+
+    def add_osm(self, path, probes):
+        with Path(path).open(encoding="utf-8") as file:
+            for line in file:
+                item, *data = json.loads(line)
+                if item != "osm_probe":
+                    continue
+                kind, road, number, old, fallback, contained = data
+                if any(b not in self.seen for b in contained):
+                    raise ValueError("outline reference from a different dataset")
+                typed = bool(ROAD.fullmatch(norm(road)))
+                corrected, alternate = self.osm_keys(road, number, fallback)
+                if kind == "building":
+                    k = from_fields(corrected, _letter(number), titles=True)
+                    for anchor in contained:
+                        self.outlines.add(k, anchor)
+                if probes is not None:
+                    group = "osm_" + kind + ("_typed" if typed else "_missing_type")
+                    probes.append((group, corrected, number, None, alternate or old, contained))
+
+    def candidates(self, key, broad, old, *, use_osm=False):
+        original = self.raw.lookup(old)
+        strict = self.exact.lookup(key)
+        titles = self.expanded.lookup(broad)
+        guarded = _votes(titles, [original, strict], self.auxiliary)
+        checked = _votes(guarded, [], self.auxiliary, filter_use=True)
+        evidence = self.apartments.lookup(broad)
+        veto = _votes(checked, [evidence], self.auxiliary)
+        corroborated = veto
+        if veto.building and evidence.building != veto.building:
+            corroborated = Result("uncorroborated")
+        # A deliberately separate experiment. An apartment parent alone
+        # can point at an adjacent structure and is never offered by review().
+        fallback = veto
+        if veto.status == "none":
+            fallback = _votes(evidence, [original, strict], self.auxiliary, filter_use=True)
+        results = {"legacy": original, "strict": strict, "expanded": titles,
+                   "guarded": guarded, "use_check": checked, "apartment_veto": veto,
+                   "corroborated": corroborated, "apartment_fallback": fallback}
+        if use_osm:
+            outline = self.outlines.lookup(broad)
+            results["outline_veto"] = _votes(veto, [outline], self.auxiliary)
+            results["outline_required"] = self.require_outline(veto, outline)
+            results["both_required"] = self.require_outline(corroborated, outline)
+        return results
+
+    @staticmethod
+    def require_outline(candidate, outline):
+        if not candidate.building or candidate.building == outline.building:
+            return candidate
+        return Result("uncorroborated" if outline.status == "none" else "conflict")
+
+    def review(self, address, *, building_id=None):
+        """Use only on an explicit property address from the Sofia market."""
+        key, extra = parse(address)
+        if extra or key is None:
+            return Result("qualified" if extra else "invalid")
+        broad, _ = parse(address, titles=True)
+        supported = bool(self.outlines.by_key)
+        candidates = self.candidates(key, broad, " ".join(key), use_osm=supported)
+        candidate = candidates["both_required" if supported else "corroborated"]
+        if building_id and candidate.building != building_id:
+            return Result("conflict")
+        return candidate
+
+    def osm_keys(self, road, number, fallback):
+        # OSM commonly omits the type. This experiment permits a missing
+        # type only when the entire known name has exactly one street type.
+        # It is never applied to a commercial ad.
+        key = from_fields(road, _letter(number), titles=True)
+        if key or ROAD.fullmatch(norm(road)):
+            return road, None
+        tentative = from_fields("ул. " + road, _letter(number), titles=True)
+        options = self.types.get(tentative[1], ()) if tentative else ()
+        if len(options) == 1:
+            prefix = next(iter(options))
+            return prefix + ". " + road, prefix + fallback[2:] if fallback else None
+        return road, None
+
+
+def evaluate(path, osm=None):
+    probes = []
+    reg = Registry.load(path, probes, osm)
+    if not probes:
+        raise ValueError("missing benchmark probes")
+    counts = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
+    for group, road, number, suffix, old, contained in probes:
+        key = from_fields(road, number, suffix)
+        broad = from_fields(road, _letter(number), suffix, titles=True)
+        # Keep whole road names together including expanded title variants.
+        name = " ".join(broad[:2]) if broad else norm(road or "")
+        split = "holdout" if hashlib.sha256(name.encode()).digest()[0] < 64 else "development"
+        if contained and any(b not in reg.seen for b in contained):
+            raise ValueError("spatial reference from a different dataset")
+        anchor = contained[0] if contained and len(contained) == 1 else None
+        # Never grade an OSM probe using any OSM-derived spatial anchor.
+        results = reg.candidates(key, broad, old, use_osm=bool(osm) and not group.startswith("osm_"))
+        if group.endswith("_missing_type"):
+            results["type_recovery"] = results["legacy"]
+            results["legacy"] = Result("none")
+        original = results["legacy"]
+        for stage, candidate in results.items():
+            for fold in (split, "all"):
+                tally = counts[group][fold][stage]
+                tally["addresses"] += 1
+                tally[candidate.status] += 1
+                if anchor:
+                    tally["anchors"] += 1
+                    if candidate.building:
+                        tally["agree" if candidate.building == anchor else "disagree"] += 1
+                        if not original.building:
+                            tally["new_agree" if candidate.building == anchor else "new_disagree"] += 1
+                    elif original.building:
+                        tally["held_agree" if original.building == anchor else "held_disagree"] += 1
+                elif candidate.building:
+                    tally["unverified"] += 1
+    return ({"dataset": reg.dataset, "buildings": len(reg.seen), "results": counts}, reg.roads)
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("references", type=Path)
+    parser.add_argument("--osm", type=Path, help="result of the optional geometry benchmark")
+    parser.add_argument("--review", help="private, complete Sofia address. Use a protected terminal")
+    args = parser.parse_args()
+    if args.review:
+        registry = Registry.load(args.references, osm=args.osm)
+        result = registry.review(args.review)
+        print(json.dumps({"dataset": registry.dataset, "status": result.status,
+                          "building": result.building, "review_only": True, "precision": "building" if result.building else None}))
+    else:
+        print(json.dumps(evaluate(args.references, args.osm)[0], indent=2, sort_keys=True))

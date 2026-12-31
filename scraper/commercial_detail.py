@@ -1,0 +1,280 @@
+"""Review evidence from the primary property panel, collected with the gallery.
+
+No HTML, excerpts, contacts or inferred positions cross this boundary. The
+worker also binds the result to the current observation and its area and ask.
+"""
+import json
+import re
+from decimal import Decimal
+
+from listing_fields import clean, floor_value, vat_value
+
+RULE = "imot-commercial-v1"
+KINDS = {
+    "magazin": "Магазин", "ofis": "Офис", "zavedenie": "Заведение",
+    "sklad": "Склад", "promishleno-pomeshtenie": "Пром. помещение", "hotel": "Хотел",
+}
+BUSINESS = {
+    "Търговски комплекс", "Фабрика/завод", "Автомивка", "Автосервиз",
+    "Бензиностанция/газстанция", "Аптека", "Клиника", "Лекарски кабинет",
+    "Стоматологичен кабинет", "Банков офис", "Детски център", "Дом за възрастни хора",
+    "Фитнес зала", "Фризьорски/козметичен салон", "Спа/соларно студио",
+    "Фотографско студио", "Ферма", "Соларен парк",
+}
+URL = re.compile(
+    r"https://www\.imot\.bg/obiava-(([12])[a-z]([0-9]{15}))-(prodava|dava-pod-naem)-"
+    r"(" + "|".join(KINDS) + r"|biznes-imot)-grad-sofiya(?:-[a-z0-9]+)*")
+AMOUNT = r"([0-9]{1,9}(?: [0-9]{3}){0,2}(?:[.,][0-9]{1,2})?)"
+TRANSLITERATE = str.maketrans(dict(zip(
+    "абвгдежзийклмнопрстуфхцчшщъьюя",
+    "a b v g d e zh z i y k l m n o p r s t u f h ts ch sh sht a y yu ya".split())))
+
+
+def slugify(label):
+    return "-".join(re.findall("[a-z0-9]+", clean(label).translate(TRANSLITERATE)))
+
+
+def district_agrees(url, header):
+    city, _, district = " ".join((header.text or "").split()).partition(", ")
+    tail = url.partition("-grad-sofiya-")[2]
+    return (city == "град София" and district != "" and "," not in district
+            and slugify(district) == re.split("-(?:ul|bul|pl|bl)-", tail, maxsplit=1)[0])
+
+
+def identity(url):
+    m = URL.fullmatch(url)
+    if m and (m[2] == "1") == (m[4] == "prodava"):
+        return m[1], m[5]
+    return None
+
+
+def _text(node):
+    return " ".join("".join(node.itertext()).split())
+
+
+def _one(nodes):
+    return nodes[0] if len(nodes) == 1 else None
+
+
+def commercial_kind(title, code, slug):
+    prefix = "продава " if code[0] == "1" else "дава под наем "
+    possible = BUSINESS if slug == "biznes-imot" else [KINDS[slug]]
+    return _one([k for k in possible if clean(title) == prefix + clean(k)])
+
+
+_UNRELATED = re.compile(
+    r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|old[-_]?price|previous", re.I)
+
+
+def _visible(node):
+    return not (_UNRELATED.search(node.get("class", "") + " " + node.get("id", ""))
+                or node.get("hidden") is not None or node.get("aria-hidden") == "true"
+                or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", node.get("style", ""), re.I))
+
+
+def primary(node):
+    # Do not let a single secondary card fill in for a missing primary field.
+    # The portal's H1 lives in a separate sticky panel, checked by ad code.
+    return _visible(node) and all(_visible(ancestor) for ancestor in node.iterancestors())
+
+
+def whole(node):
+    return primary(node) and all(_visible(n) for n in node.iterdescendants() if isinstance(n.tag, str))
+
+
+def title_consistent(title, location):
+    # The title may also have an unnumbered street or a block on another line.
+    places = [_text(n) for n in title.xpath("./div") if clean(_text(n)).startswith("град ")]
+    return not places or places == [" ".join((location.text or "").split())]
+
+
+def _positive(value):
+    n = Decimal(value.replace(" ", "").replace(",", "."))
+    return format(n, ".2f") if 0 < n < 10**10 else None
+
+
+def structured(doc):
+    for script in doc.xpath('//script[@type="application/ld+json"]/text()'):
+        try:
+            root = json.loads(script)
+        except (ValueError, RecursionError):
+            continue
+        for data in root if isinstance(root, list) else [root]:
+            if isinstance(data, dict):
+                yield data
+                graph = data.get("@graph")
+                if isinstance(graph, list):
+                    yield from (x for x in graph if isinstance(x, dict))
+
+
+def _offer(doc, url, code):
+    """JSON-LD Product is an identity/price check only. Never read seller."""
+    found = []
+    for data in structured(doc):
+        if data.get("@type") != "Offer" or data.get("url") != url:
+            continue
+        item = data.get("itemOffered")
+        if (not isinstance(item, dict) or item.get("sku") != code
+                or item.get("url", url) != url or item.get("@type") != "Product"):
+            return None
+        found.append(data)
+    return _one(found)
+
+
+def _paragraphs(node):
+    # Preserve line and block boundaries without interpreting markup as text.
+    if node.text:
+        yield node.text
+    for child in node:
+        if child.tag in ("p", "div", "br", "li"):
+            yield "\n"
+        if isinstance(child.tag, str) and child.tag not in ("style", "script", "noscript"):
+            yield from _paragraphs(child)
+        if child.tag in ("p", "div", "li"):
+            yield "\n"
+        if child.tail:
+            yield child.tail
+
+
+def property_text(doc):
+    description = _one(doc.xpath('//div[@class="moreInfo"]/div[@class="text"]'))
+    if description is None or not primary(description):
+        return ""
+    # A nested ad, dealer card or hidden copy invalidates the field.
+    for node in description.iterdescendants():
+        if isinstance(node.tag, str) and not _visible(node):
+            return ""
+    return "".join(_paragraphs(description))
+
+
+# A sentence must state a fact about the property or its asking price.
+# Bare mentions ("партерен вход", "комисиона без ДДС") are not sufficient.
+_SUBJECT = r"(?:магазинът|имотът|офисът|обектът|помещението|заведението|складът)"
+_LEVEL = (r"партер(?:ен етаж|ния етаж)?|сутерен|(?:[1-9][0-9]?(?:-?(?:ви|ри|ти|ми|и))?|"
+          r"първи|втори|трети|четвърти|пети|шести|седми|осми|девети|десети) етаж")
+_ORDINAL = ("първи", "втори", "трети", "четвърти", "пети", "шести", "седми", "осми", "девети", "десети")
+_STATEMENT = re.compile(
+    r"(?:(?:етаж\s*[:\-]\s*(?P<label>[1-9][0-9]?|" + _LEVEL + r"))|"
+    + _SUBJECT + r" (?:е|се намира|е разположен[о]?) (?:на|в) (?P<level>" + _LEVEL + r"))"
+    r"(?=$|,| в | с | на )")
+_OTHER_LEVEL = re.compile(
+    r"\b(?:нива|ниво|етажа|двуетаж\w*|полусутерен\w*|надпартер\w*|мецанин|галерия|"
+    r"сутерен\w*|мазе|партер\w*|етаж\w*|ет\.)")
+_VAT = re.compile(
+    r"(?:(?:обявената |наемната |посочената )?цена(?:та)?|(?:обявеният |месечният )?наем(?:ът)?) "
+    r"(?:е )?(с|без)(?: включено?)? ддс(?=$|[ ,])")
+_SCOPE = re.compile(
+    r"контакт|агент|агенци|брокер|оглед|посредни|комисион|такс[аи]|депозит|паркинг|паркомясто|"
+    r"поддръжка|пример|възможн|друг[иао]|предлагаме и|съсед|допълнител[ен]|алтернатив|ключове|"
+    r"стар[аи] (?:информаци|цен|оферт)|предишн|не важи|отменен")
+_QUALIFIER = re.compile(r"\?|\b(?:ако|или|но|освен|вместо|между|преди|също|до)\b|,\s*(?:\d|и\b|без\b)")
+_NON_CURRENT = re.compile(r"не важи|вече не|отменен|неактуал|не се предлага|пример(?:ен|на|но| за|:)|"
+                          r"вариант [0-9]|предишн[аеои] (?:обяв|цен|услови)", re.I)
+
+
+def text_signals(text):
+    """Only explicit Bulgarian statements. Return separate, review-only signals."""
+    levels, terms = set(), set()
+    if len(text) > 20000 or _NON_CURRENT.search(text):
+        return levels, terms, True
+    remaining = []
+    prior_scope = False
+    for part in re.split(r"[;!\n]|\.(?!\d)", text):
+        s = clean(part)
+        if not s:
+            continue
+        inherited, prior_scope = prior_scope, bool(_SCOPE.search(s))
+        if inherited or prior_scope or _QUALIFIER.search(s):
+            remaining.append(s)
+            continue
+        if m := _STATEMENT.match(s):
+            phrase = m["label"] or m["level"]
+            word = phrase.split()[0]
+            if word in _ORDINAL:
+                level = _ORDINAL.index(word) + 1
+            else:
+                level = floor_value(phrase.replace("партерния етаж", "партер"))
+            if level is not None:
+                levels.add(level)
+            s = s[m.end():]
+        remaining.append(s)
+        if m := _VAT.match(s):
+            terms.add("excluded" if m[1] == "без" else "included")
+        if s in ("върху наема не се начислява ддс", "върху цената не се начислява ддс"):
+            terms.add("not_charged")
+    return levels, terms, bool(_OTHER_LEVEL.search(" ".join(remaining)))
+
+
+def _resolve(label, parse, mentions, *, ambiguous=False):
+    """Do not fill an unrecognised or a contradictory structured field from prose."""
+    values = {parse(x) for x in label}
+    if len(mentions) > 1 or len(values) > 1 or (values and mentions and values != mentions):
+        return {"status": "conflict"}
+    if values:
+        item = values.pop()
+        if item is None:
+            return {"status": "unparsed"}
+        return {"status": "structured", "value": item}
+    if mentions:
+        if ambiguous:
+            return {"status": "ambiguous"}
+        return {"status": "text", "value": next(iter(mentions))}
+    return {"status": "absent"}
+
+
+def commercial_detail(doc, url, *, include_text=True):
+    match = identity(url)
+    if not match or doc.xpath('//link[@rel="canonical"]/@href') != [url]:
+        return None
+    code, slug = match
+    h1 = _one(doc.xpath('//div[@class="obTitle"]/h1'))
+    params = _one(doc.xpath('//div[@class="adParams"]'))
+    header = _one(doc.xpath('//div[@class="advHeader"]//div[@class="location"]'))
+    price = _one(doc.xpath('//div[@class="adPrice"]/div[@class="price"]'))
+    offer = _offer(doc, url, code)
+    if any(n is None for n in (h1, params, header, price, offer)):
+        return None
+    if (not all(primary(n) for n in (params, header, price))
+            or not title_consistent(h1, header) or not district_agrees(url, header)):
+        return None
+    if [_text(n) for n in h1.xpath("./span")] != ["Обява: " + code]:
+        return None
+    kind = commercial_kind(h1.text or "", code, slug)
+    loc = " ".join((header.text or "").split()).split(", ")
+    if not kind or len(loc) != 2 or loc[0] != "град София" or not 0 < len(loc[1]) <= 100:
+        return None
+    values = {}
+    for n in params.xpath("./div"):
+        label = clean(n.text or "").rstrip(":")
+        if label in ("площ", "етаж"):
+            strong = _one(n.xpath("./strong"))
+            if strong is None or not whole(strong):
+                return None
+            # A second value can sit in text or a sibling outside <strong>.
+            extras = "".join((child.tail or "") + ("" if child is strong or not isinstance(child.tag, str)
+                                                   else _text(child)) for child in n)
+            values.setdefault(label, []).append("" if extras.strip() else _text(strong))
+    area = re.fullmatch(AMOUNT + r"\s*(?:m[²2]|кв\.\s*м\.?)", _one(values.get("площ", [])) or "")
+    amount = _one(price.xpath('./div[@class="cena"]'))
+    euros = re.fullmatch(AMOUNT + r"\s*€", _text(amount)) if amount is not None and whole(amount) else None
+    if not area or not euros or offer.get("priceCurrency") != "EUR":
+        return None
+    # Never bind a nightly rate or a per-area ask to the monthly/total
+    # catalogue. A parenthesised secondary €/m² calculation is common.
+    terms_text = re.sub(r"\(\s*[\d., ]+\s*€\s*/\s*[mм][²2]\s*\)", "", clean(_text(price)))
+    if re.search(r"(?:/|\b(?:на|за|per)\s+)\s*(?:ден|днев|нощ|седмиц|годин|час|day|night|week|year|hour|[mм][²2]|кв\.)",
+                 terms_text):
+        return None
+    if code[0] == "1" and re.search(r"месец|месечно|month", terms_text):
+        return None
+    size, ask = _positive(area[1]), _positive(euros[1])
+    listed = str(offer.get("price", ""))
+    if not size or not ask or not re.fullmatch(AMOUNT, listed) or _positive(listed) != ask:
+        return None
+    notes = [_text(n) for n in price.xpath("./*") if whole(n) and "ддс" in clean(_text(n))]
+    if any("ддс" in clean(s) for s in price.xpath("./text()")):
+        notes.append("")  # An unlabelled continuation can contradict a child.
+    levels, terms, multiple = text_signals(property_text(doc) if include_text else "")
+    return {"rule": RULE, "kind": kind, "district": loc[1], "area": size, "price": ask,
+            "floor": _resolve(values.get("етаж", []), floor_value, levels, ambiguous=multiple),
+            "vat": _resolve(notes, vat_value, terms)}

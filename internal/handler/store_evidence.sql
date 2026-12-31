@@ -1,0 +1,37 @@
+-- Only write if the target is still the exact current, unplaced offer.
+WITH page AS (
+ SELECT o.source,o.external_id,o.current_observation,o.missing_count,
+   b.canonical_url,b.fields,$4::jsonb - 'commercial' AS facts,$4::jsonb->'commercial' AS c
+ FROM offers o JOIN offer_observations b ON b.id=o.current_observation
+ WHERE o.source=$1 AND o.external_id=$2 AND o.current_observation=$3
+   AND o.lifecycle='active' AND o.location IS NULL AND b.canonical_url=$5
+), checked AS (
+ SELECT page.*,
+   CASE WHEN c->>'rule'='imot-commercial-v1' AND missing_count=0
+     AND facts->>'rule'='imot-property-v3' AND facts->>'category'<>'unavailable'
+     AND fields->>'property_type'=c->>'kind' AND fields->>'neighborhood'=c->>'district'
+     AND fields->>'area_sqm'=c->>'area' AND fields->>'price_eur'=c->>'price'
+     AND fields->>'currency'='EUR' AND fields->>'area_max_sqm' IS NULL
+     AND NOT coalesce((fields->>'price_from')::boolean,false)
+     AND ((source='imot' AND fields->>'transaction'='rent' AND fields->>'period'='month')
+       OR (source='imot_sale' AND fields->>'transaction'='sale' AND fields->>'period'='total'))
+     AND commercial_field_valid(c->'floor','floor') AND commercial_field_valid(c->'vat','vat')
+   THEN jsonb_build_object('rule',c->>'rule','floor',c->'floor','vat',c->'vat') END AS note
+ FROM page
+)
+INSERT INTO listing_location_evidence AS e
+   (source,external_id,observation_id,evidence,commercial_observation_id,commercial_checked_at,commercial)
+ SELECT source,external_id,current_observation,
+   -- A page that no longer agrees with the catalogue cannot supply a
+   -- precise commercial location for review either. Keep coarse signals.
+   CASE WHEN note IS NULL AND (c IS NOT NULL OR canonical_url ~
+      '-(magazin|ofis|sklad|zavedenie|promishleno-pomeshtenie|hotel|biznes-imot)-grad-sofiya(-|$)')
+      AND (facts->>'category' IN ('building','address','point') OR facts ?| ARRAY['building','address','point'])
+    THEN '{"rule":"imot-property-v3","category":"unavailable"}'::jsonb ELSE facts END,
+   CASE WHEN note IS NOT NULL THEN current_observation END,
+   CASE WHEN note IS NOT NULL THEN now() END, note
+ FROM checked
+ ON CONFLICT(source,external_id) DO UPDATE SET observation_id=excluded.observation_id,
+   evidence=excluded.evidence,commercial=excluded.commercial,checked_at=now(),
+   commercial_observation_id=excluded.commercial_observation_id,commercial_checked_at=excluded.commercial_checked_at
+ WHERE e.observation_id<=excluded.observation_id

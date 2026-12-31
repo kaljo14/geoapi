@@ -35,3 +35,10 @@ class Home2UTest(unittest.TestCase):
                     good + '<a class="js-pagination-link">2</a>']:
             with self.subTest(html=bad), self.assertRaises(ValueError):
                 self.scan(bad)
+
+    def test_complete_label_and_other_fields(self):
+        for phrase, want in (("2-4", None), ("2 plus 3", None), ("1 Floor 2", None),
+                             ("2 of 6 Rooms 3", 2), ("Ground floor Bathrooms 1", 0), ("Basement", -1)):
+            with self.subTest(phrase=phrase):
+                listing = page("shop", 1).replace("Ground floor", phrase)
+                self.assertEqual(self.scan(listing)[1]["floor"], want)

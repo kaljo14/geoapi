@@ -1,0 +1,114 @@
+"""Generate a rollback-only database test for the disposable Dec 30 restore.
+
+The historical match ledger records categorical outcomes, not pages. Rebuild
+the already matched terms from the snapshot to exercise the actual worker SQL,
+migration and view. No new location is inferred, and no public table is updated.
+"""
+import csv
+import json
+from pathlib import Path
+import sys
+
+from cohorts import key, read
+from metrics import BINARY
+from study import bind
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def expected(ad, fact, field):
+    current = ad[field]
+    if field == "vat" and current not in BINARY:
+        current = None
+    if "value" in fact and current not in (None, fact["value"]):
+        return {"status": "conflict"}
+    return fact
+
+
+def payload(ad, item):
+    if item["result"] != "matched" or key(ad) != key(item) or ad["obs_id"] != item["obs_id"]:
+        raise ValueError("unmatched page")
+    terms = dict(kind=ad["raw_kind"], district=ad["district"], price=ad["price"], area=ad["area"],
+                 rule=item["rule"], floor=item["floor"], vat=item["vat"])
+    # The ledger retains categories only. No identifier or location is replayed.
+    signal = dict(rule="imot-property-v3", category=item["page_location"], commercial=terms)
+    wanted = {k: expected(ad, item[k], k) for k in ("floor", "vat")}
+    return [*key(ad), ad["obs_id"], ad["url"], item["checked_at"], item["group"],
+            json.dumps(signal), json.dumps(wanted)]
+
+
+def emit(rows, ledger):
+    bound = bind(rows, ledger, require_panel=True)
+    data = [payload(r, a) for r in rows if (a := bound.get(key(r))) and a["result"] == "matched"]
+    if not data:
+        raise ValueError("no matched detail to test")
+    print(r"""
+BEGIN;
+-- Deliberately fail if the expected isolated restore isn't selected.
+DO $$ BEGIN
+ IF current_database()<>'quality' OR (SELECT version FROM public.schema_migrations)<>69
+    OR inet_server_addr() IS NOT NULL THEN
+   RAISE EXCEPTION 'expected disposable socket-only historical restore';
+ END IF;
+END $$;
+CREATE SCHEMA quality_simulation;
+SET LOCAL search_path=quality_simulation,public;
+CREATE TABLE checks (
+ source text,external_id text,obs_id bigint,url text,observed timestamptz,cohort text,
+ signal jsonb,wanted jsonb,PRIMARY KEY(source,external_id)
+);
+COPY checks FROM STDIN WITH (FORMAT csv);
+""".strip())
+    csv.writer(sys.stdout, lineterminator="\n").writerows(data)
+    print(r"""\.
+-- Move both clocks by the same duration so the test works years later.
+CREATE VIEW offers AS SELECT o.source,o.external_id,o.current_observation,
+ o.lifecycle,o.location,o.missing_count,o.last_seen+(now()-(SELECT max(observed) FROM checks)) AS last_seen
+ FROM public.offers o JOIN checks USING(source,external_id);
+CREATE TABLE listing_location_evidence (LIKE public.listing_location_evidence INCLUDING ALL);
+INSERT INTO listing_location_evidence SELECT e.* FROM public.listing_location_evidence e
+ JOIN checks USING(source,external_id);
+""")
+    print((ROOT / "migrations/000072_commercial_evidence.up.sql").read_text())
+    print("PREPARE store_quality(text,text,bigint,jsonb,text) AS")
+    print((ROOT / "internal/handler/store_evidence.sql").read_text().rstrip(";\n") + ";")
+    print(r"""
+SELECT format('EXECUTE store_quality(%L,%L,%L,%L,%L)',source,external_id,obs_id,signal,url) FROM checks
+\gexec
+DEALLOCATE store_quality;
+UPDATE listing_location_evidence e SET
+ checked_at=q.observed+(now()-(SELECT max(observed) FROM checks)),
+ commercial_checked_at=q.observed+(now()-(SELECT max(observed) FROM checks))
+FROM checks q WHERE (e.source,e.external_id)=(q.source,q.external_id);
+CREATE VIEW compared AS
+ SELECT q.cohort,q.wanted,e.detail,o.location IS NOT NULL AS pin,
+   e.detail IS NOT NULL AND e.observation_id=q.obs_id
+    AND e.detail->'floor'=q.wanted->'floor' AND e.detail->'vat'=q.wanted->'vat'
+    AND e.detail->'review_only'='true'::jsonb AND e.detail->>'source'='imot_detail'
+    AND NOT (e.detail ?| ARRAY['address','building','point','price','area','district']) AS matches
+ FROM checks q JOIN offers o USING(source,external_id)
+ LEFT JOIN current_commercial_evidence e USING(source,external_id);
+SELECT json_build_object('sample',coalesce(cohort,'all'),'expected',count(*),
+ 'visible',count(detail),'matches',count(*) FILTER(WHERE matches),'pins',count(*) FILTER(WHERE pin),
+ 'floor_structured',count(*) FILTER(WHERE detail#>>'{floor,status}'='structured'),
+ 'floor_text',count(*) FILTER(WHERE detail#>>'{floor,status}'='text'),
+ 'floor_conflict',count(*) FILTER(WHERE detail#>>'{floor,status}'='conflict'),
+ 'vat_structured',count(*) FILTER(WHERE detail#>>'{vat,status}'='structured'),
+ 'vat_conflict',count(*) FILTER(WHERE detail#>>'{vat,status}'='conflict'))
+FROM compared GROUP BY GROUPING SETS ((cohort),()) ORDER BY cohort;
+DO $$ BEGIN
+ IF (SELECT count(*) FROM compared WHERE matches AND NOT pin)<>(SELECT count(*) FROM checks) THEN
+   RAISE EXCEPTION 'unexpected worker projection';
+ END IF;
+END $$;
+UPDATE listing_location_evidence SET checked_at=checked_at+interval '1 second';
+DO $$ BEGIN IF EXISTS(SELECT FROM current_commercial_evidence) THEN
+  RAISE EXCEPTION 'stale commercial fields survived an old writer'; END IF; END $$;
+DROP VIEW compared;
+""")
+    print((ROOT / "migrations/000072_commercial_evidence.down.sql").read_text())
+    print("ROLLBACK;")
+
+
+if __name__ == "__main__":
+    emit(read(sys.argv[1]), read(sys.argv[2]))

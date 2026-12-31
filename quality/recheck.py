@@ -1,0 +1,166 @@
+"""Optional, serial Imot field check. Network disabled unless explicitly requested.
+
+No HTML, contacts, free text, map data, images or seller fields in the private
+ledger. Rechecking a page is a new observation, never a historical backfill.
+"""
+import argparse
+from datetime import datetime, timezone
+from decimal import Decimal
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+from bs4 import BeautifulSoup
+import httpx
+from lxml import etree
+
+from cohorts import assignment, date_streets, key, read, validation
+from cues import mentions, screen
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
+from commercial_detail import commercial_detail, identity, property_text
+from gallery import AGENT, PORTALS, Reader, photos
+
+
+def reference(body, *, numbered=False):
+    """Second DOM engine + visible labels, independent of production parsing."""
+    soup = BeautifulSoup(body, "html.parser")
+    result = {}
+    panels = soup.select(".adParams")
+    if len(panels) == 1:
+        labels = [tag.get_text(" ", strip=True) for tag in panels[0].select(":scope > div")]
+        entries = [s.split(":", 1)[1].strip().lower() for s in labels if s.startswith("Етаж:")]
+        if len(entries) == 1:
+            raw = entries[0]
+            if re.fullmatch(r"[а-я0-9 .-]{1,28}", raw) and not re.search(r"\d{4}", raw):
+                result["floor_label"] = raw
+            v = raw.partition(" от ")[0]
+            if v in ("партер", "сутерен", "мазе"):
+                result["floor"] = 0 if v == "партер" else -1
+            elif re.fullmatch(r"-?\d{1,2}(?:-(?:ви|ри|ти|ми|и))?", v):
+                result["floor"] = int(re.match(r"-?\d+", v)[0])
+    # The separate sticky panel repeats VAT, not the primary price node.
+    notes = [n.get_text(" ", strip=True).lower() for n in soup.select(".contactsBox .PriceInfo")]
+    if len(notes) == 1:
+        result["vat"] = {"цената е с ддс": "included", "цената е без ддс": "excluded",
+                         "цената е с включено ддс": "included",
+                         "не се начислява ддс": "not_charged"}.get(notes[0])
+        result["vat_label"] = result["vat"] or ("other" if notes[0] else "blank")
+    location = soup.select(".advHeader .location > div")
+    if len(location) == 1:
+        raw = " ".join(location[0].stripped_strings).strip().lower()
+        # Save only a street-level label. Never record a house number.
+        if (re.fullmatch(r'(?:бул|ул|пл)\.\s*[а-яa-z .„“”"\-]{2,65}', raw)
+                or (numbered and re.fullmatch(r'ул\.\s*[„“"]?[1-9][0-9]{0,2}[“”"]?', raw))
+                or re.fullmatch(r'ул\.\s*[„“"]?[0-9]{1,2}-(?:ти|ми|ви|ри) (?:август|септември|декември)[“”"]?', raw)):
+            result["street"] = raw
+        else:
+            result["other_location"] = True
+    content = soup.select(".moreInfo > .text")
+    if len(content) == 1:
+        text = content[0].get_text(" ", strip=True).lower()
+        result["floor_mention"] = bool(re.search(r"партер|етаж|сутерен|\bет\.", text))
+        result["vat_mention"] = "ддс" in text
+        result["id_mention"] = bool(re.search(r"68134(?:\.\d+){3,4}\b", text))
+        result["address_marker"] = bool(re.search(r"\b(?:ул|бул|пл)\..{2,55}№\s*\d", text))
+        result["mentions"] = mentions(text)
+    return result
+
+
+def compare(body, row, *, numbered=False):
+    doc = etree.HTML(body.encode(), parser=etree.HTMLParser(encoding="utf-8", no_network=True))
+    if doc is None or doc.xpath("//*[@id='challenge-form' or @id='cf-challenge-running']") or re.match(
+            r"just a moment|access denied|captcha|attention required", doc.xpath("normalize-space(//title)"), re.I):
+        raise ValueError("unexpected page or challenge")
+    if len(doc.xpath('//div[@class="obTitle"]/h1')) != 1:
+        return {"result": "unavailable"}
+    if doc.xpath('//link[@rel="canonical"]/@href') != [row["url"]]:
+        return {"result": "different_url"}
+    ref = reference(body, numbered=numbered)
+    geo = photos("imot", row["url"], body, locations=True)["location"]
+    data = geo.get("commercial")
+    result = {"ref": ref, "page_location": geo["category"], "page_generic": geo.get("generic", False)}
+    if not data:
+        return dict(result, result="unbound")
+    if data["kind"] != row["raw_kind"] or data["district"] != row["district"]:
+        return dict(result, result="different_type_or_district")
+    if not row["area"] or Decimal(data["area"]) != Decimal(row["area"]):
+        return dict(result, result="different_area")
+    period = "month" if row["source"] == "imot" else "total"
+    if (not row["price"] or row["currency"] != "EUR" or Decimal(data["price"]) != Decimal(row["price"])
+            or row["price_from"] or row["max_area"] or row["transaction"] != row["market"] or row["period"] != period):
+        return dict(result, result="different_terms")
+    panel = commercial_detail(doc, row["url"], include_text=False)
+    if not panel:
+        raise ValueError("primary panel missing")
+    return dict(result, result="matched", floor=data["floor"], vat=data["vat"], rule=data["rule"],
+                panel={f: panel[f] for f in ("floor", "vat")},
+                cues=screen(property_text(doc), market=row["market"], area=row["area"]))
+
+
+def needs_review(record):
+    ref = record.get("ref", {})
+    return (record["result"] == "matched" and (
+        record["group"] == "location_review" or ref.get("vat_label") == "other"
+        or ref.get("floor_mention") or ref.get("vat_mention")))
+
+
+def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None):
+    panels = date_streets(rows) if dates else assignment(rows)
+    if validation_cards:
+        panels = validation(rows, read(validation_cards))
+    selected = [(name, r) for name, items in panels.items() for r in items]
+    if revisit:
+        first = {key(r): r for r in read(revisit)}
+        if {k: v["obs_id"] for k, v in first.items()} != {key(r): r["obs_id"] for _, r in selected}:
+            raise ValueError("first pass does not cover this snapshot")
+        selected = [(g, r) for g, r in selected if needs_review(first[key(r)])]
+    if len(selected) != len({key(r) for _, r in selected}):
+        raise ValueError("overlapping groups")
+    prior = {key(r): r["obs_id"] for r in read(ledger)} if resume else {}
+    if not prior.items() <= {key(r): r["obs_id"] for _, r in selected}.items():
+        raise ValueError("different snapshot")
+    root, encoding = PORTALS["imot"]
+    os.umask(0o077)
+    with ledger.open("a" if resume else "x", encoding="utf-8") as out, httpx.Client(
+            headers={"User-Agent": AGENT, "Accept-Language": "bg"}, timeout=15, trust_env=False,
+            follow_redirects=False) as client:
+        reader = Reader(client, root=root, encoding=encoding)
+        reader.delays = ()  # No retries or parallel requests, stop on throttling.
+        for n, (group, r) in enumerate(selected[:limit], 1):
+            if key(r) in prior:
+                continue
+            link = identity(r["url"])
+            op = {"imot": "2", "imot_sale": "1"}[r["source"]]
+            if not link or link[0][2:] != r["id"] or link[0][0] != op:
+                raise ValueError("bad identity in sample")
+            try:
+                result = compare(reader.fetch(r["url"]), r, numbered=group == "numbered_streets")
+            except ValueError as exc:
+                if str(exc) not in ("HTTP 404", "HTTP 410", "HTTP 301", "HTTP 302"):
+                    raise
+                result = {"result": "unavailable"}
+            record = dict(result, group=group, checked_at=datetime.now(timezone.utc).isoformat(),
+                          source=r["source"], id=r["id"], obs_id=r["obs_id"])
+            print(json.dumps(record, ensure_ascii=False), file=out, flush=True)
+            print(n, group, record["result"], flush=True)
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("snapshot", type=Path)
+    cli.add_argument("ledger", type=Path)
+    cli.add_argument("--resume", action="store_true")
+    mode = cli.add_mutually_exclusive_group()
+    mode.add_argument("--revisit", type=Path, help="first-pass ledger, recheck only relevant cases")
+    mode.add_argument("--date-streets", action="store_true", help="separate audit of URL date names")
+    mode.add_argument("--validation-cards", type=Path, help="holdout, excluding cards from this previous ledger")
+    cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
+    cli.add_argument("--limit", type=int, default=10)
+    args = cli.parse_args()
+    if not 1 <= args.limit <= 300:
+        cli.error("limit must be 1..300")
+    run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, revisit=args.revisit, dates=args.date_streets,
+        validation_cards=args.validation_cards)

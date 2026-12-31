@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os/exec"
 	"slices"
 	"strconv"
 	"time"
@@ -32,6 +33,38 @@ func summary(s *scan) counts {
 		}
 	}
 	return c
+}
+
+var errScanValidation = errors.New("invalid collector output")
+
+// Keep portal text, ad identifiers and stderr out of ingestion_runs. Only
+// the city Imot command has this exit protocol (scraper/scrape_imot.py).
+func (p portal) failureCode(err error) string {
+	if errors.Is(err, errScanValidation) {
+		return "scan_validation"
+	}
+	var failure *exec.ExitError
+	if (p == imot || p == imotSale) && errors.As(err, &failure) {
+		switch failure.ExitCode() {
+		case 40:
+			return "imot_access"
+		case 41:
+			return "imot_throttled"
+		case 42:
+			return "imot_fetch"
+		case 43:
+			return "imot_catalogue_moved"
+		case 44:
+			return "imot_coverage"
+		case 45:
+			return "imot_price_format"
+		case 46:
+			return "imot_scope"
+		case 47:
+			return "imot_format"
+		}
+	}
+	return "collection_or_validation"
 }
 
 // A session lock covers collection too. A disconnected worker releases it automatically.
@@ -74,6 +107,9 @@ func (p portal) process(ctx context.Context, db *pgx.Conn, mode string, apply bo
 	result.Status = "collection_or_validation"
 	s, err := load()
 	if err != nil {
+		if mode == "collect" {
+			result.Status = p.failureCode(err)
+		}
 		return
 	}
 	result = summary(s)

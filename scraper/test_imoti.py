@@ -67,3 +67,15 @@ class ImotiTests(unittest.TestCase):
             pages[imoti.SALE] = pages[imoti.SALE].replace(before, after)
             with self.assertRaises(ValueError):
                 imoti.collect(pages.__getitem__, TIME, True)
+
+    def test_ambiguous_and_named(self):
+        pages = site()
+        body = pages[next(iter(pages))]
+        for value, expected in (("Сутерен от 5", -1), ("1-ви от 4", 1), ("3 от 2", None),
+                                ("2 от 3 или 4", None), ("1 от 2 и 3", None)):
+            row = {"offer_id": 101, "floor": None}
+            imoti.enrich(row, body.replace("2 от 5", value))
+            self.assertEqual(row["floor"], expected)
+        row = {"offer_id": 101, "floor": None}
+        imoti.enrich(row, body + '<tr class="list-terms-inline"><td>Етаж</td><td>3</td></tr>')
+        self.assertIsNone(row["floor"])

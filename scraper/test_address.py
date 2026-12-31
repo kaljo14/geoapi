@@ -120,3 +120,27 @@ class PinnedFloorTests(unittest.TestCase):
             self.assertEqual((enriched.lat, enriched.lng, enriched.floor), (42.69, 23.31, 0))
             self.assertEqual(a.enrich_floor(row, item(101), self.fail, cache), enriched)
             self.assertEqual(a.enrich_floor(row, dict(item(101), updated_at="new"), lambda _: "", cache), row)
+
+    def test_bad_cache_does_not_discard_successful_detail(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            cache = Path(directory) / "not-a-directory"
+            cache.touch()
+            row = a.adapt(item(101), TIME)
+            def fetch(url):
+                return (f'<link rel="canonical" href="{url}"><h1>Офис</h1>'
+                        '<dt>Етаж:</dt><dd>2-ри от 6</dd>')
+            self.assertEqual(a.enrich_floor(row, item(101), fetch, cache).floor, 2)
+            cache.unlink()
+            a.enrich_floor(row, item(101), fetch, cache)
+            entry, = cache.iterdir()
+            for data in ('{', '{"floor":true,"photos":[]}', '{"floor":9001,"photos":[]}'):
+                entry.write_text(data)
+                self.assertEqual(a.enrich_floor(row, item(101), fetch, cache).floor, 2)
+
+    def test_reject_duplicate_and_prefix(self):
+        url = a.ROOT + "/sofia-test-offer101"
+        header = f'<link rel="canonical" href="{url}"><h1>Офис</h1>'
+        for html in ("<dt>Етаж:</dt><dd>2/4</dd>", "<dt>Етаж</dt><dd>2 от 1</dd>",
+                     "<dt>Етаж:</dt><dd>1</dd><dt>Етаж:</dt><dd>2</dd>"):
+            self.assertIsNone(a.detail_page(header + html, url)[2])
