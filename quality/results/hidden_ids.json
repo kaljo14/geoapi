@@ -1,0 +1,146 @@
+{
+  "early": {
+    "all": {
+      "eligible": 7236,
+      "no_id_counterpart": 333,
+      "same_id_present": 6903,
+      "stages": {
+        "both_fields": {"agreement_with_id": 0.998794, "candidate_edges": 2473, "coverage": 0.22927, "mutual": 1659, "recall_of_present_ids": 0.240041, "same_id": 1657, "wrong_id": 2, "wrong_id_if_all_true_edges_removed": 161, "wrong_id_when_absent": 2},
+        "consistent": {"agreement_with_id": 0.997985, "candidate_edges": 8440, "coverage": 0.822968, "mutual": 5955, "recall_of_present_ids": 0.86093, "same_id": 5943, "wrong_id": 12, "wrong_id_if_all_true_edges_removed": 578, "wrong_id_when_absent": 12},
+        "exact": {"agreement_with_id": 0.997906, "candidate_edges": 9210, "coverage": 0.791874, "mutual": 5730, "recall_of_present_ids": 0.828336, "same_id": 5718, "wrong_id": 12, "wrong_id_if_all_true_edges_removed": 682, "wrong_id_when_absent": 12},
+        "near": {"agreement_with_id": 0.99743, "candidate_edges": 14911, "coverage": 0.591487, "mutual": 4280, "recall_of_present_ids": 0.618427, "same_id": 4269, "wrong_id": 11, "wrong_id_if_all_true_edges_removed": 1118, "wrong_id_when_absent": 11},
+        "same_street": {"agreement_with_id": 0.998746, "candidate_edges": 1768, "coverage": 0.220426, "mutual": 1595, "recall_of_present_ids": 0.230769, "same_id": 1593, "wrong_id": 2, "wrong_id_if_all_true_edges_removed": 71, "wrong_id_when_absent": 2},
+        "supported": {"agreement_with_id": 0.998046, "candidate_edges": 5760, "coverage": 0.565782, "mutual": 4094, "recall_of_present_ids": 0.591917, "same_id": 4086, "wrong_id": 8, "wrong_id_if_all_true_edges_removed": 406, "wrong_id_when_absent": 8},
+        "vat_state": {"agreement_with_id": 0.998012, "candidate_edges": 8212, "coverage": 0.834163, "mutual": 6036, "recall_of_present_ids": 0.872664, "same_id": 6024, "wrong_id": 12, "wrong_id_if_all_true_edges_removed": 555, "wrong_id_when_absent": 12}
+      }
+    },
+    "other_sources": {
+      "eligible": 74,
+      "no_id_counterpart": 1,
+      "same_id_present": 73,
+      "stages": {
+        "both_fields": {"agreement_with_id": 1.0, "candidate_edges": 5, "coverage": 0.067568, "mutual": 5, "recall_of_present_ids": 0.068493, "same_id": 5, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "consistent": {"agreement_with_id": 1.0, "candidate_edges": 73, "coverage": 0.986486, "mutual": 73, "recall_of_present_ids": 1.0, "same_id": 73, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "exact": {"agreement_with_id": 1.0, "candidate_edges": 73, "coverage": 0.986486, "mutual": 73, "recall_of_present_ids": 1.0, "same_id": 73, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "near": {"agreement_with_id": 1.0, "candidate_edges": 73, "coverage": 0.986486, "mutual": 73, "recall_of_present_ids": 1.0, "same_id": 73, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "same_street": {"agreement_with_id": null, "candidate_edges": 0, "coverage": 0.0, "mutual": 0, "recall_of_present_ids": 0.0, "same_id": 0, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "supported": {"agreement_with_id": 1.0, "candidate_edges": 66, "coverage": 0.891892, "mutual": 66, "recall_of_present_ids": 0.90411, "same_id": 66, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "vat_state": {"agreement_with_id": 1.0, "candidate_edges": 73, "coverage": 0.986486, "mutual": 73, "recall_of_present_ids": 1.0, "same_id": 73, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0}
+      }
+    },
+    "pilot": {
+      "eligible": 209,
+      "no_id_counterpart": 14,
+      "same_id_present": 195,
+      "stages": {
+        "both_fields": {"agreement_with_id": 1.0, "candidate_edges": 3, "coverage": 0.014354, "mutual": 3, "recall_of_present_ids": 0.015385, "same_id": 3, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "consistent": {"agreement_with_id": 1.0, "candidate_edges": 248, "coverage": 0.818182, "mutual": 171, "recall_of_present_ids": 0.876923, "same_id": 171, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 12, "wrong_id_when_absent": 0},
+        "exact": {"agreement_with_id": 1.0, "candidate_edges": 250, "coverage": 0.818182, "mutual": 171, "recall_of_present_ids": 0.876923, "same_id": 171, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 12, "wrong_id_when_absent": 0},
+        "near": {"agreement_with_id": 1.0, "candidate_edges": 281, "coverage": 0.717703, "mutual": 150, "recall_of_present_ids": 0.769231, "same_id": 150, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 23, "wrong_id_when_absent": 0},
+        "same_street": {"agreement_with_id": 1.0, "candidate_edges": 24, "coverage": 0.095694, "mutual": 20, "recall_of_present_ids": 0.102564, "same_id": 20, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 2, "wrong_id_when_absent": 0},
+        "supported": {"agreement_with_id": 1.0, "candidate_edges": 95, "coverage": 0.358852, "mutual": 75, "recall_of_present_ids": 0.384615, "same_id": 75, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 2, "wrong_id_when_absent": 0},
+        "vat_state": {"agreement_with_id": 1.0, "candidate_edges": 241, "coverage": 0.822967, "mutual": 172, "recall_of_present_ids": 0.882051, "same_id": 172, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 12, "wrong_id_when_absent": 0}
+      }
+    },
+    "rent": {
+      "eligible": 4709,
+      "no_id_counterpart": 251,
+      "same_id_present": 4458,
+      "stages": {
+        "both_fields": {"agreement_with_id": 0.999332, "candidate_edges": 2294, "coverage": 0.318114, "mutual": 1498, "recall_of_present_ids": 0.335801, "same_id": 1497, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 151, "wrong_id_when_absent": 1},
+        "consistent": {"agreement_with_id": 0.997882, "candidate_edges": 5654, "coverage": 0.802081, "mutual": 3777, "recall_of_present_ids": 0.845446, "same_id": 3769, "wrong_id": 8, "wrong_id_if_all_true_edges_removed": 371, "wrong_id_when_absent": 8},
+        "exact": {"agreement_with_id": 0.997755, "candidate_edges": 6409, "coverage": 0.756636, "mutual": 3563, "recall_of_present_ids": 0.797443, "same_id": 3555, "wrong_id": 8, "wrong_id_if_all_true_edges_removed": 468, "wrong_id_when_absent": 8},
+        "near": {"agreement_with_id": 0.996827, "candidate_edges": 11346, "coverage": 0.535358, "mutual": 2521, "recall_of_present_ids": 0.563706, "same_id": 2513, "wrong_id": 8, "wrong_id_if_all_true_edges_removed": 693, "wrong_id_when_absent": 8},
+        "same_street": {"agreement_with_id": 0.999226, "candidate_edges": 1445, "coverage": 0.274368, "mutual": 1292, "recall_of_present_ids": 0.289592, "same_id": 1291, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 60, "wrong_id_when_absent": 1},
+        "supported": {"agreement_with_id": 0.998037, "candidate_edges": 4444, "coverage": 0.64897, "mutual": 3056, "recall_of_present_ids": 0.684163, "same_id": 3050, "wrong_id": 6, "wrong_id_if_all_true_edges_removed": 300, "wrong_id_when_absent": 6},
+        "vat_state": {"agreement_with_id": 0.997922, "candidate_edges": 5443, "coverage": 0.817371, "mutual": 3849, "recall_of_present_ids": 0.861597, "same_id": 3841, "wrong_id": 8, "wrong_id_if_all_true_edges_removed": 353, "wrong_id_when_absent": 8}
+      }
+    },
+    "sale": {
+      "eligible": 2527,
+      "no_id_counterpart": 82,
+      "same_id_present": 2445,
+      "stages": {
+        "both_fields": {"agreement_with_id": 0.993789, "candidate_edges": 179, "coverage": 0.063712, "mutual": 161, "recall_of_present_ids": 0.06544, "same_id": 160, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 10, "wrong_id_when_absent": 1},
+        "consistent": {"agreement_with_id": 0.998163, "candidate_edges": 2786, "coverage": 0.861892, "mutual": 2178, "recall_of_present_ids": 0.889162, "same_id": 2174, "wrong_id": 4, "wrong_id_if_all_true_edges_removed": 207, "wrong_id_when_absent": 4},
+        "exact": {"agreement_with_id": 0.998154, "candidate_edges": 2801, "coverage": 0.857539, "mutual": 2167, "recall_of_present_ids": 0.884663, "same_id": 2163, "wrong_id": 4, "wrong_id_if_all_true_edges_removed": 214, "wrong_id_when_absent": 4},
+        "near": {"agreement_with_id": 0.998294, "candidate_edges": 3565, "coverage": 0.696082, "mutual": 1759, "recall_of_present_ids": 0.7182, "same_id": 1756, "wrong_id": 3, "wrong_id_if_all_true_edges_removed": 425, "wrong_id_when_absent": 3},
+        "same_street": {"agreement_with_id": 0.9967, "candidate_edges": 323, "coverage": 0.119905, "mutual": 303, "recall_of_present_ids": 0.123517, "same_id": 302, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 11, "wrong_id_when_absent": 1},
+        "supported": {"agreement_with_id": 0.998073, "candidate_edges": 1316, "coverage": 0.410764, "mutual": 1038, "recall_of_present_ids": 0.423722, "same_id": 1036, "wrong_id": 2, "wrong_id_if_all_true_edges_removed": 106, "wrong_id_when_absent": 2},
+        "vat_state": {"agreement_with_id": 0.998171, "candidate_edges": 2769, "coverage": 0.865453, "mutual": 2187, "recall_of_present_ids": 0.892843, "same_id": 2183, "wrong_id": 4, "wrong_id_if_all_true_edges_removed": 202, "wrong_id_when_absent": 4}
+      }
+    }
+  },
+  "prior": {
+    "all": {
+      "eligible": 7210,
+      "no_id_counterpart": 446,
+      "same_id_present": 6764,
+      "stages": {
+        "both_fields": {"agreement_with_id": 0.998145, "candidate_edges": 2408, "coverage": 0.224272, "mutual": 1617, "recall_of_present_ids": 0.238616, "same_id": 1614, "wrong_id": 3, "wrong_id_if_all_true_edges_removed": 161, "wrong_id_when_absent": 3},
+        "consistent": {"agreement_with_id": 0.997409, "candidate_edges": 8251, "coverage": 0.803051, "mutual": 5790, "recall_of_present_ids": 0.853785, "same_id": 5775, "wrong_id": 15, "wrong_id_if_all_true_edges_removed": 573, "wrong_id_when_absent": 15},
+        "exact": {"agreement_with_id": 0.997307, "candidate_edges": 8999, "coverage": 0.772538, "mutual": 5570, "recall_of_present_ids": 0.82126, "same_id": 5555, "wrong_id": 15, "wrong_id_if_all_true_edges_removed": 676, "wrong_id_when_absent": 15},
+        "near": {"agreement_with_id": 0.996871, "candidate_edges": 14640, "coverage": 0.576283, "mutual": 4155, "recall_of_present_ids": 0.61236, "same_id": 4142, "wrong_id": 13, "wrong_id_if_all_true_edges_removed": 1102, "wrong_id_when_absent": 13},
+        "same_street": {"agreement_with_id": 0.9987, "candidate_edges": 1711, "coverage": 0.213315, "mutual": 1538, "recall_of_present_ids": 0.227085, "same_id": 1536, "wrong_id": 2, "wrong_id_if_all_true_edges_removed": 71, "wrong_id_when_absent": 2},
+        "supported": {"agreement_with_id": 0.997484, "candidate_edges": 5632, "coverage": 0.551318, "mutual": 3975, "recall_of_present_ids": 0.586192, "same_id": 3965, "wrong_id": 10, "wrong_id_if_all_true_edges_removed": 407, "wrong_id_when_absent": 10},
+        "vat_state": {"agreement_with_id": 0.997443, "candidate_edges": 8024, "coverage": 0.813592, "mutual": 5866, "recall_of_present_ids": 0.865021, "same_id": 5851, "wrong_id": 15, "wrong_id_if_all_true_edges_removed": 554, "wrong_id_when_absent": 15}
+      }
+    },
+    "other_sources": {
+      "eligible": 88,
+      "no_id_counterpart": 21,
+      "same_id_present": 67,
+      "stages": {
+        "both_fields": {"agreement_with_id": 1.0, "candidate_edges": 3, "coverage": 0.034091, "mutual": 3, "recall_of_present_ids": 0.044776, "same_id": 3, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "consistent": {"agreement_with_id": 1.0, "candidate_edges": 67, "coverage": 0.761364, "mutual": 67, "recall_of_present_ids": 1.0, "same_id": 67, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "exact": {"agreement_with_id": 1.0, "candidate_edges": 67, "coverage": 0.761364, "mutual": 67, "recall_of_present_ids": 1.0, "same_id": 67, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "near": {"agreement_with_id": 1.0, "candidate_edges": 67, "coverage": 0.761364, "mutual": 67, "recall_of_present_ids": 1.0, "same_id": 67, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "same_street": {"agreement_with_id": null, "candidate_edges": 0, "coverage": 0.0, "mutual": 0, "recall_of_present_ids": 0.0, "same_id": 0, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "supported": {"agreement_with_id": 1.0, "candidate_edges": 60, "coverage": 0.681818, "mutual": 60, "recall_of_present_ids": 0.895522, "same_id": 60, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "vat_state": {"agreement_with_id": 1.0, "candidate_edges": 67, "coverage": 0.761364, "mutual": 67, "recall_of_present_ids": 1.0, "same_id": 67, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0}
+      }
+    },
+    "pilot": {
+      "eligible": 205,
+      "no_id_counterpart": 20,
+      "same_id_present": 185,
+      "stages": {
+        "both_fields": {"agreement_with_id": 1.0, "candidate_edges": 3, "coverage": 0.014634, "mutual": 3, "recall_of_present_ids": 0.016216, "same_id": 3, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 0, "wrong_id_when_absent": 0},
+        "consistent": {"agreement_with_id": 1.0, "candidate_edges": 233, "coverage": 0.780488, "mutual": 160, "recall_of_present_ids": 0.864865, "same_id": 160, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 12, "wrong_id_when_absent": 0},
+        "exact": {"agreement_with_id": 1.0, "candidate_edges": 234, "coverage": 0.780488, "mutual": 160, "recall_of_present_ids": 0.864865, "same_id": 160, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 12, "wrong_id_when_absent": 0},
+        "near": {"agreement_with_id": 1.0, "candidate_edges": 264, "coverage": 0.682927, "mutual": 140, "recall_of_present_ids": 0.756757, "same_id": 140, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 22, "wrong_id_when_absent": 0},
+        "same_street": {"agreement_with_id": 1.0, "candidate_edges": 23, "coverage": 0.092683, "mutual": 19, "recall_of_present_ids": 0.102703, "same_id": 19, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 2, "wrong_id_when_absent": 0},
+        "supported": {"agreement_with_id": 1.0, "candidate_edges": 90, "coverage": 0.341463, "mutual": 70, "recall_of_present_ids": 0.378378, "same_id": 70, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 2, "wrong_id_when_absent": 0},
+        "vat_state": {"agreement_with_id": 1.0, "candidate_edges": 225, "coverage": 0.780488, "mutual": 160, "recall_of_present_ids": 0.864865, "same_id": 160, "wrong_id": 0, "wrong_id_if_all_true_edges_removed": 12, "wrong_id_when_absent": 0}
+      }
+    },
+    "rent": {
+      "eligible": 4695,
+      "no_id_counterpart": 337,
+      "same_id_present": 4358,
+      "stages": {
+        "both_fields": {"agreement_with_id": 0.99863, "candidate_edges": 2233, "coverage": 0.310969, "mutual": 1460, "recall_of_present_ids": 0.334557, "same_id": 1458, "wrong_id": 2, "wrong_id_if_all_true_edges_removed": 151, "wrong_id_when_absent": 2},
+        "consistent": {"agreement_with_id": 0.997543, "candidate_edges": 5521, "coverage": 0.780192, "mutual": 3663, "recall_of_present_ids": 0.838458, "same_id": 3654, "wrong_id": 9, "wrong_id_if_all_true_edges_removed": 371, "wrong_id_when_absent": 9},
+        "exact": {"agreement_with_id": 0.997393, "candidate_edges": 6256, "coverage": 0.73525, "mutual": 3452, "recall_of_present_ids": 0.790041, "same_id": 3443, "wrong_id": 9, "wrong_id_if_all_true_edges_removed": 469, "wrong_id_when_absent": 9},
+        "near": {"agreement_with_id": 0.996715, "candidate_edges": 11126, "coverage": 0.518637, "mutual": 2435, "recall_of_present_ids": 0.556907, "same_id": 2427, "wrong_id": 8, "wrong_id_if_all_true_edges_removed": 687, "wrong_id_when_absent": 8},
+        "same_street": {"agreement_with_id": 0.999197, "candidate_edges": 1398, "coverage": 0.265176, "mutual": 1245, "recall_of_present_ids": 0.285452, "same_id": 1244, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 60, "wrong_id_when_absent": 1},
+        "supported": {"agreement_with_id": 0.997638, "candidate_edges": 4343, "coverage": 0.63131, "mutual": 2964, "recall_of_present_ids": 0.678522, "same_id": 2957, "wrong_id": 7, "wrong_id_if_all_true_edges_removed": 303, "wrong_id_when_absent": 7},
+        "vat_state": {"agreement_with_id": 0.997587, "candidate_edges": 5315, "coverage": 0.794462, "mutual": 3730, "recall_of_present_ids": 0.853832, "same_id": 3721, "wrong_id": 9, "wrong_id_if_all_true_edges_removed": 356, "wrong_id_when_absent": 9}
+      }
+    },
+    "sale": {
+      "eligible": 2515,
+      "no_id_counterpart": 109,
+      "same_id_present": 2406,
+      "stages": {
+        "both_fields": {"agreement_with_id": 0.993631, "candidate_edges": 175, "coverage": 0.062425, "mutual": 157, "recall_of_present_ids": 0.064838, "same_id": 156, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 10, "wrong_id_when_absent": 1},
+        "consistent": {"agreement_with_id": 0.997179, "candidate_edges": 2730, "coverage": 0.845726, "mutual": 2127, "recall_of_present_ids": 0.881546, "same_id": 2121, "wrong_id": 6, "wrong_id_if_all_true_edges_removed": 202, "wrong_id_when_absent": 6},
+        "exact": {"agreement_with_id": 0.997167, "candidate_edges": 2743, "coverage": 0.842147, "mutual": 2118, "recall_of_present_ids": 0.877805, "same_id": 2112, "wrong_id": 6, "wrong_id_if_all_true_edges_removed": 207, "wrong_id_when_absent": 6},
+        "near": {"agreement_with_id": 0.997093, "candidate_edges": 3514, "coverage": 0.683897, "mutual": 1720, "recall_of_present_ids": 0.712801, "same_id": 1715, "wrong_id": 5, "wrong_id_if_all_true_edges_removed": 415, "wrong_id_when_absent": 5},
+        "same_street": {"agreement_with_id": 0.996587, "candidate_edges": 313, "coverage": 0.116501, "mutual": 293, "recall_of_present_ids": 0.121363, "same_id": 292, "wrong_id": 1, "wrong_id_if_all_true_edges_removed": 11, "wrong_id_when_absent": 1},
+        "supported": {"agreement_with_id": 0.997033, "candidate_edges": 1289, "coverage": 0.401988, "mutual": 1011, "recall_of_present_ids": 0.418953, "same_id": 1008, "wrong_id": 3, "wrong_id_if_all_true_edges_removed": 104, "wrong_id_when_absent": 3},
+        "vat_state": {"agreement_with_id": 0.997191, "candidate_edges": 2709, "coverage": 0.849304, "mutual": 2136, "recall_of_present_ids": 0.885287, "same_id": 2130, "wrong_id": 6, "wrong_id_if_all_true_edges_removed": 198, "wrong_id_when_absent": 6}
+      }
+    }
+  }
+}

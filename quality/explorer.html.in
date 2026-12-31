@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Sofia · Commercial listing evidence</title>
+<style>
+:root{color-scheme:light;--ink:#142d34;--mid:#425f64;--soft:#617279;--line:#d6e0de;--accent:#007963;--pale:#e6f4ee;--bg:#f4f6f3;--warn:#8b4517;--old:#647e8b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,footer,.mast{width:min(1120px,93%);margin:auto}
+header{background:#102e36;color:#fff}
+.mast{padding:27px 0 30px}
+.eyebrow,.minor,th{font-size:.77rem;letter-spacing:.085em;text-transform:uppercase;font-weight:650}
+.eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#a6e2d5}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2rem,4vw,3.8rem);font-weight:620;letter-spacing:-.043em;line-height:1.04;margin:18px 0 12px}
+.sub{font-size:1.02rem;max-width:76ch;color:#dde8e9}
+strong{font-weight:670}a{color:var(--accent)}h2{font-size:1.33rem;letter-spacing:-.028em;line-height:1.24}h3{font-size:1.03rem}
+main{padding-top:24px}
+.group{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 17px}
+button,select{cursor:pointer;color:var(--ink);font:inherit;font-weight:550;font-size:.925rem;border:1px solid #becdca;background:white;border-radius:8px;min-height:44px}
+button{padding:9px 17px}select{width:100%;padding:7px 8px;min-width:0;text-overflow:ellipsis}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible{outline:3px solid #007b9e;outline-offset:3px}
+button:disabled{opacity:.42;pointer-events:none}
+.sheet,.support{background:white;border-radius:15px;border:1px solid var(--line);overflow:hidden}
+.choices,.metrics,.findings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.choices{align-items:center;border-bottom:1px solid var(--line);background:#fafbf9}
+.cell{padding:22px 26px;min-width:0}
+.minor{color:var(--mid);display:block;margin-bottom:5px}
+#count{font-size:2rem;font-weight:640;letter-spacing:-.04em}
+#caption,#ruleNote,.note,.subtitle,td,footer{font-size:.925rem;color:var(--mid)}
+#ruleNote{margin-top:7px;min-height:2.9em}
+.stage{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;gap:6px;align-items:center}
+.stage button{padding:0;font-size:1.1rem}
+.metrics>.cell:nth-child(odd),.choices>.cell:nth-child(odd){border-right:1px solid var(--line)}
+.metric-title,.headline,.legend,.legend span,.titlebar{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.legend{gap:17px;font-size:.85rem;color:var(--mid)}
+.legend span{gap:6px}
+.legend i{display:inline-block;width:11px;height:11px;background:var(--old);border-radius:2px}
+.legend span+span i{background:var(--accent)}
+.titlebar{padding:23px 26px 0}
+.headline{margin:3px 0 12px;gap:7px;justify-content:start;align-items:baseline}
+.headline b{font-size:2.22rem;letter-spacing:-.045em;font-weight:620}
+.headline .arrow{color:var(--soft);font-size:1.15rem}
+.headline .before{color:var(--mid);font-size:1.24rem}
+.delta{background:var(--pale);color:#00604f;padding:3px 8px;border-radius:6px;font-size:.85rem;font-weight:590}
+.delta[data-direction=negative]{background:#ffefd7;color:var(--warn)}
+.bar{display:grid;grid-template-columns:1fr 54px;gap:10px;align-items:center;margin-bottom:5px;font-weight:570;font-size:.875rem;text-align:right}
+.track{overflow:hidden;height:13px;border-radius:3px;background:#edf1f0}
+.track i{display:block;width:0;height:100%;background:var(--old);border-radius:3px}
+.bar.selected i{background:var(--accent)}
+.note{margin-top:11px;line-height:1.4}
+.points{background:#e8f4ef;padding:15px 26px;color:#0b4a3e;font-size:.97rem}
+.source{border-top:1px solid var(--line)}
+.source h2{margin-bottom:5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:10px 0}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:11px 6px;overflow-wrap:anywhere}
+th{color:var(--mid);letter-spacing:.04em}
+td{font-size:.95rem;color:var(--ink)}
+th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600}
+.warning{color:var(--warn)}
+.findings{gap:16px;margin:17px 0}
+.support{padding:23px 26px}
+.support h2{margin-bottom:10px}
+.support p{color:var(--mid);margin-top:8px}
+.support p strong{color:var(--ink)}
+footer{padding:6px 0 25px;line-height:1.55}
+.noscript{padding:16px;background:#fff2cf}
+@media(max-width:730px){
+ .choices,.metrics,.findings{grid-template-columns:100%}
+ .cell,.support,.points{padding:17px}
+ .titlebar{padding:18px 17px 2px}
+ .choices>.cell:nth-child(odd),.metrics>.cell:nth-child(odd){border-right:none;border-bottom:1px solid var(--line)}
+ .group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ button{padding:7px 3px;font-size:.83rem}
+ #ruleNote{min-height:0}
+ .mast{padding:20px 0}
+ th{font-size:.69rem;letter-spacing:0}
+ td{font-size:.86rem}
+ th,td{padding:10px 3px}
+ .headline b{font-size:2rem}
+ .source table{table-layout:fixed}
+ .source th:nth-child(2){width:29%}
+ .source th:last-child{width:28%}
+ .source th:first-child{width:20%}
+ .source td{vertical-align:middle}
+}
+@media(max-width:430px){
+ .group{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stage{grid-template-columns:minmax(0,1fr) 44px 44px}
+ .stage select{grid-row:1;grid-column:1/4}
+ .stage button:first-child{grid-row:2;grid-column:2}
+ .stage button:last-child{grid-row:2;grid-column:3}
+ #ruleNote{margin-top:10px}
+ .source table, .source tbody, .source tr, .source td{display:block;width:100%}
+ .source thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .source td{display:flex;justify-content:space-between;text-align:right;padding:8px 0}
+ .source td:not(:first-child)::before{content:attr(data-title);font-weight:450;text-align:left;color:var(--mid)}
+ .source td:first-child{padding-top:12px;color:var(--accent);border-bottom:0}
+}
+@media print{
+ body,header{background:white;color:var(--ink)}
+ .eyebrow,.sub{color:var(--mid)}
+ .group,.stage button{display:none}
+ .stage{display:block}
+ main,.mast,footer{width:100%}
+ .cell,.support,.mast{padding:12px}
+ .track,.points,.delta{print-color-adjust:exact}
+ .choices,.metrics,.findings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .source,.support,.points,.metrics{break-inside:avoid}
+ .sheet{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header><div class="mast">
+<div class="eyebrow"><span>Sofia &nbsp; / &nbsp; Property research</span><span>Inventory 30 Dec 2026 &nbsp; · &nbsp; Checked 31 Dec</span></div>
+<h1>Commercial listing evidence</h1>
+<p class="sub">Compare saved offers with the facts recoverable from their source pages. Of @@TOTAL@@ commercial results, @@ATTEMPTS@@ were selected for a detail check and @@MATCHED@@ matched. The other @@REFUSED@@ checks supplied no new fields.</p>
+</div></header>
+<noscript><div class="noscript">Enable local JavaScript to change the comparison, or open quality/REPORT.md for all tables.</div></noscript>
+<main>
+<div class="group" id="scopes" role="group" aria-label="Offer set">@@SCOPES@@</div>
+<section class="sheet" aria-label="Coverage comparison">
+<div class="choices">
+<div class="cell"><span class="minor" id="scopeName"></span><h2 id="count"></h2><p id="caption"></p></div>
+<div class="cell"><label for="stage" class="minor">Evidence rule</label>
+<div class="stage"><button type="button" id="previous" aria-label="Previous rule">←</button><select id="stage">@@STEPS@@</select><button type="button" id="next" aria-label="Next rule">→</button></div><p id="ruleNote"></p></div>
+</div>
+<div class="titlebar"><h2>Offer coverage</h2><div class="legend"><span><i></i>Saved</span><span><i></i>Selected rule</span></div></div>
+<div class="metrics" aria-live="polite">
+<article class="cell" id="floors"><div class="metric-title"><h3>Unit level</h3><span class="delta"></span></div>
+<div class="headline"><span class="before"></span><span class="arrow">→</span><b></b></div>
+<div class="bar"><div class="track"><i></i></div><span></span></div><div class="bar selected"><div class="track"><i></i></div><span></span></div>
+<p class="note"></p></article>
+<article class="cell" id="treatments"><div class="metric-title"><h3>VAT treatment</h3><span class="delta"></span></div>
+<div class="headline"><span class="before"></span><span class="arrow">→</span><b></b></div>
+<div class="bar"><div class="track"><i></i></div><span></span></div><div class="bar selected"><div class="track"><i></i></div><span></span></div>
+<p class="note"></p></article>
+</div>
+<div class="points" id="pins"></div>
+<div class="cell source"><h2>What could be checked?</h2>
+<p class="subtitle" id="reference"></p>
+<table aria-label="Comparison with readable labels"><thead><tr><th>Field</th><th>Agreed / readable</th><th>Disagreed</th><th>Unlabelled outputs</th></tr></thead>
+<tbody><tr id="matched_floor"><td>Level</td><td data-title="Agreed / readable"></td><td data-title="Disagreed"></td><td data-title="Unlabelled outputs"></td></tr>
+<tr id="matched_vat"><td>VAT</td><td data-title="Agreed / readable"></td><td data-title="Disagreed"></td><td data-title="Unlabelled outputs"></td></tr></tbody></table>
+<p class="note">These figures measure transcription against visible labels on the same publisher’s pages. A source may be wrong. Some checks use overlapping panels. An unlabelled output is a claim for which the check has no reference. Unchecked offers keep their original values.</p>
+</div></section>
+<div class="findings">
+<section class="support"><span class="minor">All commercial offers</span><h2>What a street clue can tell us</h2>
+<p>Usable clues rise from <strong>@@OLD_STREETS@@ to @@NEW_STREETS@@</strong> after checking URLs, local names and competing evidence. One published street type conflicts with a recorded building and is withheld. A street gives a lead for a question. No number, entrance or map point follows from it.</p>
+<p>The city shop review list falls from <strong>@@ORIGINAL_LINKS@@ to @@LINKS@@ possible pairs</strong>. No match is confirmed and nothing is transferred across ads.</p>
+</section>
+<section class="support"><span class="minor">Independent stress tests</span><h2>Why locations remain unassigned</h2>
+<p>The review rule matches the registered building for <strong>@@REGISTER_OK@@ units</strong> and disagrees for @@REGISTER_WRONG@@. Several units can share one building, and those records come from the same registry.</p>
+<p>In @@PROBES@@ tests with the right building, removing the true unit still left <strong>@@WRONG_UNITS@@ wrong single choices</strong> under the strictest area rule.</p></section>
+<section class="support"><span class="minor">Shop pilot · @@SHOP@@ offers</span><h2>What still needs confirmation</h2>
+<p>Ask for an explicit entrance on <strong>@@ENTRANCES@@ offers</strong> and verify the precision of the other @@POINTS@@ points. Resolve @@FLOOR_CONFLICTS@@ floor conflict and @@VAT_CONFLICTS@@ VAT conflicts against the actual unit and quote.</p>
+</section>
+<section class="support"><span class="minor">Local audit · private follow-up</span><h2>How to use this evidence</h2>
+<p>The private queues cover <strong>@@CASES@@ offers and @@LEADS@@ possible pairs</strong>. Recheck identity, date and source before acting. The replay has made no production changes and sent no inquiries.</p>
+</section>
+</div>
+</main>
+<footer>These are fixed-sample experiments, with no extrapolation to the remaining ads. See quality/REPORT.md for the full methods and source attribution. Reference checks use АГКК, Софияплан, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and Overture Maps Foundation data. Generated locally from anonymous counts.</footer>
+<script>
+'use strict'
+const data=@@DATA@@
+const byId=id=>document.getElementById(id)
+const count=x=>new Intl.NumberFormat('en-GB').format(x)
+const stage=byId('stage')
+const scopes=Array.from(byId('scopes').querySelectorAll('button'))
+let active=scopes[0]
+function chart(key,base,row,note) {
+  const panel=byId(key)
+  const delta=row[key]-base[key]
+  const tag=panel.querySelector('.delta')
+  tag.textContent=delta===0?'No change':(delta>0?'+':'')+count(delta)+' offers'
+  tag.dataset.direction=delta<0?'negative':'positive'
+  panel.querySelector('.before').textContent=count(base[key])
+  panel.querySelector('b').textContent=count(row[key])
+  panel.querySelector('.note').textContent=note
+  panel.querySelectorAll('.bar').forEach((bar,i)=>{
+    const pct=100*(i===0?base:row)[key]/row.n
+    bar.querySelector('i').style.width=pct+'%'
+    bar.querySelector('span').textContent=pct.toFixed(1)+'%'
+  })
+}
+function show() {
+  const series=data[active.value]
+  const i=stage.selectedIndex
+  const base=series[0], row=series[i]
+  for(const button of scopes) button.setAttribute('aria-pressed',String(active===button))
+  byId('scopeName').textContent=active.textContent
+  byId('count').textContent=count(row.n)+' offers'
+  byId('caption').textContent=active.dataset.caption
+  byId('ruleNote').textContent=stage.selectedOptions[0].dataset.caption
+  byId('previous').disabled=i===0
+  byId('next').disabled=i===series.length-1
+  chart('floors',base,row,count(row.ground)+' ground floor · '+count(row.n-row.floors)+' without a usable level')
+  chart('treatments',base,row,count(row.binary_vat)+' included or excluded · '+count(row.not_charged)+' explicitly not charged · '+count(row.n-row.treatments)+' unknown')
+  byId('pins').textContent=count(row.pins)+' approximate points · '+count(row.all_three)+' with a level, VAT treatment and point · No new locations assigned'
+  byId('reference').textContent=count(row.matched_floor.n)+' of '+count(row.n)+' offers in this selection matched the detailed source check. Results below use only those matched offers.'
+  for(const key of ['matched_floor','matched_vat']) {
+    const score=row[key]
+    const columns=byId(key).cells
+    columns[1].textContent=count(score.exact)+' / '+count(score.labelled)
+    columns[2].textContent=count(score.wrong)
+    columns[3].textContent=count(score.unsupported)
+    columns[3].classList.toggle('warning',score.unsupported>0)
+  }
+}
+stage.selectedIndex=stage.options.length-1
+stage.addEventListener('change',show)
+for (const button of scopes) button.addEventListener('click',()=>{active=button;show()})
+for (const [id,delta] of [['previous',-1],['next',1]]) byId(id).addEventListener('click',()=>{stage.selectedIndex+=delta;show()})
+show()
+</script>
+</body></html>

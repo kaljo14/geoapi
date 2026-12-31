@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from archives import release, selection
-from attributes import building_checks, new_sales
+from attributes import building_checks, material_checks, new_sales
 from cohorts import final_validation, identity_audit, read
 from study import bind, latest_checks
 
@@ -30,4 +30,8 @@ def checked(rows, directory, archive):
     ):
         records = bind(rows, read(directory / (stem + ".jsonl")), groups=groups, require_panel=True)
         combine(primary, records, repeat=repeat)
+    if (directory / "materials.jsonl").exists():
+        checks = bind(rows, read(directory / "materials.jsonl"), groups=material_checks(rows, directory),
+                      require_panel=True)
+        combine(primary, checks, repeat=True)
     return primary

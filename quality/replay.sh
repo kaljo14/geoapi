@@ -16,6 +16,10 @@ if [[ ! -f quality/snapshot.sql || "$out/" == "$repo/"* ]]; then
     exit 2
 fi
 mkdir -m 700 "$out"
+if [[ -n "${LEDGERS:-}" ]]; then
+    "$python" -B quality/ledgers.py "$LEDGERS" "$out/checks" > "$out/inputs.json"
+    LEDGERS="$out/checks"
+fi
 dbs=(quality)
 if [[ $# -ge 4 ]]; then dbs+=(early prior); fi
 if [[ $# == 6 ]]; then dbs+=(origin mirror); fi
@@ -128,10 +132,14 @@ fi
 if [[ -n "${LEDGERS:-}" ]]; then
     "$python" -B quality/followup.py "$out" "$LEDGERS" > "$out/results/followup.json"
     if [[ -s "$LEDGERS/follow-up.jsonl" ]]; then
-        "$python" -B quality/attributes.py "$out/quality.v2.jsonl" "$LEDGERS" > "$out/results/attributes.json"
+        "$python" -B quality/attributes.py "$out/quality.v2.jsonl" "$LEDGERS" ${ARCHIVE:+"$ARCHIVE"} > "$out/results/attributes.json"
         triage=("$python" -B quality/triage.py "$out" --ledgers "$LEDGERS")
         if [[ -s "$out/worker-combined.jsonl" ]]; then triage+=(--archive "$ARCHIVE"); fi
         "${triage[@]}" > "$out/results/triage.json"
     fi
+fi
+"$python" -B quality/reading.py > "$out/results/reading.json"
+if [[ -n "${LEDGERS:-}" ]]; then
+    "$python" -B quality/regressions.py > "$out/results/regressions.json"
 fi
 echo "Aggregates are in $out/results. Keep the parent directory private." >&2

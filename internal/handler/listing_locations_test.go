@@ -167,6 +167,53 @@ func TestListingLocationReview(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("SELECT count(*)=0 FROM listing_location_candidates WHERE external_id='6'")
+		t.Run("a later street conflict revokes display and prevents approval", func(t *testing.T) {
+			check(`SELECT commercial_road_check('ул. Тестова','улица „ТЕСТОВА“ №17а')='aligned'
+ AND commercial_road_check('ул. Тестова','бул. Тестова №17')='type_conflict'
+ AND commercial_road_check('пл. Тестова','пл. Друга №17')='name_conflict'
+ AND commercial_road_check('ул. Тестова','ул. Тестова №17-19')='unresolved'
+ AND commercial_road_check('ул. Тестова','ул. Тестова №17, ул. Тестова №19')='unresolved'
+ AND commercial_road_check(NULL,'ул. Тестова №17')='no_heading'`)
+			ad := target
+			ad.URL += "-ul-testova"
+			exec(`UPDATE offer_observations SET canonical_url=canonical_url||'-ul-testova' WHERE id=6;
+ UPDATE cadastre_buildings SET address='бул. Тестова №17а'`)
+			write := func(body string) {
+				t.Helper()
+				if err := storeEvidence(ctx, pool, ad, json.RawMessage(body)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(payload)
+			const approve = `SELECT review_listing_location(fingerprint,'approve','tester','synthetic building')
+ FROM listing_location_candidates WHERE external_id='6'`
+			exec(approve)
+			exec("SELECT release_location_rule('cadastre-id-v1','tester')")
+			check("SELECT location IS NOT NULL FROM located_offers WHERE external_id='6'")
+			labeled := strings.Replace(payload, `"unknown":"discard"`, `"street_label":"ул. Тестова"`, 1)
+			write(labeled)
+			check(`SELECT validation='conflicting evidence' AND evidence->>'road_check'='type_conflict'
+ FROM listing_location_candidates WHERE external_id='6'`)
+			check("SELECT NOT (detail ? 'street_label') FROM current_commercial_evidence WHERE external_id='6'")
+			check("SELECT location IS NULL FROM located_offers WHERE external_id='6'")
+			if _, err := pool.Exec(ctx, approve); err == nil {
+				t.Fatal("approved a contradictory street")
+			}
+			exec(`UPDATE cadastre_buildings SET address='ул. Тестова №17а'`)
+			write(labeled)
+			check(`SELECT validation='pending' AND evidence->>'road_check'='aligned'
+ AND evidence->>'road_dataset'='dataset' FROM listing_location_candidates WHERE external_id='6'`)
+			check("SELECT location IS NULL FROM located_offers WHERE external_id='6'")
+			exec(approve)
+			check("SELECT location IS NOT NULL FROM located_offers WHERE external_id='6'")
+			write(strings.Replace(labeled, "not_charged", "included", 1))
+			check("SELECT location IS NOT NULL FROM located_offers WHERE external_id='6'")
+			write(strings.Replace(labeled, `"category":"building",`, `"category":"building","address":"бул. Тестова №17а",`, 1))
+			check("SELECT location IS NULL FROM located_offers WHERE external_id='6'")
+			check("SELECT validation='conflicting evidence' FROM listing_location_candidates WHERE external_id='6'")
+			exec(`DELETE FROM listing_location_releases WHERE rule='cadastre-id-v1';
+ UPDATE offer_observations SET canonical_url=replace(canonical_url,'-ul-testova','') WHERE id=6`)
+		})
 		// A repeated house number and a garage are insufficient to
 		// establish that a numeric name is a road in this district.
 		target.URL += "-ul-328"
@@ -177,7 +224,8 @@ func TestListingLocationReview(t *testing.T) {
  FROM cadastre_buildings CROSS JOIN generate_series(4,6)i;`)
 		withLabel := func(label string) {
 			t.Helper()
-			labelled := strings.Replace(payload, `"unknown":"discard"`, `"street_label":"`+label+`"`, 1)
+			streetOnly := strings.Replace(payload, `"category":"building","building":"68134.1.2.3"`, `"category":"street"`, 1)
+			labelled := strings.Replace(streetOnly, `"unknown":"discard"`, `"street_label":"`+label+`"`, 1)
 			if err := storeEvidence(ctx, pool, target, json.RawMessage(labelled)); err != nil {
 				t.Fatal(err)
 			}

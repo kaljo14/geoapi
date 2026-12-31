@@ -1,6 +1,7 @@
 """Synthetic controls for paired time, grouping and missing-candidate bias."""
 from decimal import Decimal
 import io
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,10 +9,15 @@ import unittest
 from address import Result, consensus
 from combined import combine
 from overture import place_key, validated
+from reading import compare, frozen
 from units import Unit, challenge, judge, run
 
 
 class CoverageControls(unittest.TestCase):
+    def test_blind_context_scores_match_frozen_inputs(self):
+        baseline = Path(__file__).parent / "results/reading.json"
+        self.assertEqual(compare(frozen()), json.loads(baseline.read_text()))
+
     def test_strictly_newer_checks_replace_including_failures(self):
         first = {"checked_at": "2026-12-31T02:00:00+00:00", "obs_id": 12, "result": "matched"}
         last = dict(first, checked_at="2026-12-31T02:35:00+00:00", result="unavailable")
@@ -69,3 +75,14 @@ class CoverageControls(unittest.TestCase):
         for case in ([], [rows[0], rows[1].replace("true", "false")], [rows[0].replace("[1", "[2")]):
             with self.assertRaises(ValueError):
                 run(io.StringIO("\n".join(case)))
+
+    def test_unit_exclusions_do_not_double_count_missing_areas(self):
+        population = run(iter([
+            '[1,true,"retail","55.4","0"]', '[1,true,"retail",null,"-1, 0"]',
+            '[1,true,"office","44","0, 1"]', '[1,true,"office","0.1","0"]',
+        ]))["all"]["population"]
+        self.assertEqual(population["commercial"], 4)
+        self.assertEqual(population["multilevel"], 2)
+        for key in ("missing_area", "missing_area_and_multilevel", "known_area_multilevel",
+                    "below_rounding_threshold", "probes"):
+            self.assertEqual(population[key], 1)

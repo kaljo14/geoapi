@@ -56,6 +56,12 @@ SELECT json_build_object(
  'location_category',CASE WHEN e.observation_id=c.current_observation THEN e.evidence->>'category'
                           WHEN e.observation_id IS NOT NULL THEN 'stale' END,
  'location_rule',CASE WHEN e.observation_id=c.current_observation THEN e.evidence->>'rule' END,
+ -- Only a road for the independent review check. Never expose a building
+ -- identifier or a house number in this export.
+ 'registry_road',CASE WHEN e.observation_id=c.current_observation AND e.evidence->>'category'='building'
+   THEN (SELECT location_street(split_part(b.address,'№',1))
+     FROM cadastre_current active JOIN cadastre_buildings b USING(dataset_id)
+     WHERE b.building_id=e.evidence->>'building' AND b.address ~ '^[^№]+№ *[0-9]+[а-яА-Яa-zA-Z]? *$') END,
 \else
  'location_category',NULL,'location_rule',NULL,
 \endif

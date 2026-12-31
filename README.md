@@ -10,7 +10,9 @@ Run commands from the backend root with Go 1.25+, Python 3.10+ and Docker for th
 
 ## Listing location evidence
 
-See [Sofia listing location review](scraper/location_review.md) for the pilot, review queue, publication checks and rollback. Migration 61 is required for inventory and analytics queries. Derived pins remain disabled until a rule is released and the individual proposal is approved.
+See [Sofia listing location review](scraper/location_review.md) for the pilot, review queue, publication checks and rollback. Migration 61 introduced the location review tables. Migration 72 adds dated commercial details for the current observation. Apply the repository migrations before running the new API or gallery worker. Derived pins remain disabled until a rule is released and the individual proposal is approved.
+
+The [commercial quality report](quality/REPORT.md) covers the 30 December 2026 Sofia inventory, source checks, parsing controls, cadastral ambiguity and cross-portal comparisons. [Run the offline benchmarks](quality/README.md) to check the counts, reproduce the reader comparisons or replay trusted historical inputs. The measured changes are a local simulation. There is no automatic fill of locations, history or prices.
 
 ## Listing photos
 

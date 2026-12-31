@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+from address import street
 from cohorts import key, read, shop
 from geography import Roads
 from links import pairs, stable
@@ -30,13 +31,33 @@ def field_state(ad, item, field):
     return checked["status"]
 
 
-def review(rows, history, checked, roads, directory=None):
+def registry_flag(ad, check):
+    """Check only the road, independently of the SQL location veto."""
+    if ad.get("location_category") != "building" or check.get("result") != "matched":
+        return None
+    header = check.get("header")
+    if not header:
+        return "building_no_heading"
+    claim = street(header, titles=True)
+    registered = street(ad.get("registry_road") or "", titles=True)
+    if not registered or not claim:
+        return "building_road_unresolved"
+    if registered[1] != claim[1]:
+        return "building_road_name_conflict"
+    if registered[0] != claim[0]:
+        return "building_road_type_conflict"
+    return None
+
+
+def review(rows, history, checked, roads, directory=None, readings=None):
     previous = [{key(r): r for r in past} for past in history]
     for r in rows:
         item = checked.get(key(r), {})
         if item and (item["obs_id"] != r["obs_id"] or key(item) != key(r)):
             raise ValueError("unmatched detail")
         flags = set()
+        if readings and key(r) in readings:
+            flags.add(readings[key(r)])
         if item and item["result"] != "matched":
             flags.add("recheck_source")
         if r["pin"]:
@@ -46,6 +67,8 @@ def review(rows, history, checked, roads, directory=None):
         for label in (r["location_category"], item.get("page_location")):
             if label in SITE:
                 flags.add(SITE[label])
+        if flag := registry_flag(r, item):
+            flags.add(flag)
         if roads and r["clue"]:
             test = roads.check(r)
             if directory:
@@ -81,13 +104,13 @@ def write(directory, name, records):
             print(json.dumps(r, ensure_ascii=False, sort_keys=True), file=file)
 
 
-def queues(rows, history, checked, roads, destination, directory=None):
+def queues(rows, history, checked, roads, destination, directory=None, readings=None):
     if (destination.resolve().is_relative_to(Path(__file__).resolve().parents[1])
             or destination.stat().st_mode & 0o077):
         raise ValueError("use a private directory outside the repository with mode 0700")
-    queue = sorted(review(rows, history, checked, roads, directory), key=lambda r: (
+    queue = sorted(review(rows, history, checked, roads, directory, readings), key=lambda r: (
         not any("conflict" in f or f in SITE.values() for f in r["reasons"]),
-        not r["pilot"], key(r)))
+        not r["pilot"], "inspect_floor_subject" not in r["reasons"], "inspect_floor_context" not in r["reasons"], key(r)))
     _, leads = pairs(rows, supplements=checked, histories=history)
     write(destination, "triage", queue)
     write(destination, "links-review", leads)
@@ -115,5 +138,9 @@ if __name__ == "__main__":
     if args.archive and args.ledgers:
         from combined import checked
         checks = checked(rows, args.ledgers, args.archive)
+    readings = {}
+    if args.archive and args.ledgers and (args.ledgers / "narrative.jsonl").exists():
+        from narrative import cohort, flags
+        readings = flags(cohort(rows, checks), checks, read(args.ledgers / "narrative.jsonl"))
     print(render(queues(rows, history, checks, Roads(path) if path.exists() else None, args.run,
-                        Directory.load(path) if path.exists() else None)), end="")
+                        Directory.load(path) if path.exists() else None, readings)), end="")

@@ -1,0 +1,360 @@
+{
+  "census": {
+    "all": {
+      "expand": {"agreement_on_labelled_predictions": 0.909091, "coverage": 0.044118, "exact": 60, "labelled": 1496, "missed": 1430, "n": 1496, "predictions": 66, "recall_on_labels": 0.040107, "unsupported": 0, "wrong": 6},
+      "registry": {"agreement_on_labelled_predictions": 0.909091, "coverage": 0.044118, "exact": 60, "labelled": 1496, "missed": 1430, "n": 1496, "predictions": 66, "recall_on_labels": 0.040107, "unsupported": 0, "wrong": 6},
+      "typed": {"agreement_on_labelled_predictions": 0.907692, "coverage": 0.043449, "exact": 59, "labelled": 1496, "missed": 1431, "n": 1496, "predictions": 65, "recall_on_labels": 0.039439, "unsupported": 0, "wrong": 6},
+      "untyped": {"agreement_on_labelled_predictions": 0.930348, "coverage": 0.940508, "exact": 1309, "labelled": 1496, "missed": 89, "n": 1496, "predictions": 1407, "recall_on_labels": 0.875, "unsupported": 0, "wrong": 98},
+      "untyped_expand": {"agreement_on_labelled_predictions": 0.930546, "coverage": 0.943182, "exact": 1313, "labelled": 1496, "missed": 85, "n": 1496, "predictions": 1411, "recall_on_labels": 0.877674, "unsupported": 0, "wrong": 98},
+      "untyped_registry": {"agreement_on_labelled_predictions": 0.930546, "coverage": 0.943182, "exact": 1313, "labelled": 1496, "missed": 85, "n": 1496, "predictions": 1411, "recall_on_labels": 0.877674, "unsupported": 0, "wrong": 98}
+    },
+    "holdout": {
+      "expand": {"agreement_on_labelled_predictions": 0.882353, "coverage": 0.043928, "exact": 15, "labelled": 387, "missed": 370, "n": 387, "predictions": 17, "recall_on_labels": 0.03876, "unsupported": 0, "wrong": 2},
+      "registry": {"agreement_on_labelled_predictions": 0.882353, "coverage": 0.043928, "exact": 15, "labelled": 387, "missed": 370, "n": 387, "predictions": 17, "recall_on_labels": 0.03876, "unsupported": 0, "wrong": 2},
+      "typed": {"agreement_on_labelled_predictions": 0.882353, "coverage": 0.043928, "exact": 15, "labelled": 387, "missed": 370, "n": 387, "predictions": 17, "recall_on_labels": 0.03876, "unsupported": 0, "wrong": 2},
+      "untyped": {"agreement_on_labelled_predictions": 0.916667, "coverage": 0.930233, "exact": 330, "labelled": 387, "missed": 27, "n": 387, "predictions": 360, "recall_on_labels": 0.852713, "unsupported": 0, "wrong": 30},
+      "untyped_expand": {"agreement_on_labelled_predictions": 0.916667, "coverage": 0.930233, "exact": 330, "labelled": 387, "missed": 27, "n": 387, "predictions": 360, "recall_on_labels": 0.852713, "unsupported": 0, "wrong": 30},
+      "untyped_registry": {"agreement_on_labelled_predictions": 0.916667, "coverage": 0.930233, "exact": 330, "labelled": 387, "missed": 27, "n": 387, "predictions": 360, "recall_on_labels": 0.852713, "unsupported": 0, "wrong": 30}
+    }
+  },
+  "masked": {
+    "all": {
+      "expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.918367, "exact": 90, "labelled": 98, "missed": 8, "n": 98, "predictions": 90, "recall_on_labels": 0.918367, "unsupported": 0, "wrong": 0},
+      "registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.469388, "exact": 46, "labelled": 98, "missed": 52, "n": 98, "predictions": 46, "recall_on_labels": 0.469388, "unsupported": 0, "wrong": 0},
+      "typed": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 98, "missed": 98, "n": 98, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+      "untyped": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 98, "missed": 98, "n": 98, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+      "untyped_expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.918367, "exact": 90, "labelled": 98, "missed": 8, "n": 98, "predictions": 90, "recall_on_labels": 0.918367, "unsupported": 0, "wrong": 0},
+      "untyped_registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.469388, "exact": 46, "labelled": 98, "missed": 52, "n": 98, "predictions": 46, "recall_on_labels": 0.469388, "unsupported": 0, "wrong": 0}
+    },
+    "holdout": {
+      "expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.863636, "exact": 19, "labelled": 22, "missed": 3, "n": 22, "predictions": 19, "recall_on_labels": 0.863636, "unsupported": 0, "wrong": 0},
+      "registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 11, "labelled": 22, "missed": 11, "n": 22, "predictions": 11, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+      "typed": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 22, "missed": 22, "n": 22, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+      "untyped": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 22, "missed": 22, "n": 22, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+      "untyped_expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.863636, "exact": 19, "labelled": 22, "missed": 3, "n": 22, "predictions": 19, "recall_on_labels": 0.863636, "unsupported": 0, "wrong": 0},
+      "untyped_registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 11, "labelled": 22, "missed": 11, "n": 22, "predictions": 11, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0}
+    }
+  },
+  "snapshots": {
+    "early": {
+      "all": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 63,
+          "district_disagreement -> square": 8,
+          "district_unresolved -> typed": 5,
+          "district_unresolved -> unresolved_area": 119,
+          "district_unresolved -> untyped": 5,
+          "intersects_typed -> square": 8,
+          "intersects_typed -> typed": 1182,
+          "intersects_untyped -> square": 1,
+          "intersects_untyped -> untyped": 783,
+          "not_attested -> abbreviation_review": 112,
+          "not_attested -> map_disagreement": 2,
+          "not_attested -> registry_only": 32,
+          "not_attested -> square": 52,
+          "not_attested -> unresolved_area": 22,
+          "not_attested -> unresolved_name": 107
+        },
+        "clues": 2501,
+        "nearby_disagreements_metres": {"25": 34, "250": 2, "over_250_or_missing": 29},
+        "status": {"abbreviation_review": 112, "map_disagreement": 65, "registry_only": 32, "square": 69, "typed": 1187, "unresolved_area": 141, "unresolved_name": 107, "untyped": 788}
+      },
+      "pilot": {
+        "changes": {"district_disagreement -> map_disagreement": 2, "district_unresolved -> unresolved_area": 2, "intersects_typed -> square": 1, "intersects_typed -> typed": 21, "intersects_untyped -> untyped": 22, "not_attested -> abbreviation_review": 3, "not_attested -> square": 1, "not_attested -> unresolved_area": 1, "not_attested -> unresolved_name": 3},
+        "clues": 56,
+        "nearby_disagreements_metres": {"over_250_or_missing": 2},
+        "status": {"abbreviation_review": 3, "map_disagreement": 2, "square": 2, "typed": 21, "unresolved_area": 3, "unresolved_name": 3, "untyped": 22}
+      },
+      "pilot_core": {
+        "changes": {"intersects_typed -> square": 1, "intersects_typed -> typed": 10, "intersects_untyped -> untyped": 9, "not_attested -> abbreviation_review": 2, "not_attested -> square": 1, "not_attested -> unresolved_name": 1},
+        "clues": 24,
+        "nearby_disagreements_metres": {},
+        "status": {"abbreviation_review": 2, "square": 2, "typed": 10, "unresolved_name": 1, "untyped": 9}
+      },
+      "rent": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 51,
+          "district_disagreement -> square": 7,
+          "district_unresolved -> typed": 2,
+          "district_unresolved -> unresolved_area": 62,
+          "district_unresolved -> untyped": 3,
+          "intersects_typed -> square": 4,
+          "intersects_typed -> typed": 908,
+          "intersects_untyped -> square": 1,
+          "intersects_untyped -> untyped": 474,
+          "not_attested -> abbreviation_review": 90,
+          "not_attested -> registry_only": 23,
+          "not_attested -> square": 45,
+          "not_attested -> unresolved_area": 19,
+          "not_attested -> unresolved_name": 78
+        },
+        "clues": 1767,
+        "nearby_disagreements_metres": {"25": 31, "250": 2, "over_250_or_missing": 18},
+        "status": {"abbreviation_review": 90, "map_disagreement": 51, "registry_only": 23, "square": 57, "typed": 910, "unresolved_area": 81, "unresolved_name": 78, "untyped": 477}
+      },
+      "sale": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 12,
+          "district_disagreement -> square": 1,
+          "district_unresolved -> typed": 3,
+          "district_unresolved -> unresolved_area": 57,
+          "district_unresolved -> untyped": 2,
+          "intersects_typed -> square": 4,
+          "intersects_typed -> typed": 274,
+          "intersects_untyped -> untyped": 309,
+          "not_attested -> abbreviation_review": 22,
+          "not_attested -> map_disagreement": 2,
+          "not_attested -> registry_only": 9,
+          "not_attested -> square": 7,
+          "not_attested -> unresolved_area": 3,
+          "not_attested -> unresolved_name": 29
+        },
+        "clues": 734,
+        "nearby_disagreements_metres": {"25": 3, "over_250_or_missing": 11},
+        "status": {"abbreviation_review": 22, "map_disagreement": 14, "registry_only": 9, "square": 12, "typed": 277, "unresolved_area": 60, "unresolved_name": 29, "untyped": 311}
+      },
+      "shops": {
+        "changes": {"district_disagreement -> map_disagreement": 5, "district_disagreement -> square": 1, "district_unresolved -> typed": 1, "district_unresolved -> unresolved_area": 5, "intersects_typed -> square": 2, "intersects_typed -> typed": 92, "intersects_untyped -> untyped": 92, "not_attested -> abbreviation_review": 8, "not_attested -> registry_only": 1, "not_attested -> square": 7, "not_attested -> unresolved_area": 2, "not_attested -> unresolved_name": 14},
+        "clues": 230,
+        "nearby_disagreements_metres": {"25": 1, "over_250_or_missing": 4},
+        "status": {"abbreviation_review": 8, "map_disagreement": 5, "registry_only": 1, "square": 10, "typed": 93, "unresolved_area": 7, "unresolved_name": 14, "untyped": 92}
+      },
+      "small": {
+        "changes": {"district_disagreement -> map_disagreement": 2, "district_unresolved -> unresolved_area": 2, "intersects_typed -> square": 1, "intersects_typed -> typed": 18, "intersects_untyped -> untyped": 19, "not_attested -> abbreviation_review": 2, "not_attested -> unresolved_name": 1},
+        "clues": 45,
+        "nearby_disagreements_metres": {"over_250_or_missing": 2},
+        "status": {"abbreviation_review": 2, "map_disagreement": 2, "square": 1, "typed": 18, "unresolved_area": 2, "unresolved_name": 1, "untyped": 19}
+      }
+    },
+    "latest": {
+      "all": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 64,
+          "district_disagreement -> square": 8,
+          "district_unresolved -> typed": 5,
+          "district_unresolved -> unresolved_area": 116,
+          "district_unresolved -> untyped": 5,
+          "intersects_typed -> square": 8,
+          "intersects_typed -> typed": 1163,
+          "intersects_untyped -> square": 1,
+          "intersects_untyped -> untyped": 745,
+          "not_attested -> abbreviation_review": 107,
+          "not_attested -> map_disagreement": 2,
+          "not_attested -> registry_only": 30,
+          "not_attested -> square": 51,
+          "not_attested -> unresolved_area": 22,
+          "not_attested -> unresolved_name": 102
+        },
+        "clues": 2429,
+        "nearby_disagreements_metres": {"25": 36, "250": 2, "over_250_or_missing": 28},
+        "status": {"abbreviation_review": 107, "map_disagreement": 66, "registry_only": 30, "square": 68, "typed": 1168, "unresolved_area": 138, "unresolved_name": 102, "untyped": 750}
+      },
+      "pilot": {
+        "changes": {"district_disagreement -> map_disagreement": 3, "district_unresolved -> unresolved_area": 2, "district_unresolved -> untyped": 1, "intersects_typed -> square": 1, "intersects_typed -> typed": 19, "intersects_untyped -> untyped": 22, "not_attested -> abbreviation_review": 3, "not_attested -> square": 1, "not_attested -> unresolved_area": 1, "not_attested -> unresolved_name": 2},
+        "clues": 55,
+        "nearby_disagreements_metres": {"25": 1, "over_250_or_missing": 2},
+        "status": {"abbreviation_review": 3, "map_disagreement": 3, "square": 2, "typed": 19, "unresolved_area": 3, "unresolved_name": 2, "untyped": 23}
+      },
+      "pilot_core": {
+        "changes": {"intersects_typed -> square": 1, "intersects_typed -> typed": 9, "intersects_untyped -> untyped": 9, "not_attested -> abbreviation_review": 2, "not_attested -> square": 1},
+        "clues": 22,
+        "nearby_disagreements_metres": {},
+        "status": {"abbreviation_review": 2, "square": 2, "typed": 9, "untyped": 9}
+      },
+      "rent": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 52,
+          "district_disagreement -> square": 7,
+          "district_unresolved -> typed": 2,
+          "district_unresolved -> unresolved_area": 59,
+          "district_unresolved -> untyped": 4,
+          "intersects_typed -> square": 4,
+          "intersects_typed -> typed": 890,
+          "intersects_untyped -> square": 1,
+          "intersects_untyped -> untyped": 449,
+          "not_attested -> abbreviation_review": 85,
+          "not_attested -> registry_only": 22,
+          "not_attested -> square": 45,
+          "not_attested -> unresolved_area": 19,
+          "not_attested -> unresolved_name": 73
+        },
+        "clues": 1712,
+        "nearby_disagreements_metres": {"25": 33, "250": 2, "over_250_or_missing": 17},
+        "status": {"abbreviation_review": 85, "map_disagreement": 52, "registry_only": 22, "square": 57, "typed": 892, "unresolved_area": 78, "unresolved_name": 73, "untyped": 453}
+      },
+      "sale": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 12,
+          "district_disagreement -> square": 1,
+          "district_unresolved -> typed": 3,
+          "district_unresolved -> unresolved_area": 57,
+          "district_unresolved -> untyped": 1,
+          "intersects_typed -> square": 4,
+          "intersects_typed -> typed": 273,
+          "intersects_untyped -> untyped": 296,
+          "not_attested -> abbreviation_review": 22,
+          "not_attested -> map_disagreement": 2,
+          "not_attested -> registry_only": 8,
+          "not_attested -> square": 6,
+          "not_attested -> unresolved_area": 3,
+          "not_attested -> unresolved_name": 29
+        },
+        "clues": 717,
+        "nearby_disagreements_metres": {"25": 3, "over_250_or_missing": 11},
+        "status": {"abbreviation_review": 22, "map_disagreement": 14, "registry_only": 8, "square": 11, "typed": 276, "unresolved_area": 60, "unresolved_name": 29, "untyped": 297}
+      },
+      "shops": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 5,
+          "district_disagreement -> square": 1,
+          "district_unresolved -> typed": 1,
+          "district_unresolved -> unresolved_area": 6,
+          "district_unresolved -> untyped": 1,
+          "intersects_typed -> square": 2,
+          "intersects_typed -> typed": 90,
+          "intersects_untyped -> untyped": 89,
+          "not_attested -> abbreviation_review": 6,
+          "not_attested -> registry_only": 2,
+          "not_attested -> square": 6,
+          "not_attested -> unresolved_area": 2,
+          "not_attested -> unresolved_name": 13
+        },
+        "clues": 224,
+        "nearby_disagreements_metres": {"25": 2, "over_250_or_missing": 3},
+        "status": {"abbreviation_review": 6, "map_disagreement": 5, "registry_only": 2, "square": 9, "typed": 91, "unresolved_area": 8, "unresolved_name": 13, "untyped": 90}
+      },
+      "small": {
+        "changes": {"district_disagreement -> map_disagreement": 2, "district_unresolved -> unresolved_area": 2, "intersects_typed -> square": 1, "intersects_typed -> typed": 18, "intersects_untyped -> untyped": 18, "not_attested -> abbreviation_review": 1},
+        "clues": 42,
+        "nearby_disagreements_metres": {"over_250_or_missing": 2},
+        "status": {"abbreviation_review": 1, "map_disagreement": 2, "square": 1, "typed": 18, "unresolved_area": 2, "untyped": 18}
+      }
+    },
+    "prior": {
+      "all": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 63,
+          "district_disagreement -> square": 8,
+          "district_unresolved -> typed": 5,
+          "district_unresolved -> unresolved_area": 128,
+          "district_unresolved -> untyped": 5,
+          "intersects_typed -> square": 8,
+          "intersects_typed -> typed": 1154,
+          "intersects_untyped -> square": 1,
+          "intersects_untyped -> untyped": 777,
+          "not_attested -> abbreviation_review": 111,
+          "not_attested -> map_disagreement": 2,
+          "not_attested -> registry_only": 32,
+          "not_attested -> square": 50,
+          "not_attested -> unresolved_area": 22,
+          "not_attested -> unresolved_name": 108
+        },
+        "clues": 2474,
+        "nearby_disagreements_metres": {"25": 34, "250": 2, "over_250_or_missing": 29},
+        "status": {"abbreviation_review": 111, "map_disagreement": 65, "registry_only": 32, "square": 67, "typed": 1159, "unresolved_area": 150, "unresolved_name": 108, "untyped": 782}
+      },
+      "pilot": {
+        "changes": {"district_disagreement -> map_disagreement": 2, "district_unresolved -> unresolved_area": 2, "intersects_typed -> square": 1, "intersects_typed -> typed": 21, "intersects_untyped -> untyped": 22, "not_attested -> abbreviation_review": 3, "not_attested -> unresolved_area": 1, "not_attested -> unresolved_name": 3},
+        "clues": 55,
+        "nearby_disagreements_metres": {"over_250_or_missing": 2},
+        "status": {"abbreviation_review": 3, "map_disagreement": 2, "square": 1, "typed": 21, "unresolved_area": 3, "unresolved_name": 3, "untyped": 22}
+      },
+      "pilot_core": {
+        "changes": {"intersects_typed -> square": 1, "intersects_typed -> typed": 10, "intersects_untyped -> untyped": 9, "not_attested -> abbreviation_review": 2, "not_attested -> unresolved_name": 1},
+        "clues": 23,
+        "nearby_disagreements_metres": {},
+        "status": {"abbreviation_review": 2, "square": 1, "typed": 10, "unresolved_name": 1, "untyped": 9}
+      },
+      "rent": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 51,
+          "district_disagreement -> square": 7,
+          "district_unresolved -> typed": 2,
+          "district_unresolved -> unresolved_area": 70,
+          "district_unresolved -> untyped": 3,
+          "intersects_typed -> square": 4,
+          "intersects_typed -> typed": 883,
+          "intersects_untyped -> square": 1,
+          "intersects_untyped -> untyped": 469,
+          "not_attested -> abbreviation_review": 90,
+          "not_attested -> registry_only": 23,
+          "not_attested -> square": 44,
+          "not_attested -> unresolved_area": 19,
+          "not_attested -> unresolved_name": 79
+        },
+        "clues": 1745,
+        "nearby_disagreements_metres": {"25": 31, "250": 2, "over_250_or_missing": 18},
+        "status": {"abbreviation_review": 90, "map_disagreement": 51, "registry_only": 23, "square": 56, "typed": 885, "unresolved_area": 89, "unresolved_name": 79, "untyped": 472}
+      },
+      "sale": {
+        "changes": {
+          "district_disagreement -> map_disagreement": 12,
+          "district_disagreement -> square": 1,
+          "district_unresolved -> typed": 3,
+          "district_unresolved -> unresolved_area": 58,
+          "district_unresolved -> untyped": 2,
+          "intersects_typed -> square": 4,
+          "intersects_typed -> typed": 271,
+          "intersects_untyped -> untyped": 308,
+          "not_attested -> abbreviation_review": 21,
+          "not_attested -> map_disagreement": 2,
+          "not_attested -> registry_only": 9,
+          "not_attested -> square": 6,
+          "not_attested -> unresolved_area": 3,
+          "not_attested -> unresolved_name": 29
+        },
+        "clues": 729,
+        "nearby_disagreements_metres": {"25": 3, "over_250_or_missing": 11},
+        "status": {"abbreviation_review": 21, "map_disagreement": 14, "registry_only": 9, "square": 11, "typed": 274, "unresolved_area": 61, "unresolved_name": 29, "untyped": 310}
+      },
+      "shops": {
+        "changes": {"district_disagreement -> map_disagreement": 4, "district_disagreement -> square": 2, "district_unresolved -> typed": 1, "district_unresolved -> unresolved_area": 6, "intersects_typed -> square": 2, "intersects_typed -> typed": 95, "intersects_untyped -> untyped": 88, "not_attested -> abbreviation_review": 8, "not_attested -> registry_only": 1, "not_attested -> square": 6, "not_attested -> unresolved_area": 2, "not_attested -> unresolved_name": 14},
+        "clues": 229,
+        "nearby_disagreements_metres": {"25": 1, "over_250_or_missing": 3},
+        "status": {"abbreviation_review": 8, "map_disagreement": 4, "registry_only": 1, "square": 10, "typed": 96, "unresolved_area": 8, "unresolved_name": 14, "untyped": 88}
+      },
+      "small": {
+        "changes": {"district_disagreement -> map_disagreement": 2, "district_unresolved -> unresolved_area": 3, "intersects_typed -> square": 1, "intersects_typed -> typed": 19, "intersects_untyped -> untyped": 19, "not_attested -> abbreviation_review": 2, "not_attested -> unresolved_name": 1},
+        "clues": 47,
+        "nearby_disagreements_metres": {"over_250_or_missing": 2},
+        "status": {"abbreviation_review": 2, "map_disagreement": 2, "square": 1, "typed": 19, "unresolved_area": 3, "unresolved_name": 1, "untyped": 19}
+      }
+    }
+  },
+  "typed_outlines": {
+    "all": {
+      "expand": {"agreement_on_labelled_predictions": 0.969697, "coverage": 0.814815, "exact": 64, "labelled": 81, "missed": 15, "n": 81, "predictions": 66, "recall_on_labels": 0.790123, "unsupported": 0, "wrong": 2},
+      "registry": {"agreement_on_labelled_predictions": 0.969697, "coverage": 0.814815, "exact": 64, "labelled": 81, "missed": 15, "n": 81, "predictions": 66, "recall_on_labels": 0.790123, "unsupported": 0, "wrong": 2},
+      "typed": {"agreement_on_labelled_predictions": 0.969697, "coverage": 0.814815, "exact": 64, "labelled": 81, "missed": 15, "n": 81, "predictions": 66, "recall_on_labels": 0.790123, "unsupported": 0, "wrong": 2},
+      "untyped": {"agreement_on_labelled_predictions": 0.941176, "coverage": 0.839506, "exact": 64, "labelled": 81, "missed": 13, "n": 81, "predictions": 68, "recall_on_labels": 0.790123, "unsupported": 0, "wrong": 4},
+      "untyped_expand": {"agreement_on_labelled_predictions": 0.941176, "coverage": 0.839506, "exact": 64, "labelled": 81, "missed": 13, "n": 81, "predictions": 68, "recall_on_labels": 0.790123, "unsupported": 0, "wrong": 4},
+      "untyped_registry": {"agreement_on_labelled_predictions": 0.941176, "coverage": 0.839506, "exact": 64, "labelled": 81, "missed": 13, "n": 81, "predictions": 68, "recall_on_labels": 0.790123, "unsupported": 0, "wrong": 4}
+    },
+    "holdout": {
+      "expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8125, "exact": 13, "labelled": 16, "missed": 3, "n": 16, "predictions": 13, "recall_on_labels": 0.8125, "unsupported": 0, "wrong": 0},
+      "registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8125, "exact": 13, "labelled": 16, "missed": 3, "n": 16, "predictions": 13, "recall_on_labels": 0.8125, "unsupported": 0, "wrong": 0},
+      "typed": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8125, "exact": 13, "labelled": 16, "missed": 3, "n": 16, "predictions": 13, "recall_on_labels": 0.8125, "unsupported": 0, "wrong": 0},
+      "untyped": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8125, "exact": 13, "labelled": 16, "missed": 3, "n": 16, "predictions": 13, "recall_on_labels": 0.8125, "unsupported": 0, "wrong": 0},
+      "untyped_expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8125, "exact": 13, "labelled": 16, "missed": 3, "n": 16, "predictions": 13, "recall_on_labels": 0.8125, "unsupported": 0, "wrong": 0},
+      "untyped_registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8125, "exact": 13, "labelled": 16, "missed": 3, "n": 16, "predictions": 13, "recall_on_labels": 0.8125, "unsupported": 0, "wrong": 0}
+    }
+  },
+  "untyped_outlines": {
+    "all": {
+      "expand": {"agreement_on_labelled_predictions": 0.846154, "coverage": 0.012974, "exact": 11, "labelled": 1002, "missed": 989, "n": 1002, "predictions": 13, "recall_on_labels": 0.010978, "unsupported": 0, "wrong": 2},
+      "registry": {"agreement_on_labelled_predictions": 0.846154, "coverage": 0.012974, "exact": 11, "labelled": 1002, "missed": 989, "n": 1002, "predictions": 13, "recall_on_labels": 0.010978, "unsupported": 0, "wrong": 2},
+      "typed": {"agreement_on_labelled_predictions": 0.846154, "coverage": 0.012974, "exact": 11, "labelled": 1002, "missed": 989, "n": 1002, "predictions": 13, "recall_on_labels": 0.010978, "unsupported": 0, "wrong": 2},
+      "untyped": {"agreement_on_labelled_predictions": 0.974522, "coverage": 0.94012, "exact": 918, "labelled": 1002, "missed": 60, "n": 1002, "predictions": 942, "recall_on_labels": 0.916168, "unsupported": 0, "wrong": 24},
+      "untyped_expand": {"agreement_on_labelled_predictions": 0.972574, "coverage": 0.946108, "exact": 922, "labelled": 1002, "missed": 54, "n": 1002, "predictions": 948, "recall_on_labels": 0.92016, "unsupported": 0, "wrong": 26},
+      "untyped_registry": {"agreement_on_labelled_predictions": 0.974522, "coverage": 0.94012, "exact": 918, "labelled": 1002, "missed": 60, "n": 1002, "predictions": 942, "recall_on_labels": 0.916168, "unsupported": 0, "wrong": 24}
+    },
+    "holdout": {
+      "expand": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.007843, "exact": 2, "labelled": 255, "missed": 253, "n": 255, "predictions": 2, "recall_on_labels": 0.007843, "unsupported": 0, "wrong": 0},
+      "registry": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.007843, "exact": 2, "labelled": 255, "missed": 253, "n": 255, "predictions": 2, "recall_on_labels": 0.007843, "unsupported": 0, "wrong": 0},
+      "typed": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.007843, "exact": 2, "labelled": 255, "missed": 253, "n": 255, "predictions": 2, "recall_on_labels": 0.007843, "unsupported": 0, "wrong": 0},
+      "untyped": {"agreement_on_labelled_predictions": 0.969957, "coverage": 0.913725, "exact": 226, "labelled": 255, "missed": 22, "n": 255, "predictions": 233, "recall_on_labels": 0.886275, "unsupported": 0, "wrong": 7},
+      "untyped_expand": {"agreement_on_labelled_predictions": 0.970085, "coverage": 0.917647, "exact": 227, "labelled": 255, "missed": 21, "n": 255, "predictions": 234, "recall_on_labels": 0.890196, "unsupported": 0, "wrong": 7},
+      "untyped_registry": {"agreement_on_labelled_predictions": 0.969957, "coverage": 0.913725, "exact": 226, "labelled": 255, "missed": 22, "n": 255, "predictions": 233, "recall_on_labels": 0.886275, "unsupported": 0, "wrong": 7}
+    }
+  }
+}

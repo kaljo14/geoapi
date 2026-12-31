@@ -1,0 +1,76 @@
+{
+  "availability": {
+    "after": {"identity_TN": 10, "identity_TP": 3, "street_TN": 15, "street_TP": 4},
+    "before": {"identity_FP": 8, "identity_TN": 2, "identity_TP": 3, "street_FP": 7, "street_TN": 8, "street_TP": 4},
+    "revision": "886fbd3f4b659c1d5a02903017a50a951c4dc103"
+  },
+  "common": {
+    "after": {
+      "address": {"TN": 10, "TP": 3},
+      "address_scope": {"TN": 17, "TP": 2},
+      "bg": {"TN": 12, "TP": 2},
+      "geo": {"TN": 9, "TP": 2},
+      "home": {"TN": 2, "TP": 2},
+      "imot": {"TN": 6, "TP": 1},
+      "imoti": {"TN": 4, "TP": 1}
+    },
+    "before": {
+      "address": {"FP": 10, "TP": 3},
+      "address_scope": {"FP": 16, "TN": 1, "TP": 2},
+      "bg": {"FP": 10, "TN": 2, "TP": 2},
+      "geo": {"FP": 8, "TN": 1, "TP": 2},
+      "home": {"FN": 1, "FP": 2, "TP": 1},
+      "imot": {"FN": 1, "FP": 2, "TN": 4},
+      "imoti": {"TN": 4, "TP": 1}
+    },
+    "revision": "d9bda14cbb1a2cc40221ff2ff4d13afca195f0dc"
+  },
+  "context": {
+    "after": {"TN": 46, "TP": 16},
+    "before": {"FP": 29, "TN": 17, "TP": 16},
+    "revision": "23e7e87de6ea7c7ed4957d7509f86468bc5fb18d"
+  },
+  "new_fields_only": {
+    "commercial": {"TN": 15, "TP": 2}
+  },
+  "reviewer": {
+    "abstentions": [
+      ["paragraph-floor", "located-ground", "FN"],
+      ["paragraph-floor", "located-basement", "FN"]
+    ],
+    "after": {
+      "address": {"TN": 25, "TP": 4},
+      "floor": {"TN": 33, "TP": 15},
+      "identity": {"TN": 20, "TP": 2},
+      "panel-floor": {"TN": 10, "TP": 3},
+      "panel-vat": {"TN": 6, "TP": 4},
+      "paragraph-floor": {"FN": 2, "TN": 14, "TP": 5},
+      "paragraph-vat": {"TN": 12, "TP": 5},
+      "signal-floor": {"TN": 14, "TP": 7},
+      "signal-vat": {"TN": 12, "TP": 5}
+    },
+    "before": {
+      "address": {"FP": 1, "TN": 24, "TP": 4},
+      "floor": {"TN": 33, "TP": 15},
+      "identity": {"FP": 4, "TN": 16, "TP": 2},
+      "panel-floor": {"FP": 4, "TN": 6, "TP": 3},
+      "panel-vat": {"TN": 6, "TP": 4},
+      "paragraph-floor": {"FP": 3, "TN": 11, "TP": 7},
+      "paragraph-vat": {"FP": 5, "TN": 7, "TP": 5},
+      "signal-floor": {"FP": 3, "TN": 11, "TP": 7},
+      "signal-vat": {"FP": 5, "TN": 7, "TP": 5}
+    },
+    "fixture": "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa",
+    "source": {"commercial_detail.py": "5edd1509639b9747922bf15b8ee82b848d9e9ec95bf8434b33163bb5c3ee7213", "listing_fields.py": "53f01ccf2f7449d311fb3c03c5b8e610dad85cde2105578156ab7df1a0738a13", "location_evidence.py": "0be4c2a38c9b7664a8421fecd0088ad2eee402cb16af26b82c9e894960450d35"}
+  },
+  "terms": {
+    "after": {"floor_TN": 5, "floor_TP": 2, "identity_TN": 25, "identity_TP": 5, "street_TN": 6, "street_TP": 3, "vat_TN": 9, "vat_TP": 6},
+    "before": {"floor_FP": 4, "floor_TN": 1, "floor_TP": 2, "identity_FP": 11, "identity_TN": 14, "identity_TP": 5, "street_FP": 3, "street_TN": 3, "street_TP": 3, "vat_FP": 5, "vat_TN": 4, "vat_TP": 6},
+    "revision": "499aa4be5c809bf8e54bc0384961fa92af9069d0"
+  },
+  "transfer": {
+    "after": {"TN": 10, "TP": 6},
+    "before": {"FN": 3, "FP": 5, "TN": 5, "TP": 3},
+    "revision": "3d2d75447817ddc5744f76e376d41e4c4ad194bc"
+  }
+}

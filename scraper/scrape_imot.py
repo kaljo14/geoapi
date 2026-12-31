@@ -1,7 +1,6 @@
 """Public Imot.bg Sofia listings. The similarly named imoti.bg is a different portal."""
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import re

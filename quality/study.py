@@ -2,7 +2,6 @@
 import argparse
 from collections import Counter
 from datetime import datetime, timedelta
-import json
 from pathlib import Path
 import re
 
@@ -120,7 +119,7 @@ def bind(rows, ledger, *, dates=False, require_panel=False, validation_cards=Non
                 check_field(a[f], f)
                 if require_panel:
                     check_field(a["panel"][f], f)
-        elif any(k in a for k in ("floor", "vat", "panel", "cues", "header")):
+        elif any(k in a for k in ("floor", "vat", "panel", "cues", "header", "attributes")):
             raise ValueError("attempted use of unmatched detail")
     return records
 
@@ -165,6 +164,36 @@ def card_table(ads, cards):
                           after=c["after"], ref=ref.get("floor"), ref_vat=ref.get("vat"),
                           vat=c["card_vat"] if c["card_vat"] in BINARY else None))
     return compress(table)
+
+
+def separate_cards(rows, cards, combined):
+    """Audit the independent card checks outside the full worker sample.
+
+    The cards lack the complete worker payload and the exact detail fetch
+    time. Never use them in projections, continuity or the primary count.
+    """
+    ads = {key(r): r for r in rows}
+    table = []
+    for c in cards:
+        identity = key(c)
+        if c.get("detail") != "matched" or identity in combined:
+            continue
+        r = ads[identity]
+        age = datetime.fromisoformat(c["checked_at"]) - datetime.fromisoformat(r["last_seen"])
+        if (r["obs_id"] != c["obs_id"] or r["missing"] or r["floor"] != c["saved"]
+                or r["vat"] != c["saved_vat"] or not timedelta(0) <= age <= timedelta(days=7)):
+            raise ValueError("unbound separate catalogue check")
+        cell = dict(market=r["market"], floor=r["floor"], vat=r["vat"] if r["vat"] in BINARY else None,
+                    outcome="matched", pin=r["pin"])
+        for field in ("floor", "vat"):
+            note = c["checked_" + field]
+            check_field(note, field)
+            cell[field + "_status"] = note["status"]
+            cell[field + "_result"] = note.get("value")
+            cell[field + "_ref"] = c["ref"].get(field)
+            cell[field + "_panel"] = None
+        table.append(cell)
+    return compress(table) if table else None
 
 
 def opportunities(records):
@@ -337,6 +366,9 @@ if __name__ == "__main__":
                 from combined import checked
                 combined_checks = checked(rows, args.ledgers, args.archive)
                 tables["combined"] = latest_table(rows, roads, combined_checks, by_market=True)
+                separate = separate_cards(rows, read(args.ledgers / "card-check.jsonl"), combined_checks)
+                if separate:
+                    tables["separate_cards"] = separate
                 study_data["combined_opportunities"] = opportunities(list(combined_checks.values()))
                 study_data["combined_sha256"] = digest(combined_checks.values())
                 study_data["measured_attributes"] = Counter(

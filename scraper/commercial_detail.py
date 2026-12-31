@@ -417,6 +417,12 @@ def building_fields(values, level, *, current_year=None):
         start, end = int(dated[2]), int(dated[3] or dated[2])
         if material in MATERIALS and not years and 1800 <= start <= end <= current_year:
             attributes["commissioning"] = [start, end]
+    elif pending := re.fullmatch(
+            r"([а-я ]{2,24}), *(?:(?:ще бъде|предстои да бъде) )?въведен в експлоатация"
+            r"(?: [12][0-9]{3}(?: *[-–] *[12][0-9]{3})? г\.?)?", material):
+        # A prospective date (even a date now in the past) and a blank
+        # commissioning field say nothing about actual completion.
+        material, years = pending[1], []
     if material in MATERIALS:
         attributes["construction"] = MATERIALS[material]
     year = clean(_one(years) or "")

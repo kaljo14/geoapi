@@ -1,0 +1,117 @@
+"""Build a self-contained HTML reader from aggregate counts, without network I/O."""
+import argparse
+from html import escape
+import json
+from pathlib import Path
+
+from metrics import STAGES, compute
+
+HERE = Path(__file__).resolve().parent
+SCOPES = (
+    ("pilot", "Shop pilot", "Sofia shops for rent, 50–150 m² and up to €2,000 per month."),
+    ("inventory", "Whole city", "The 28 commercial listing types in the city search, after grouping."),
+    ("rent", "Rentals", "Commercial rental offers in Sofia, including the shop pilot."),
+    ("sale", "Sales", "Commercial sale offers in Sofia. All are from a single portal."),
+    ("attempted", "Checks", "Every distinct offer in the combined detail study, including failed matches."),
+    ("matched", "Matched", "Only the offers with stable, readable detail checks. A selected sample."),
+)
+STEPS = (
+    ("Saved catalogue", "The original saved fields on this exact set of offers."),
+    ("Add the level panel", "Read the labelled unit level, including ground floor. No contradiction check yet."),
+    ("Add binary VAT notes", "Include price notes saying VAT is included or excluded."),
+    ("Separate non-charge", "Keep explicit non-charge distinct from the other two treatments."),
+    ("Block new conflicts", "Withhold new values when another part of the listing conflicts. Keep original saved fields."),
+    ("Try text-only notes", "Experimental. A provisional statement may be missing an independent label."),
+    ("Screen saved values", "Hide disputed saved values. This experiment still includes provisional text."),
+    ("Structured, undisputed", "Keep undisputed saved fields and new structured evidence. Withhold text-only claims."),
+)
+
+
+def count(n):
+    if type(n) is not int or n < 0:
+        raise ValueError("expected an unsigned count")
+    return n
+
+
+def display(n):
+    return f"{count(n):,}"
+
+
+def compact(data):
+    # Only send whitelisted, numeric fields to the local viewer.
+    result = {}
+    for scope, _, _ in SCOPES:
+        sample = data[scope]
+        by_step = []
+        for stage in STAGES:
+            row = sample["field_stages"][stage]
+            cell = {k: count(row[k]) for k in (
+                "n", "floors", "binary_vat", "not_charged", "treatments", "pins", "all_three", "ground")}
+            for name in ("matched_floor", "matched_vat"):
+                ref = row[name]
+                cell[name] = {k: count(ref[k]) for k in ("n", "exact", "labelled", "wrong", "unsupported")}
+                if ref["exact"] + ref["wrong"] + ref["missed"] != ref["labelled"]:
+                    raise ValueError("inconsistent label counts")
+            if (cell["n"] != sum(sample["outcomes"].values())
+                    or cell["treatments"] != cell["binary_vat"] + cell["not_charged"]
+                    or cell["all_three"] > min(cell["floors"], cell["treatments"], cell["pins"])
+                    or cell["matched_floor"]["n"] != cell["matched_vat"]["n"]
+                    or any(cell[k] > cell["n"] for k in ("floors", "pins", "treatments"))):
+                raise ValueError("inconsistent coverage")
+            by_step.append(cell)
+        result[scope] = by_step
+    return result
+
+
+def build(root):
+    def load(name):
+        return json.loads((root / (name + ".json")).read_text(encoding="utf-8"))
+
+    recalculated = compute(load("observations"))
+    if recalculated != load("outcomes"):
+        raise ValueError("field scores are out of date")
+    data = compact(recalculated["combined"])
+    api = {r["sample"]: r for r in load("followup")["worker"]["combined"]}
+    guard = api["api_inventory"]
+    registry = load("addresses")["results"]["commercial"]["all"]
+    units = load("units")["all"]
+    site = load("triage")
+    pages = recalculated["combined"]["attempted"]["outcomes"]
+    attempts = sum(pages.values())
+    if data["matched"][0]["n"] != pages["matched"] or api["all"]["matches"] != pages["matched"]:
+        raise ValueError("worker disagrees with claims")
+    words = {
+        "ATTEMPTS": display(attempts), "MATCHED": display(pages["matched"]),
+        "REFUSED": display(attempts - pages["matched"]), "TOTAL": display(data["inventory"][0]["n"]),
+        "SHOP": display(data["pilot"][0]["n"]), "POINTS": display(data["pilot"][0]["pins"]),
+        "OLD_STREETS": display(guard["old_url"]), "NEW_STREETS": display(guard["with_direct"]),
+        "ORIGINAL_LINKS": display(api["api_shops"]["before"] // 2),
+        "LINKS": display(api["api_shops"]["after"] // 2),
+        "REGISTER_OK": display(registry["cli"]["agree"]),
+        "REGISTER_WRONG": display(registry["cli"]["disagree"]),
+        "PROBES": display(units["population"]["probes"]),
+        "WRONG_UNITS": display(units["missing_true/rounded_buffer"]["wrong"]),
+        "CASES": display(site["review_ad_count"]), "LEADS": display(site["review_pairs"]),
+        "ENTRANCES": display(site["pilot_reasons"]["ask_for_entrance"]),
+        "FLOOR_CONFLICTS": display(site["pilot_reasons"]["floor_conflict"]),
+        "VAT_CONFLICTS": display(site["pilot_reasons"]["vat_conflict"]),
+        "DATA": json.dumps(data, separators=(",", ":"), allow_nan=False),
+        "SCOPES": "".join(f'<button type="button" value="{key}" aria-pressed="false" '
+                          f'data-caption="{escape(note)}">{escape(name)}</button>' for key, name, note in SCOPES),
+        "STEPS": "".join(f'<option value="{i}" data-caption="{escape(note)}">'
+                         f'{i + 1} · {escape(name)}</option>' for i, (name, note) in enumerate(STEPS)),
+    }
+    template = (HERE / "explorer.html.in").read_text(encoding="utf-8")
+    if len(STEPS) != len(STAGES):
+        raise ValueError("describe each new stage")
+    for marker, value in words.items():
+        template = template.replace("@@" + marker + "@@", value)
+    if "@@" in template:
+        raise ValueError("unfilled template")
+    return template
+
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--results", type=Path, default=HERE / "results")
+    print(build(cli.parse_args().results))

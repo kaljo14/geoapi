@@ -1,0 +1,137 @@
+{
+  "combined": {
+    "ads_with_evidence": 62,
+    "comparison": {
+      "commissioning": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.219178, "exact": 16, "labelled": 17, "missed": 1, "n": 73, "predictions": 16, "recall_on_labels": 0.941176, "unsupported": 0, "wrong": 0},
+      "construction": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.424658, "exact": 31, "labelled": 31, "missed": 0, "n": 73, "predictions": 31, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "gas": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.246575, "exact": 18, "labelled": 18, "missed": 0, "n": 73, "predictions": 18, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "storeys": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.684932, "exact": 50, "labelled": 50, "missed": 0, "n": 73, "predictions": 50, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "tec": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.356164, "exact": 26, "labelled": 26, "missed": 0, "n": 73, "predictions": 26, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "year": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.027397, "exact": 2, "labelled": 2, "missed": 0, "n": 73, "predictions": 2, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+    },
+    "label_comparison": {
+      "label_replay": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+      "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 386, "missed": 386, "n": 491, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+    },
+    "probes": 73
+  },
+  "format_check": {
+    "attempted": 29,
+    "comparison": {
+      "construction": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.068966, "exact": 2, "labelled": 15, "missed": 13, "n": 29, "predictions": 2, "recall_on_labels": 0.133333, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 15, "missed": 15, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 15, "missed": 15, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "gas": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.517241, "exact": 15, "labelled": 15, "missed": 0, "n": 29, "predictions": 15, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.517241, "exact": 15, "labelled": 15, "missed": 0, "n": 29, "predictions": 15, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 15, "missed": 15, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "storeys": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.896552, "exact": 26, "labelled": 26, "missed": 0, "n": 29, "predictions": 26, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.896552, "exact": 26, "labelled": 26, "missed": 0, "n": 29, "predictions": 26, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 26, "missed": 26, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "tec": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.689655, "exact": 20, "labelled": 20, "missed": 0, "n": 29, "predictions": 20, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 20, "missed": 20, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 20, "missed": 20, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "year": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.068966, "exact": 2, "labelled": 2, "missed": 0, "n": 29, "predictions": 2, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 2, "missed": 2, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 2, "missed": 2, "n": 29, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "outcomes": {"matched": 29},
+    "paired": 29,
+    "sha256": "81f55282906e8c43d2e583de90d37410c9a69477db998ea4dc1ddef50f17329c",
+    "unchanged": {"floor": 29, "header": 29, "page_location": 29, "vat": 29},
+    "visible": {"area": 29, "construction": 16, "floor": 26, "gas": 15, "other_construction_format": 1, "tec": 20}
+  },
+  "label_comparison": {
+    "label_replay": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+    "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 304, "missed": 304, "n": 380, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+  },
+  "materials": {
+    "attempted": 25,
+    "comparison": {
+      "commissioning": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.28, "exact": 7, "labelled": 8, "missed": 1, "n": 25, "predictions": 7, "recall_on_labels": 0.875, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.28, "exact": 7, "labelled": 8, "missed": 1, "n": 25, "predictions": 7, "recall_on_labels": 0.875, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 8, "missed": 8, "n": 25, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "construction": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 20, "labelled": 20, "missed": 0, "n": 25, "predictions": 20, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.28, "exact": 7, "labelled": 20, "missed": 13, "n": 25, "predictions": 7, "recall_on_labels": 0.35, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 20, "missed": 20, "n": 25, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "gas": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.16, "exact": 4, "labelled": 4, "missed": 0, "n": 25, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.16, "exact": 4, "labelled": 4, "missed": 0, "n": 25, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 4, "missed": 4, "n": 25, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "storeys": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.72, "exact": 18, "labelled": 18, "missed": 0, "n": 25, "predictions": 18, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.72, "exact": 18, "labelled": 18, "missed": 0, "n": 25, "predictions": 18, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 18, "missed": 18, "n": 25, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "tec": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.36, "exact": 9, "labelled": 9, "missed": 0, "n": 25, "predictions": 9, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.36, "exact": 9, "labelled": 9, "missed": 0, "n": 25, "predictions": 9, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 9, "missed": 9, "n": 25, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "year": {
+        "after": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 25, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 25, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 25, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "outcomes": {"matched": 25},
+    "paired": 25,
+    "sha256": "f0ebe46629a86622988de24198f43528ad357ca386e27d47f99ec7e27a2c3d67",
+    "unchanged": {"floor": 25, "header": 25, "page_location": 25, "vat": 25},
+    "visible": {"area": 25, "construction": 25, "floor": 18, "gas": 4, "other_construction_format": 5, "tec": 9}
+  },
+  "new_sales": {
+    "attempted": 20,
+    "comparison": {
+      "commissioning": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.45, "exact": 9, "labelled": 10, "missed": 1, "n": 20, "predictions": 9, "recall_on_labels": 0.9, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 10, "missed": 10, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 10, "missed": 10, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "construction": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.45, "exact": 9, "labelled": 16, "missed": 7, "n": 20, "predictions": 9, "recall_on_labels": 0.5625, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 16, "missed": 16, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 16, "missed": 16, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "gas": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.05, "exact": 1, "labelled": 1, "missed": 0, "n": 20, "predictions": 1, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.05, "exact": 1, "labelled": 1, "missed": 0, "n": 20, "predictions": 1, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 1, "missed": 1, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "storeys": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 10, "labelled": 10, "missed": 0, "n": 20, "predictions": 10, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 10, "labelled": 10, "missed": 0, "n": 20, "predictions": 10, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 10, "missed": 10, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "tec": {
+        "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.3, "exact": 6, "labelled": 6, "missed": 0, "n": 20, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.3, "exact": 6, "labelled": 6, "missed": 0, "n": 20, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 6, "missed": 6, "n": 20, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+      },
+      "year": {
+        "after": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 20, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+        "before": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 20, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 20, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "outcomes": {"matched": 20},
+    "paired": 20,
+    "sha256": "a64a0abb3ef3ccf36ad06d2bfdd23bf28448d1522fce94302cf79a736a6ab1de",
+    "unchanged": {"floor": 20, "header": 20, "page_location": 20, "vat": 20},
+    "visible": {"area": 20, "construction": 20, "floor": 10, "gas": 1, "other_construction_format": 4, "tec": 6}
+  }
+}

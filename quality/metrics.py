@@ -174,6 +174,9 @@ def compute(tables):
             ("inventory", rows))}
     if "paired" in tables:
         result["paired"] = {rev: samples(list(expand(table))) for rev, table in tables["paired"].items()}
+    if "separate_cards" in tables:
+        separate = list(expand(tables["separate_cards"]))
+        result["separate_cards"] = {s: field_scores(separate, s) for s in ("saved", "undisputed_structured")}
     if "combined" in tables:
         rows = list(expand(tables["combined"]))
         result["combined"] = {name: samples(group) for name, group in (
@@ -186,7 +189,28 @@ def compute(tables):
 
 
 def render(data):
-    return json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
+    """Keep anonymous cells and score vectors on one diffable line each."""
+    def compact(value):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+
+    def format_node(value, indent):
+        if not isinstance(value, (dict, list, tuple)) or not value:
+            return compact(value)
+        obj = isinstance(value, dict)
+        fields = value.values() if obj else value
+        if not any(isinstance(v, (dict, list, tuple)) for v in fields):
+            inline = compact(value)
+            if len(inline) <= 480:
+                return inline
+        following = indent + "  "
+        if obj:
+            lines = [following + compact(str(k)) + ": " + format_node(v, following)
+                     for k, v in sorted(value.items())]
+        else:
+            lines = [following + format_node(v, following) for v in value]
+        return ("{" if obj else "[") + "\n" + ",\n".join(lines) + "\n" + indent + ("}" if obj else "]")
+
+    return format_node(data, "") + "\n"
 
 
 if __name__ == "__main__":

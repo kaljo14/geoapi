@@ -34,7 +34,8 @@ def payload(ad, item):
         terms["street_label"] = item["header"]
     if "attributes" in item:
         terms["attributes"] = item["attributes"]
-    # The ledger retains categories only. No identifier or location is replayed.
+    # The ledger retains categories only. No identifier is inferred here.
+    # A separate in-database check below tests the same-observation saved ID.
     signal = dict(rule="imot-property-v3", category=item["page_location"], commercial=terms)
     wanted = {k: expected(ad, item[k], k) for k in ("floor", "vat")}
     if "attributes" in terms:
@@ -89,11 +90,36 @@ INSERT INTO listing_location_evidence SELECT e.* FROM public.listing_location_ev
     print(r"""
 SELECT format('EXECUTE store_quality(%L,%L,%L,%L,%L)',source,external_id,obs_id,signal,url) FROM checks
 \gexec
+-- Conditional veto test only. For the same observation where both
+-- readers reported one building, challenge the new heading against
+-- the previously recorded ID. Never presume the later ID is identical.
+-- No ID, coordinate or address leaves this transaction.
+CREATE TEMP TABLE saved_buildings ON COMMIT DROP AS
+ SELECT q.source,q.external_id,q.obs_id,q.url,q.signal,e.evidence->'building' AS prior_id,
+        v.detail ? 'street_label' AS before_label
+ FROM checks q JOIN public.listing_location_evidence e
+   ON (e.source,e.external_id,e.observation_id)=(q.source,q.external_id,q.obs_id)
+ JOIN current_commercial_evidence v ON (v.source,v.external_id)=(q.source,q.external_id)
+ WHERE e.evidence->>'category'='building' AND e.evidence ? 'building'
+   AND q.signal->>'category'='building' AND q.wanted IS NOT NULL;
+SELECT format('EXECUTE store_quality(%L,%L,%L,%L,%L)',source,external_id,obs_id,
+              signal || jsonb_build_object('building',prior_id),url) FROM saved_buildings
+\gexec
 DEALLOCATE store_quality;
 UPDATE listing_location_evidence e SET
  checked_at=q.observed+(now()-(SELECT max(observed) FROM checks)),
  commercial_checked_at=CASE WHEN q.wanted IS NOT NULL THEN q.observed+(now()-(SELECT max(observed) FROM checks)) END
 FROM checks q WHERE (e.source,e.external_id)=(q.source,q.external_id);
+SELECT json_build_object('sample','building_challenge','cases',count(*),
+ 'before',count(*) FILTER(WHERE s.before_label),'after',count(v.detail->>'street_label'),
+ 'no_heading',count(*) FILTER(WHERE NOT s.before_label),
+ 'aligned',count(*) FILTER(WHERE e.evidence->>'road_check'='aligned'),
+ 'type_conflict',count(*) FILTER(WHERE e.evidence->>'road_check'='type_conflict'),
+ 'name_conflict',count(*) FILTER(WHERE e.evidence->>'road_check'='name_conflict'),
+ 'unresolved',count(*) FILTER(WHERE e.evidence->>'road_check'='unresolved'),
+ 'held',count(*) FILTER(WHERE e.evidence->>'category'='conflict'))
+FROM saved_buildings s JOIN listing_location_evidence e USING(source,external_id)
+LEFT JOIN current_commercial_evidence v USING(source,external_id);
 CREATE VIEW compared AS
  SELECT q.cohort,q.wanted,e.detail,q.ref,o.location IS NOT NULL AS pin,
    e.detail IS NOT NULL AND e.observation_id=q.obs_id

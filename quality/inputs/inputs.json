@@ -1,0 +1,58 @@
+{
+  "archive-unseen": {
+    "entries": 53,
+    "sha256": "6eb4d6b7e579f3f261fc45459557ae7d645670366444787bc68168b51e653c5c"
+  },
+  "building-fields": {
+    "entries": 29,
+    "sha256": "8c3ec8c7d5f77b8149b1d5d2afefe42cf4a42bd19f5d12e8ebe4d48dd0dfb7da"
+  },
+  "card-check": {
+    "entries": 37,
+    "sha256": "4df5f523ee57c0c7c6df74021a73fa1f3e209eb626b85f80d9abb13fa5fc4aed"
+  },
+  "cards": {
+    "entries": 54,
+    "sha256": "b5f06b1c4ced75879bb40d1635b36e70a067625c1c29631613d21730a856fb19"
+  },
+  "confirmed": {
+    "entries": 285,
+    "sha256": "ca18c3d6c27c3457aa4bbe64cbcfcb1432a2df76a394fa16c12253d473d7db41"
+  },
+  "dates": {
+    "entries": 15,
+    "sha256": "da30d9f3963323638cdb17bfdf0a73dba51c178400e71ab6a01d9ae3838e28e4"
+  },
+  "final": {
+    "entries": 40,
+    "sha256": "c667fd9e5065046aa0c87403d83357252a8d0c83426c8f910ebef84078ecaa3e"
+  },
+  "follow-up": {
+    "entries": 48,
+    "sha256": "3959e2e8dee26f74ffc75e2220c0f6673856433c5799a4d290c8144a9b7291f6"
+  },
+  "identity": {
+    "entries": 16,
+    "sha256": "6ab93c2b7850233cd689941a982eedf7ee3a8c597c0ae8aaf5c53bc33ed163de"
+  },
+  "materials": {
+    "entries": 25,
+    "sha256": "49310d920a4adcafcf74957be0af3cc106b1bd2e97543dfd8540ed3e214453f1"
+  },
+  "narrative": {
+    "entries": 40,
+    "sha256": "dd7735581000870fafab9c8cf4b0109d9b629893a944b7db51d88cc325c4722f"
+  },
+  "new-sales": {
+    "entries": 20,
+    "sha256": "8bdf857e0b136b5e56f6629fd0e345cf224c9b0a4cfcedeb14467558b63e4835"
+  },
+  "pages": {
+    "entries": 285,
+    "sha256": "d176ca6fe46486786caa342f43a4f28312432f71d5507283e7cd2d5aed6bb388"
+  },
+  "validation": {
+    "entries": 93,
+    "sha256": "eb9609e3e8cd6029158ac10afb41dbe64f621150b03c9f328acc52366762174f"
+  }
+}

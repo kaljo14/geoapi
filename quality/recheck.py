@@ -20,7 +20,7 @@ import httpx
 from lxml import etree
 
 from cohorts import assignment, date_streets, final_validation, follow_up, identity_audit, key, read, validation
-from controls import AVAILABILITY_FREEZE, TERMS_FREEZE, BUILDING_FREEZE, SERVICE_FREEZE
+from controls import AVAILABILITY_FREEZE, TERMS_FREEZE, BUILDING_FREEZE, SERVICE_FREEZE, DATES_FREEZE
 from cues import mentions, screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
@@ -197,7 +197,9 @@ def paired(body, row, readers):
 
 
 def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None,
-        final=None, readers=None, archive=None, buildings=None, new_sales=None):
+        final=None, readers=None, archive=None, buildings=None, new_sales=None, materials=None):
+    if ledger.resolve().is_relative_to(Path(__file__).resolve().parents[1]) or ledger.is_symlink():
+        raise ValueError("choose a private ledger outside the repository")
     panels = date_streets(rows) if dates else assignment(rows)
     if validation_cards:
         panels = validation(rows, read(validation_cards))
@@ -216,6 +218,9 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
     if new_sales:
         import attributes
         panels = attributes.new_sales(rows, new_sales)
+    if materials:
+        from attributes import material_checks
+        panels = material_checks(rows, materials)
     selected = [(name, r) for name, items in panels.items() for r in items]
     if revisit:
         first = {key(r): r for r in read(revisit)}
@@ -271,12 +276,17 @@ if __name__ == "__main__":
                       help="unseen Imot shops with stable terms in the historical research release")
     mode.add_argument("--building-validation", type=Path, help="bounded comparison of structured formats")
     mode.add_argument("--new-sales", type=Path, help="20 previously unvisited sales to compare construction labels")
+    mode.add_argument("--materials", type=Path, help="previously unparsed construction labels only")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
     if not 1 <= args.limit <= 300:
         cli.error("limit must be 1..300")
-    if args.new_sales:
+    if args.materials:
+        with frozen_readers((DATES_FREEZE,)) as readers:
+            run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, materials=args.materials,
+                readers=readers)
+    elif args.new_sales:
         with frozen_readers((SERVICE_FREEZE,)) as readers:
             run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, new_sales=args.new_sales,
                 readers=readers)

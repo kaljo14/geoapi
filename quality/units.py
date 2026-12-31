@@ -94,7 +94,14 @@ def compare(units, tallies):
         tally["commercial"] += 1
         tally["missing_area"] += target.area is None
         tally["multilevel"] += len(target.levels) != 1
-        if target.area is None or len(target.levels) != 1 or target.area < HALF:
+        if target.area is None:
+            tally["missing_area_and_multilevel"] += len(target.levels) != 1
+            continue
+        if len(target.levels) != 1:
+            tally["known_area_multilevel"] += 1
+            continue
+        if target.area < HALF:
+            tally["below_rounding_threshold"] += 1
             continue
         tally["probes"] += 1
         for scenario, level, area in queries(target):

@@ -111,6 +111,19 @@ class CommercialDetailTests(unittest.TestCase):
             self.assertNotIn("commissioning", result.get("attributes", {}))
             self.assertNotIn("year", result.get("attributes", {}))
 
+    def test_planned_or_undated_use_never_supplies_a_completion_date(self):
+        template = ("<div>Строителство:<br><strong>Тухла,</strong> {} "
+                    "въведен в експлоатация <strong>{}</strong></div>")
+        for timing in ("ще бъде", "предстои да бъде", ""):
+            for date in (("", "2000 г.", "2999 г.") if timing else ("",)):
+                prop = template.format(timing, date)
+                self.assertEqual(parse(None, extra_fields=prop)["commercial"]["attributes"],
+                                 {"construction": "brick"})
+                mixed = prop + "<div>Година на строителство: <strong>2000 г.</strong></div>"
+                self.assertNotIn("year", parse(None, extra_fields=mixed)["commercial"]["attributes"])
+        for timing in ("или панел", "не е", "собственик", "съседният обект е"):
+            self.assertNotIn("attributes", parse(None, extra_fields=template.format(timing, ""))["commercial"])
+
     def test_identity_gates(self):
         for changes in ({"sku": "other"}, {"district": "град Пловдив, Център"}, {"key": "other"},
                         {"heading": "Дава под наем ОФИС"}, {"heading": "Продава МАГАЗИН"},

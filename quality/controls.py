@@ -20,7 +20,13 @@ TERMS_FREEZE = "499aa4be5c809bf8e54bc0384961fa92af9069d0"
 TRANSFER_FREEZE = "3d2d75447817ddc5744f76e376d41e4c4ad194bc"
 BUILDING_FREEZE = "58ce1ca48b15143540582946ce6d2b3e30301da7"
 SERVICE_FREEZE = "e57ce5f1b5679dd30fb1cbfd30470f2bdcf64b50"
+DATES_FREEZE = "768734457ee7179faa7fc28f7ab47ca7d1f7d309"
 SEAL = "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa"
+CHECKPOINT = {
+    "commercial_detail.py": "5edd1509639b9747922bf15b8ee82b848d9e9ec95bf8434b33163bb5c3ee7213",
+    "listing_fields.py": "53f01ccf2f7449d311fb3c03c5b8e610dad85cde2105578156ab7df1a0738a13",
+    "location_evidence.py": "0be4c2a38c9b7664a8421fecd0088ad2eee402cb16af26b82c9e894960450d35",
+}
 # These remain false negatives in the original reviewer's scoring.
 # The two sentences are valid in isolation, but the enclosing listing
 # is a shop. Its storage or restaurant space can be on another floor.
@@ -60,19 +66,43 @@ def run(path, current=True):
     stress.exercise(check, current)
     report = {"stress": results, "failures": failures}
     if current:
-        fixture = Path(__file__).parent / "review/sealed.py"
-        if sha256(fixture.read_bytes()).hexdigest() != SEAL:
-            raise ValueError("the sealed cases were changed")
-        from review import sealed
-
-        sealed.results.clear()
-        sealed.failures.clear()
-        sealed.floors()
-        sealed.clauses()
-        sealed.structured()
-        sealed.address()
-        report.update(sealed_retest=sealed.results, sealed_failures=sealed.failures, sha256=SEAL)
+        report.update(sealed_challenge())
     return report
+
+
+def sealed_challenge():
+    fixture = Path(__file__).parent / "review/sealed.py"
+    if sha256(fixture.read_bytes()).hexdigest() != SEAL:
+        raise ValueError("the sealed cases were changed")
+    # The original seal contains a path relative to the reviewer's checkout.
+    # Pin the modules first so the same fixture works in a different clone.
+    import commercial_detail  # noqa: F401
+    import listing_fields  # noqa: F401
+    import location_evidence  # noqa: F401
+    from review import sealed
+
+    sealed.results.clear()
+    sealed.failures.clear()
+    sealed.floors()
+    sealed.clauses()
+    sealed.structured()
+    sealed.address()
+    return dict(sealed_retest=sealed.results, sealed_failures=sealed.failures, sha256=SEAL)
+
+
+def first_checkpoint():
+    """Recreate the pre-disclosure state, which predates the first feature commit."""
+    with tempfile.TemporaryDirectory() as old:
+        for name in CHECKPOINT:
+            data = subprocess.check_output(["git", "show", f"{FREEZE}:scraper/{name}"], cwd=ROOT)
+            (Path(old) / name).write_bytes(data)
+        diff = ROOT / "quality/review/first-freeze.diff"
+        subprocess.run(["git", "apply", "--unidiff-zero", str(diff)], check=True, cwd=old)
+        for name, digest in CHECKPOINT.items():
+            if sha256((Path(old) / name).read_bytes()).hexdigest() != digest:
+                raise ValueError("checkpoint differs from the original review")
+        sys.path.insert(0, old)
+        return {**sealed_challenge(), "source": CHECKPOINT}
 
 
 def baseline():
@@ -136,16 +166,19 @@ def gallery_cases(family, frozen=False):
 
         counts = evaluate()
     return {family: counts,
-            "failures": [k for k in counts if k.split("_")[-1] in ("FP", "FN") and counts[k]]}
+            "failures": [k for k in counts if k.split("_")[-1] in ("FP", "FN", "wrong") and counts[k]]}
 
 
 if __name__ == "__main__":
     gallery = ("availability", "terms", "transfer")
     options = ["--" + family + suffix for family in gallery for suffix in ("", "-freeze")]
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] not in (
-            "--baseline", "--context-freeze", "--context", *options)):
-        raise SystemExit("use --baseline, --context[-freeze], --availability[-freeze], --terms[-freeze], "
+            "--baseline", "--first-freeze", "--context-freeze", "--context", *options)):
+        raise SystemExit("use --baseline, --first-freeze, --context[-freeze], --availability[-freeze], --terms[-freeze], "
                          "--transfer[-freeze] or no arguments")
+    if sys.argv[1:] == ["--first-freeze"]:
+        print(json.dumps(first_checkpoint(), indent=2, sort_keys=True))
+        raise SystemExit(0)
     if len(sys.argv) == 2 and sys.argv[1] in options:
         result = gallery_cases(sys.argv[1][2:].split("-")[0], sys.argv[1].endswith("-freeze"))
     elif sys.argv[1:] in (["--context-freeze"], ["--context"]):

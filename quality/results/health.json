@@ -1,0 +1,104 @@
+{
+  "city": {
+    "address": {
+      "attempts": 31,
+      "completed": 31,
+      "deficit": 0,
+      "failure_reasons": {},
+      "last_good": "2026-12-30T13:00:14.904925+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T13:00:03.953086+00:00",
+      "reconciled": 31,
+      "references": 0
+    },
+    "address_sale": {
+      "attempts": 91,
+      "completed": 80,
+      "deficit": 0,
+      "failure_reasons": {"collection_or_validation": 11},
+      "last_good": "2026-12-30T12:20:13.120475+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T12:20:04.345479+00:00",
+      "reconciled": 80,
+      "references": 0
+    },
+    "bgproperties": {
+      "attempts": 28,
+      "completed": 28,
+      "deficit": 0,
+      "failure_reasons": {},
+      "last_good": "2026-12-30T13:00:13.399299+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T13:00:04.653856+00:00",
+      "reconciled": 28,
+      "references": 0
+    },
+    "bgproperties_sale": {
+      "attempts": 90,
+      "completed": 86,
+      "deficit": 0,
+      "failure_reasons": {"collection_or_validation": 4},
+      "last_good": "2026-12-30T12:20:13.0852+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T12:20:05.359619+00:00",
+      "reconciled": 86,
+      "references": 0
+    },
+    "home2u": {
+      "attempts": 24,
+      "completed": 24,
+      "deficit": 0,
+      "failure_reasons": {},
+      "last_good": "2026-12-30T13:00:13.642255+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T13:00:05.45592+00:00",
+      "reconciled": 24,
+      "references": 0
+    },
+    "home2u_sale": {
+      "attempts": 90,
+      "completed": 89,
+      "deficit": 0,
+      "failure_reasons": {"collection_or_validation": 1},
+      "last_good": "2026-12-30T12:20:12.980641+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T12:20:06.114635+00:00",
+      "reconciled": 89,
+      "references": 0
+    },
+    "imot": {
+      "attempts": 24,
+      "completed": 18,
+      "deficit": 118287,
+      "failure_reasons": {"collection_or_validation": 6},
+      "last_good": "2026-12-30T10:00:10.75066+00:00",
+      "latest": "failed",
+      "latest_attempt": "2026-12-30T13:00:03.533376+00:00",
+      "reconciled": 10,
+      "references": 146760
+    },
+    "imot_sale": {
+      "attempts": 82,
+      "completed": 74,
+      "deficit": 1038610,
+      "failure_reasons": {"collection_or_validation": 6, "worker_lost": 2},
+      "last_good": "2026-12-30T11:20:09.560926+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T11:20:03.055302+00:00",
+      "reconciled": 45,
+      "references": 1621854
+    },
+    "imoti_sale": {
+      "attempts": 57,
+      "completed": 56,
+      "deficit": 0,
+      "failure_reasons": {"collection_or_validation": 1},
+      "last_good": "2026-12-30T12:20:13.6834+00:00",
+      "latest": "complete",
+      "latest_attempt": "2026-12-30T12:20:06.68835+00:00",
+      "reconciled": 56,
+      "references": 0
+    }
+  },
+  "scope": {"address_text": 0, "archives": 0, "descriptions": 0, "observations": 709812, "runs": 663, "schema": 69, "type": "scope"}
+}

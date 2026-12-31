@@ -6,7 +6,7 @@ import re
 import sys
 
 from cohorts import digest, key, read
-from controls import BUILDING_FREEZE, SERVICE_FREEZE
+from controls import BUILDING_FREEZE, SERVICE_FREEZE, DATES_FREEZE
 from metrics import render, score
 from study import bind, latest_checks
 
@@ -14,6 +14,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
 from listing_fields import storeys
 
 FIELDS = ("storeys", "year", "construction", "gas", "tec")
+
+
+def material_checks(rows, directory):
+    """Recheck all missing structured construction fields, including other materials."""
+    inventory = {key(r): r for r in rows}
+    checks = []
+    for stem in ("building-fields", "new-sales"):
+        for r in read(directory / (stem + ".jsonl")):
+            if (r["result"] == "matched" and "construction" in r["ref"]["visible"]
+                    and "construction" not in r.get("attributes", {})):
+                ad = inventory[key(r)]
+                if ad["source"] != "imot_sale" or r["obs_id"] != ad["obs_id"] or ad["missing"]:
+                    raise ValueError("unbound construction comparison")
+                checks.append(ad)
+    return {"remaining_construction": checks}
 
 
 def new_sales(rows, directory):
@@ -61,7 +76,17 @@ def old_levels(checked):
     return {"saved": score((None, t) for _, t in cases), "label_replay": score(cases)}
 
 
-def report(rows, directory):
+def combined_report(checked):
+    eligible = [r for r in checked.values() if r["result"] == "matched" and "attributes" in r["ref"]]
+    return {
+        "label_comparison": old_levels(checked),
+        "probes": len(eligible), "ads_with_evidence": sum(bool(r.get("attributes")) for r in eligible),
+        "comparison": {field: score((r.get("attributes", {}).get(field), r["ref"]["attributes"].get(field))
+                                    for r in eligible) for field in (*FIELDS, "commissioning")},
+    }
+
+
+def report(rows, directory, archive=None):
     checked = latest_checks(rows, directory)
     results = {"label_comparison": old_levels(checked)}
     if not (directory / "building-fields.jsonl").exists():
@@ -69,6 +94,11 @@ def report(rows, directory):
     tests = [("format_check", "building-fields", BUILDING_FREEZE, building_checks, FIELDS)]
     if (directory / "new-sales.jsonl").exists():
         tests.append(("new_sales", "new-sales", SERVICE_FREEZE, new_sales, (*FIELDS, "commissioning")))
+    if (directory / "materials.jsonl").exists():
+        tests.append(("materials", "materials", DATES_FREEZE, material_checks, (*FIELDS, "commissioning")))
+    if archive and (directory / "new-sales.jsonl").exists():
+        from combined import checked as all_checks
+        results["combined"] = combined_report(all_checks(rows, directory, archive))
     for name, file, base, groups, fields in tests:
         records = bind(rows, read(directory / (file + ".jsonl")), groups=groups(rows, directory), require_panel=True)
         results[name] = paired_comparison(records, base[:7], fields)
@@ -98,4 +128,4 @@ def paired_comparison(records, revision, fields):
 
 
 if __name__ == "__main__":
-    print(render(report(read(sys.argv[1]), Path(sys.argv[2]))), end="")
+    print(render(report(read(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)), end="")

@@ -11,8 +11,8 @@ from identity import benchmark as hidden_ids
 from links import pairs, temporal
 from metrics import compress, expand, fields, score
 from projection import expected, payload
-from study import anonymize, bind
-from triage import review
+from study import anonymize, bind, separate_cards
+from triage import registry_flag, review
 
 STAMP = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
 
@@ -35,6 +35,27 @@ def checked(**kwargs):
 
 
 class TestQuality(unittest.TestCase):
+    def test_registered_type_disagreement_is_preserved(self):
+        stored = ad(location_category="building", registry_road="бул гора")
+        for heading, outcome in ((None, "building_no_heading"), ("ул. Гора", "building_road_type_conflict"),
+                                 ("бул. Друга", "building_road_name_conflict"), ("булевард Гора", None)):
+            self.assertEqual(registry_flag(stored, checked(header=heading)), outcome)
+        self.assertIsNone(registry_flag(dict(stored, location_category="stale"), checked(header="ул. Гора")))
+
+    def test_card_sample_stays_out_of_full_payload_cohort(self):
+        ad1 = ad()
+        evidence = checked()
+        card = dict(source="imot", id="1", detail="matched", obs_id=7, checked_at=evidence["checked_at"],
+                    saved=None, saved_vat="unknown", ref=evidence["ref"],
+                    checked_floor=evidence["floor"], checked_vat=evidence["vat"])
+        self.assertIsNone(separate_cards([ad1], [card], {key(card): evidence}))
+        self.assertIsNone(separate_cards([ad1], [dict(card, detail="unavailable")], {}))
+        case, = expand(separate_cards([ad1], [card], {}))
+        self.assertEqual(fields(case, "undisputed_structured"), (0, "not_charged"))
+        for bad in (dict(card, saved=0), dict(card, obs_id=8), dict(card, checked_at="2025-01-01T10:00:00Z")):
+            with self.assertRaises(ValueError):
+                separate_cards([ad1], [bad], {})
+
     def test_pilot_filters_are_inclusive(self):
         self.assertTrue(shop(ad(area="150", price="2000")))
         self.assertTrue(shop(ad(area="45", max_area="51")))

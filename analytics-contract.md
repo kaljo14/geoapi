@@ -95,21 +95,39 @@ peers. `city_median` requires at least ten such peers. When the local sample
 is small, show this as a separately labeled Sofia reference. Never use it to
 fill a district gap or calculate the subject's district price difference.
 
-## Rental shop location evidence
+## City commercial detail evidence
 
-The city rental `detail` view adds two fields to the requested ad. Neither
-changes the ad, inventory totals, group membership, location or asking history.
+These are optional review fields for the requested active ad. They do
+not change the saved ad, inventory totals, group, location or asking
+history. Treat missing, expired and unsupported evidence as unknown.
 
-- `street_clue` is null or a street label from an active unpinned Imot.bg
-  shop's canonical URL. It has a transliterated `name`, a `kind` of `ul`,
-  `bul` or `pl`, and `source: "imot_url"`. See the [location review
-  rules](scraper/location_review.md#street-clues-for-rental-shops).
-- `possible_duplicates` contains at most one ad from a second portal.
+- `street_clue` in rental and sale detail is null or a street label from
+  an active unpinned Imot.bg commercial offer's canonical URL. It has
+  a transliterated `name`, a `kind` of `ul`, `bul` or `pl`, and
+  `source: "imot_url"`. See the [location review rules](scraper/location_review.md#commercial-street-clues).
+- `commercial_evidence` in rental and sale detail is null or a source
+  check with `source` equal to `imot_detail`, `rule` equal to
+  `imot-commercial-v1`, string `observation_id`, `checked_at` and
+  `review_only` set to true. Require the exact current observation,
+  active unplaced ad with no misses and both sighting and check within
+  seven days. The nested `floor` and `vat` each carry a `status`.
+  Only `structured` and provisional `text` can carry `value`.
+  `absent`, `ambiguous`, `unparsed` and `conflict` withhold it.
+  Floor zero means ground. `not_charged` is an explicit statement
+  distinct from included and excluded. Never map this fourth state to
+  a catalogue VAT filter, change the EUR ask or infer tax liability.
+  Optional `street_label` retains the source spelling. A numeric street
+  name requires matching registry evidence and a current `street_dataset`.
+  Optional `attributes` can contain `storeys`, `gas`, `tec`, `construction`,
+  `year` or a `commissioning` interval. An interval supplies no single year.
+- Rental shop `possible_duplicates` contains at most one ad from a second portal.
   Active ungrouped shops must have no missed scans, a matching district
   alias, one identical area, the same fixed EUR monthly ask and the same VAT
   label. Unknown VAT may only match unknown VAT. A third matching ad,
   conflicting known floors or two known pins more than 100 m apart suppress
-  the hint. Each result includes the other portal and ID, URL, area, price,
+  the hint. Current detail can veto a conflicting or asymmetrically known
+  treatment or level. Detail cannot create a new pair or supply a peer's
+  fields. Each result includes the other portal and ID, URL, area, price,
   VAT, floor, last sighting, optional distance in metres and `evidence` of
   `same_terms`, `same_floor` or `nearby_pins`. Review the other ad separately.
 

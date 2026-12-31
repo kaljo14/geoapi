@@ -1,0 +1,98 @@
+{
+  "alternate_areas_not_applied": {
+    "Медицинска академия": {
+      "ads": 54,
+      "area_km2": 0.13,
+      "clues": 21,
+      "compatibility": {"outside": 7, "unresolved": 14},
+      "unique_valid": true
+    },
+    "Район Изгрев": {
+      "ads": 16,
+      "area_km2": 4.21,
+      "clues": 4,
+      "compatibility": {"intersects": 4},
+      "unique_valid": true
+    },
+    "Район Оборище": {
+      "ads": 136,
+      "area_km2": 2.64,
+      "clues": 15,
+      "compatibility": {"intersects": 13, "unresolved": 2},
+      "unique_valid": true
+    },
+    "Район Овча купел": {
+      "ads": 91,
+      "area_km2": 41.51,
+      "clues": 35,
+      "compatibility": {"intersects": 35},
+      "unique_valid": true
+    },
+    "Район Слатина": {
+      "ads": 25,
+      "area_km2": 13.7,
+      "clues": 1,
+      "compatibility": {"intersects": 1},
+      "unique_valid": true
+    },
+    "СПЗ Модерно предградие": {
+      "ads": 6,
+      "area_km2": 1.8,
+      "clues": 4,
+      "compatibility": {"intersects": 4},
+      "unique_valid": true
+    },
+    "СПЗ Слатина": {
+      "ads": 4,
+      "area_km2": 1.74,
+      "clues": 2,
+      "compatibility": {"intersects": 2},
+      "unique_valid": true
+    },
+    "ж.к. Изгрев": {
+      "ads": 16,
+      "area_km2": 0.33,
+      "clues": 4,
+      "compatibility": {"intersects": 1, "outside": 3},
+      "unique_valid": true
+    },
+    "ж.к. Кремиковци": {
+      "ads": 35,
+      "area_km2": 0.22,
+      "clues": 0,
+      "compatibility": {},
+      "unique_valid": true
+    },
+    "ж.к. Овча купел": {"ads": 91, "clues": 35, "unique_valid": false},
+    "кв. Кремиковци": {
+      "ads": 35,
+      "area_km2": 1.55,
+      "clues": 0,
+      "compatibility": {},
+      "unique_valid": true
+    },
+    "кв. Овча купел": {"ads": 91, "clues": 35, "unique_valid": false}
+  },
+  "entrances_25m": {
+    "all": {"many": 1, "one": 6, "pins": 46, "zero": 39},
+    "false": {"many": 1, "one": 6, "pins": 40, "zero": 33},
+    "true": {"many": 0, "one": 0, "pins": 6, "zero": 6}
+  },
+  "objects": {
+    "building": {"all": 32355, "valid": 32355},
+    "entrance": {"all": 5099, "valid": 5099},
+    "node": {"all": 3530, "valid": 3530},
+    "outline": {"all": 12, "valid": 10},
+    "road": {"all": 23606, "valid": 23606},
+    "square": {"all": 87, "valid": 87}
+  },
+  "road_district": {
+    "pilot": {"district_disagreement": 3, "district_unresolved": 3, "intersects_typed": 20, "intersects_untyped": 22, "not_attested": 7},
+    "pilot_core": {"intersects_typed": 10, "intersects_untyped": 9, "not_attested": 3},
+    "rent": {"district_disagreement": 59, "district_unresolved": 65, "intersects_typed": 894, "intersects_untyped": 450, "not_attested": 244},
+    "sale": {"district_disagreement": 13, "district_unresolved": 61, "intersects_typed": 277, "intersects_untyped": 296, "not_attested": 70},
+    "shops": {"district_disagreement": 6, "district_unresolved": 8, "intersects_typed": 92, "intersects_untyped": 89, "not_attested": 29},
+    "small": {"district_disagreement": 2, "district_unresolved": 2, "intersects_typed": 19, "intersects_untyped": 18, "not_attested": 1}
+  },
+  "source": "BBBike Sofia, © OpenStreetMap contributors, ODbL 1.0"
+}

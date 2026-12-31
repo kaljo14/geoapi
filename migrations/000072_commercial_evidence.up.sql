@@ -1,5 +1,6 @@
--- Same visit and observation as the location check, deliberately OUTSIDE
--- evidence: lease annotations must not change an approved point's hash.
+-- Same visit and observation as the location check. Lease annotations
+-- never enter an approved point's hash. A competing street is spatial
+-- evidence, so it must invalidate a location decision as well.
 CREATE FUNCTION commercial_field_valid(field jsonb, kind text) RETURNS boolean
 LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE WHEN jsonb_typeof(field) IS DISTINCT FROM 'object' THEN false
@@ -112,6 +113,60 @@ ALTER TABLE listing_location_evidence
                 <=to_char(commercial_checked_at AT TIME ZONE 'UTC','YYYY'))
     AND commercial_street_valid(commercial)
  ), false));
+
+-- A street name without the right type is insufficient. Compare only
+-- explicit addresses, without ever creating an address from a heading.
+CREATE FUNCTION commercial_road_check(heading text, property_address text) RETURNS text
+LANGUAGE sql IMMUTABLE AS $$
+ WITH names AS (
+   SELECT location_street(heading) AS claim,
+          location_street(split_part(property_address,'№',1)) AS registered
+ )
+ SELECT CASE
+   WHEN heading IS NULL THEN 'no_heading'
+   WHEN property_address IS NULL OR property_address !~ '^[^№]+№ *[0-9]+[а-яА-Яa-zA-Z]? *$'
+        OR registered !~ '^(ул|бул|пл) .+' OR claim !~ '^(ул|бул|пл) .+' THEN 'unresolved'
+   WHEN claim=registered THEN 'aligned'
+   WHEN regexp_replace(claim,'^[^ ]+ ','')=regexp_replace(registered,'^[^ ]+ ','') THEN 'type_conflict'
+   ELSE 'name_conflict' END
+ FROM names
+$$;
+
+-- Run at write time only. Migration 61 checks this payload for both
+-- approval and display. A conflicting refresh changes the fingerprint,
+-- blocks old approvals and prevents a new approval on the same check.
+CREATE FUNCTION guard_commercial_location() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE heading text := NEW.commercial->>'street_label';
+        resolved text;
+        edition text;
+        address_check text;
+BEGIN
+ IF heading IS NULL OR NEW.evidence->>'rule' IS DISTINCT FROM 'imot-property-v3'
+   OR NEW.evidence->>'category' NOT IN ('building','address')
+   OR (NEW.observation_id,NEW.checked_at) IS DISTINCT FROM
+      (NEW.commercial_observation_id,NEW.commercial_checked_at) THEN
+   RETURN NEW;
+ END IF;
+ IF NEW.evidence ? 'building' THEN
+    SELECT c.dataset_id,commercial_road_check(heading,b.address) INTO edition,resolved
+    FROM cadastre_current c JOIN cadastre_buildings b USING(dataset_id)
+    WHERE b.building_id=NEW.evidence->>'building';
+    resolved := coalesce(resolved,'unresolved');
+ END IF;
+ IF NEW.evidence ? 'address' THEN
+    address_check := commercial_road_check(heading,NEW.evidence->>'address');
+    IF resolved IS NULL OR resolved='aligned' THEN resolved := address_check; END IF;
+ END IF;
+ IF resolved IS NULL THEN RETURN NEW; END IF;
+ NEW.evidence := NEW.evidence || jsonb_strip_nulls(jsonb_build_object(
+    'property_road',heading,'road_check',resolved,'road_dataset',edition));
+ IF resolved<>'aligned' THEN
+   NEW.evidence := NEW.evidence || '{"category":"conflict"}'::jsonb;
+ END IF;
+ RETURN NEW;
+END $$;
+CREATE TRIGGER check_commercial_location BEFORE INSERT OR UPDATE OF evidence,commercial
+ ON listing_location_evidence FOR EACH ROW EXECUTE FUNCTION guard_commercial_location();
 
 -- Source values always win. On disagreement expose only a conflict flag.
 -- A stale or missed observation must not inherit any detail fields.
