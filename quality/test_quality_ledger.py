@@ -8,7 +8,7 @@ import unittest
 from cohorts import assignment, digest, key, read, shop, validation
 from history import health, timeline
 from identity import benchmark as hidden_ids
-from links import pairs, temporal
+from links import older_floor_check, pairs, temporal
 from metrics import compress, expand, fields, score
 from projection import expected, payload
 from study import anonymize, bind, separate_cards
@@ -35,6 +35,23 @@ def checked(**kwargs):
 
 
 class TestQuality(unittest.TestCase):
+    def test_historical_pair_diagnostic_changes_no_decisions(self):
+        a, b = ad(), ad(source="address", obs_id=8)
+        current = {key(a): checked()}
+        comparisons = []
+        _, leads = pairs([a, b], comparisons=comparisons, supplements=current)
+        self.assertEqual(len(leads), 1)
+        for level, outcome in ((0, "extra_agree"), (1, "extra_differ"), (None, "still_unknown")):
+            counts = older_floor_check([a, dict(b, floor=level)], comparisons, current)
+            self.assertEqual(counts["consistent"][outcome], 1)
+            self.assertNotIn("supported", counts)
+            self.assertEqual(pairs([a, b], supplements=current)[1], leads)
+            self.assertIsNone(b["floor"])
+        changed = older_floor_check([a, dict(b, floor=0, price="900")], comparisons, current)
+        self.assertEqual(changed["consistent"]["same_terms_on_both"], 0)
+        with self.assertRaises(ValueError):
+            older_floor_check([a, b], comparisons, {key(a): checked(obs_id=99)})
+
     def test_registered_type_disagreement_is_preserved(self):
         stored = ad(location_category="building", registry_road="бул гора")
         for heading, outcome in ((None, "building_no_heading"), ("ул. Гора", "building_road_type_conflict"),

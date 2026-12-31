@@ -12,6 +12,7 @@ No database, browser, credentials, portal requests or third-party modules are ne
 python3 -B quality/metrics.py --check
 python3 -B quality/reading.py | diff -u quality/results/reading.json -
 python3 -B quality/explorer.py > ../Sofia-commercial-evidence.html
+python3 -B quality/explorer.py --controls > ../Sofia-control-scores.json
 ```
 
 [observations.json](results/observations.json) contains grouped frequency cells with symbolic equality indicators for street names. Each row represents its encoded count, with neither IDs nor addresses. [metrics.py](metrics.py) expands those counts and reruns the same decisions for each stage. The headline is `combined.inventory.field_stages.undisputed_structured`. The pilot is `combined.pilot`. `combined.matched` restricts coverage to stable checks. `matched_floor` and `matched_vat` always use matched labels, even on an inventory-wide row. `latest` is the earlier 390-attempt experiment. `separate_cards` is a disjoint, incomplete-payload sensitivity check. None of these cohorts should be summed.
@@ -32,7 +33,9 @@ quality/integration.sh
 
 The Python checks replay all synthetic challenges and both test suites. The database script creates its own loopback-only, marked, disposable PostGIS 16 instance and removes it on exit. Go tests run serially across packages. No supplied production database URL is needed. The database suite also takes two invented ads with the same numeric ID through the real Python batch reader, Go writer, migrations and HTTP detail responses. It checks removals, missed scans and separation of the two markets. The application version of the migration, gallery storage, current view, exact SQL projection, withdrawals, grouping and data-validation cases are tested separately from the benchmark.
 
-Open the generated HTML file directly. Its six samples and eight evidence rules use anonymous results only. The optional browser check is `node quality/explorer-smoke.mjs ../private/browser ../Sofia-commercial-evidence.html`. It runs 192 evidence selections and 148 historical scan checks across four widths and fails on unexpected network access.
+Open the generated HTML file directly. Its six samples and eight evidence rules use anonymous results only. The optional browser check is `node quality/explorer-smoke.mjs ../private/browser ../Sofia-commercial-evidence.html`. It runs 192 evidence selections, 148 historical scan checks and 56 synthetic comparisons across four widths and fails on unexpected network access.
+
+The control scores separately report coverage (claims made / cases), decision accuracy (true positives plus true negatives / cases), precision (true positives / claims), recall (true positives / expected positives) and false positive rate (false positives / expected negatives). No reader or no denominator gives a null. These are rates for deliberately challenging examples. They do not predict the error rate on unsampled listings.
 
 [controls.py](controls.py) reconstructs the original parser, pre-reveal checkpoint and intermediate releases from Git in isolated Python processes. [first-freeze.diff](review/first-freeze.diff) restores the initial reader from the committed checkpoint. Checksums cover the initial files, [sealed cases](review/sealed.py), [coded windows](review/grammar.json) and pre-review [context scorer](grammar.py). Subsequent replays after looking at failures are regression tests. `quality/verify.sh --scores` runs only the public field recomputation.
 
@@ -88,7 +91,7 @@ quality/replay.sh "$out" \
 "$PYTHON" -B quality/check.py "$out"
 ```
 
-The final glob must expand to exactly one path. See [snapshot hashes](inputs/snapshots.sha256) for role order and [reference digests](inputs/references.sha256) for the exact release files. The full comparator verifies both input manifests, all 15 copied check ledgers, [31 derived files](inputs/derived.sha256), all 27 JSON outputs and both private queues. The five optional reference files are fingerprinted at start and finish. An intentionally reduced run will differ. Score checks use bytes to catch denominator, field, formatting or ordering changes without printing sensitive contents. The network-isolated restore image in the reference run was `postgis/postgis:18-3.6` at digest `sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4`.
+The final glob must expand to exactly one path. See [snapshot hashes](inputs/snapshots.sha256) for role order and [reference digests](inputs/references.sha256) for the exact release files. The full comparator verifies both input manifests, all 15 copied check ledgers, [34 derived files](inputs/derived.sha256), all 28 JSON outputs and both private queues. The five optional reference files are fingerprinted at start and finish. An intentionally reduced run will differ. Score checks use bytes to catch denominator, field, formatting or ordering changes without printing sensitive contents. The network-isolated restore image in the reference run was `postgis/postgis:18-3.6` at digest `sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4`.
 
 * `LEDGERS` is a private directory of coded sample observations, including the frozen controls, revisits, cards and grammatical tags. [Expected counts and hashes](inputs/inputs.json). The script copies only named files to `checks/`, checks for concurrent changes and validates membership, observation, scope and age. It does not retrieve old pages.
 * `ARCHIVE` must be the private research `lonctus.history.v1` release with a manifest and verified capture and observation tables. The combined 503-attempt study requires both this and the complete ledgers. The archival join excludes the source application's own copies.
@@ -100,7 +103,24 @@ The final glob must expand to exactly one path. See [snapshot hashes](inputs/sna
 * [projection.py](projection.py) creates an isolated shadow schema, shifts both clocks by the same amount, applies the real migration and gallery statement and rolls back. [api.py](api.py) exports compiled Go SQL through a test-only hook. The database never receives original page HTML. No run publishes locations.
 * [upgrade.py](upgrade.py) shadows the entire old evidence table and verifies the candidate fingerprints, the effect of the upgrade on street clues and another legacy write. [releases.py](releases.py) uses the current files and the pinned pre-review revision `21f587e0aa94d8968a91a4c61ce3d42bae355c89`. The two [release comparisons](results/releases.json) run in temporary, rolled-back schemas. The ordinary integration test also exercises a rollback with a legacy approval and two simultaneous PostgreSQL sessions. All approvals, edition changes and release actions in these tests involve invented claims.
 
+### Additional backups
+
+The optional [comparison](mirrors.py) checks for further records in five other local backups. It streams the selected tables from read-only mounts through `pg_restore` in containers with networking disabled. It compares column lists and the multiset of row digests, including repeated rows. No SQL runs. The [expected results](inputs/optional-copies.json) include one truncated input, excluded in its entirety. This comparison is separate from the five-backup replay. Keep the same argument order when using `--check`.
+
+```sh
+"$PYTHON" -B quality/mirrors.py --check \
+  ../../../backups/geopulse-before-business-selector-20261230-152026.dump \
+  ../../../backups/pi-consolidation-*/staged.dump \
+  ../../../backups/geopulse_20260413_111450.dump \
+  ../../../backups/geopulse_20260413_111452.dump \
+  ../../../backups/geopulse.dump \
+  ../../../backups/pi-20261216/pre-deploy.dump \
+  ../../../backups/pi-consolidation-*/rehearsal.dump
+```
+
 ### Missing scan membership
+
+The [field continuity test](REPORT.md#what-a-previous-observation-can-predict) uses [direct observations](continuity.sql) for the active inventory in each of the three main backups. It hides the last floor, VAT and position separately. The output shows two seven-day cutoffs. A reused observation does not reset its timestamp. The protected intermediate files contain observation keys and ordinal equality codes for positions and terms. They omit all point coordinates and URLs.
 
 The [historical comparison](REPORT.md#recovering-missing-scan-membership) uses [membership.sql](membership.sql) and [membership.py](membership.py). These stream each backup's run records, observation digests, events and last-seen clocks. The original historical results remain in `timeline.json`. The [additional comparison](results/membership.json) contains the independently recovered sets as aggregates, the comparison with masked reuse lists and bounds on every incomplete scan. A single-backup replay can recover the 19 December complement. Both exact 22 December checkpoints need the matching earlier backup.
 

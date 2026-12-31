@@ -112,3 +112,23 @@ I then compared `d2d8a7a` with `b70cf05` on 66 visibility and identity controls.
 A further 50 cases tested conflicting structured offers and notices. Starting from `b70cf05`, I reproduced a drop from 24 false assertions to zero among 30 negative cases. Both versions retained 19 of 20 intended positives. A cancelled meeting mentioned in the description still caused the reader to withhold the building claim. The conservative rule also withholds evidence when an additional structured offer cannot be identified clearly. Both earlier suites of 45 and 66 cases still passed after this change.
 
 I checked the later visit against the original 40 observations, evenly split between rentals and sales. Only 38 had paired readings. Two unavailable pages supplied no comparison. The coded results showed no change between `924665b` and `d2d8a7a` on those 38. Both agreed with 32 recorded floor labels, 38 VAT treatments and 13 headings. Neither supplied a construction year. These are readings of the same publisher's pages. Without the original HTML, the coded records cannot test subsequent markup changes.
+
+## Historical agreement across collectors
+
+I rebuilt the three active commercial cohorts from the isolated databases and masked each final direct reading in turn. All 90 comparisons agreed with the report across three snapshots, two cohorts, three fields and five rules. The latest snapshot had 7,283 offers and 16,895 direct observations. Measuring the seven days before the last sighting instead of the final direct observation reduced eligible floor estimates from 3,268 to 261 and VAT estimates from 3,271 to 220. Every difference involved Imot rentals or sales. This measures agreement with saved readings. It uses current listing terms and cannot establish a property's floor or location.
+
+In one history, two Address scans roughly nine minutes apart on 17 December shared 48 offers with unchanged non-floor fields. Floor coverage rose from 13 to 31. All 18 additions had unchanged map points and 12 indicated ground level. All 18 were blank in 20 earlier scans and consistent across the next ten including the change. Of 46 offers with stable terms across that history and the latest snapshot, 17 lost a floor, including 11 ground levels. Sixteen of the losses came from those 18 additions. The histories overlap and cannot identify the cause of the switch.
+
+## Floor, map and cache controls
+
+Against `18a1934`, I reproduced a fall from 54 false assertions to zero in 66 negative collector tests. Both readers retained 31 positives. My separate 70 examples found a conflicting map declaration. After the fix, false assertions fell from 35 to zero in 56 negatives with all 14 positives retained. I also checked 14 alternative coordinate labels. Each could veto a conflicting value and none could supply a missing primary value.
+
+Against `d9bda14`, the revised cache passed all 17 tests. False assertions fell from five to zero in nine negatives. Correct readings rose from four to eight in eight positives. These synthetic suites overlap and include cases disclosed during development. They cannot establish live error rates.
+
+## Earlier floors in cross-portal comparisons
+
+I rebuilt the 80 rental pairs within the area and price tolerances from the 30 December inventory and the combined checks. Membership matched the blinded form. I recovered the same 34 review leads and the same 13 with additional support before consulting earlier floors. I kept those decisions fixed.
+
+One earlier copy had stable terms on both sides for 74 pairs. Current floors agreed in 11 and differed in 13. Earlier floors allowed eight more agreements and 18 more differences, leaving 24 unresolved. The other copy had stable terms for all 80 but supplied no additional comparisons. Just two of the 34 leads gained a comparison. Both agreed.
+
+The 26 additional comparisons used only six earlier Address ads against 26 distinct counterpart ads. Three earlier ads produced both outcomes. One accounted for 14 comparisons and 13 of the 18 differences. Omitting it leaves seven agreements and five differences. These counts cannot establish how often ads describe the same unit or whether any map point is correct.

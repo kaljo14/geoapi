@@ -10,6 +10,22 @@ const { chromium } = createRequire(resolve(process.argv[2], 'package.json'))('pl
 const report = pathToFileURL(resolve(process.argv[3])).href
 const scores = JSON.parse(readFileSync(new URL('results/outcomes.json', import.meta.url))).combined
 const membership = JSON.parse(readFileSync(new URL('results/membership.json', import.meta.url)))
+const trials = JSON.parse(readFileSync(new URL('results/regressions.json', import.meta.url)))
+function expected(table) {
+  if (!table) return Array(5).fill('—')
+  const marks = { TP: 0, FP: 0, TN: 0, FN: 0 }
+  for (const [family, entries] of Object.entries(table)) {
+    for (const [key, n] of typeof entries === 'number' ? [[family, entries]] : Object.entries(entries)) {
+      const label = key.split('_').at(-1)
+      assert.ok(label in marks)
+      marks[label] += n
+    }
+  }
+  const { TP: hit, FP: wrong, TN: withheld, FN: miss } = marks
+  const total = hit + wrong + withheld + miss
+  return [[hit+wrong,total],[hit+withheld,total],[hit,hit+wrong],[hit,hit+miss],[wrong,wrong+withheld]]
+    .map(([n, d]) => d ? n + ' / ' + d + ' ' + (n / d * 100).toFixed(1) + '%' : '—')
+}
 const dates = Object.values(membership.sources).flatMap(source => source.history)
   .sort((a,b) => a.observed.localeCompare(b.observed))
 const eligible = {pilot: 5, inventory: 42, rent: 42, sale: 0, matched: 0, attempted: 0}
@@ -29,6 +45,7 @@ try {
   })
   let cases = 0
   let scans = 0
+  let groups = 0
   for (const width of [320, 390, 740, 1280]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto(report)
@@ -61,6 +78,26 @@ try {
     await page.locator('#earlier').click()
     assert.equal(await page.locator('#scan').inputValue(), String(dates.length - 2))
     await page.locator('#scan').selectOption({index: 0})
+    const options = await page.locator('#challenge option').evaluateAll(nodes => nodes.map(n => n.value))
+    assert.deepEqual([...options].sort(), Object.keys(trials).sort())
+    assert.ok(await page.locator('#prevTest').isDisabled())
+    for (const [i, code] of options.entries()) {
+      if (i) await page.locator('#nextTest').click()
+      assert.equal(await page.locator('#challenge').inputValue(), code)
+      const results = trials[code]
+      const original = expected(results.before)
+      const updated = expected(results.after || results)
+      const got = await page.locator('#decisions tr').evaluateAll(rows => rows.map(row =>
+        Array.from(row.cells).slice(1).map(cell => cell.textContent)))
+      assert.deepEqual(got, original.map((v, j) => [v, updated[j]]))
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth &&
+        Array.from(document.querySelectorAll('#decisions td')).every(c => c.scrollWidth <= c.clientWidth + 1)))
+      groups++
+    }
+    assert.ok(await page.locator('#nextTest').isDisabled())
+    await page.locator('#prevTest').click()
+    assert.equal(await page.locator('#challenge').inputValue(), options.at(-2))
+    await page.locator('#challenge').selectOption({index: 0})
     for (const [scope, sample] of Object.entries(scores)) {
       await page.locator('#scopes button[value="' + scope + '"]').click()
       for (const [i, rule] of stages.entries()) {
@@ -82,7 +119,8 @@ try {
     }
   }
   assert.deepEqual(errors, [])
-  console.log(cases + ' evidence selections and ' + scans + ' historical scan checks passed across four widths.')
+  console.log(cases + ' evidence selections, ' + scans + ' historical scans and ' + groups +
+    ' synthetic comparisons passed across four widths.')
 } finally {
   await browser.close()
 }

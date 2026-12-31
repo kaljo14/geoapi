@@ -76,6 +76,12 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600}
 .scans .source td:nth-child(3){font-weight:620;color:var(--accent)}
 .scans .source td:last-child{color:var(--warn)}
 .scans .stage{margin-bottom:10px}
+.challenges .source td:last-child{font-weight:620;color:var(--accent)}
+.challenges .source td:nth-child(2){color:var(--mid)}
+.challenges .source td span{display:inline-block;min-width:3.7em;font-weight:450;font-size:.81rem}
+.challenges .source tr:last-child td:nth-child(2){color:var(--warn)}
+.challenges .source .rate{white-space:nowrap}
+#challengeNote{line-height:1.5;color:var(--ink)}
 footer{padding:6px 0 25px;line-height:1.55}
 .noscript{padding:16px;background:#fff2cf}
 @media(max-width:980px){
@@ -177,6 +183,27 @@ footer{padding:6px 0 25px;line-height:1.55}
 <p>The private queues cover <strong>@@CASES@@ offers and @@LEADS@@ possible pairs</strong>. Recheck identity, date and source before acting. The replay has made no production changes and sent no inquiries.</p>
 </section>
 </div>
+<section class="sheet scans challenges">
+<div class="metrics">
+<div class="cell">
+<span class="minor">Synthetic stress tests</span>
+<h2>Which claims did the reader withhold?</h2>
+<p class="note">Each test has a known answer. A false positive is a claim that should have been withheld. Several tests use similar examples. Their rates cannot estimate the error rate of live listings.</p>
+<label for="challenge">Test group</label>
+<div class="stage">
+<button id="prevTest" aria-label="Previous test group">←</button>
+<select id="challenge">@@CHALLENGES@@</select>
+<button id="nextTest" aria-label="Next test group">→</button>
+</div>
+<p id="challengeNote" class="note" aria-live="polite"></p>
+</div>
+<div class="cell source">
+<h2 id="testCount"></h2>
+<table aria-label="Decisions on labelled test cases"><thead><tr><th>Measure</th><th>Before</th><th>After</th></tr></thead>
+<tbody id="decisions"></tbody></table>
+<p class="note">Accuracy counts both correct claims and correct refusals. Precision counts correct claims among those made. The last row uses only cases that should have been refused.</p>
+</div></div>
+</section>
 <section class="sheet scans">
 <div class="metrics">
 <div class="cell">
@@ -254,6 +281,43 @@ stage.addEventListener('change',show)
 for (const button of scopes) button.addEventListener('click',()=>{active=button;show()})
 for (const [id,delta] of [['previous',-1],['next',1]]) byId(id).addEventListener('click',()=>{stage.selectedIndex+=delta;show()})
 show()
+const matrices=@@MATRICES@@
+const challenge=byId('challenge')
+function fractions([tp,fp,tn,fn]) {
+  const total=tp+fp+tn+fn
+  return [[tp+fp,total],[tp+tn,total],[tp,tp+fp],[tp,tp+fn],[fp,fp+tn]]
+}
+function showTest() {
+  const index=challenge.selectedIndex
+  byId('prevTest').disabled=index===0
+  byId('nextTest').disabled=index===matrices.length-1
+  byId('challengeNote').textContent=challenge.selectedOptions[0].dataset.caption
+  const [before,after]=matrices[index].map(record=>record&&fractions(record))
+  byId('testCount').textContent=count(after[0][1])+' test cases'
+  const list=byId('decisions')
+  list.replaceChildren()
+  const names=['Claims made','Accuracy','Precision','Valid claims kept','False positives']
+  for (const [i,name] of names.entries()) {
+    const row=list.insertRow()
+    row.insertCell().textContent=name
+    for (const [j,scores] of [before,after].entries()) {
+      const cell=row.insertCell()
+      cell.dataset.title=j?'After':'Before'
+      if (!scores||!scores[i][1]) {cell.textContent='—';continue}
+      const [a,b]=scores[i]
+      const numbers=document.createElement('bdi')
+      numbers.className='rate'
+      numbers.textContent=count(a)+' / '+count(b)+' '
+      const percentage=document.createElement('span')
+      percentage.textContent=(a/b*100).toFixed(1)+'%'
+      numbers.append(percentage)
+      cell.append(numbers)
+    }
+  }
+}
+challenge.addEventListener('change',showTest)
+for(const [id,delta] of [['prevTest',-1],['nextTest',1]]) byId(id).addEventListener('click',()=>{challenge.selectedIndex+=delta;showTest()})
+showTest()
 const bounds=@@BOUNDS@@
 const scan=byId('scan')
 function showScan() {

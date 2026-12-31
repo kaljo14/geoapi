@@ -188,13 +188,70 @@ def pairs(rows, *, supplements=None, histories=(), comparisons=None):
     return counts, leads
 
 
+def older_floor_check(previous, comparisons, selected):
+    """Diagnostic agreement only. Do not write to the candidate set or its evidence."""
+    earlier = {key(r): r for r in previous}
+    totals = defaultdict(Counter)
+    contributors = defaultdict(lambda: defaultdict(Counter))
+    for pair, decision in comparisons:
+        groups = ["near", "exact" if decision["exact"] else "not_exact"]
+        groups.extend(flag for flag in ("isolated", "consistent", "supported") if decision[flag])
+        for group in groups:
+            totals[group]["pairs"] += 1
+        if not all(stable(earlier.get(key(r)), r) for r in pair):
+            continue
+        current, historical = [], []
+        added = []
+        disputed = False
+        for row in pair:
+            k = key(row)
+            note = selected.get(k, {})
+            if note and (note.get("obs_id") != row["obs_id"] or key(note) != k):
+                raise ValueError("unmatched pair observation")
+            saved = row["floor"]
+            detail = note.get("floor", {})
+            value = detail.get("value") if detail.get("status") == "structured" else None
+            disputed |= detail.get("status") == "conflict" or (value is not None and saved not in (None, value))
+            label = saved if saved is not None else value
+            current.append(label)
+            prior = earlier[k]["floor"]
+            if label is None and prior is not None:
+                added.append(k)
+            historical.append(prior if label is None else label)
+        if disputed:
+            outcome = "current_conflict"
+        elif None not in current:
+            outcome = "current_agree" if current[0] == current[1] else "current_differ"
+        elif None in historical:
+            outcome = "still_unknown"
+        else:
+            outcome = "extra_agree" if historical[0] == historical[1] else "extra_differ"
+        for group in groups:
+            totals[group]["same_terms_on_both"] += 1
+            totals[group][outcome] += 1
+            if outcome in ("extra_agree", "extra_differ"):
+                for k in added:
+                    contributors[group][k][outcome] += 1
+    for group, counts in totals.items():
+        counts["earlier_ads_used"] = len(contributors[group])
+        counts["earlier_ads_with_both_outcomes"] = sum(len(v) == 2 for v in contributors[group].values())
+        # A repeated advertisement can dominate the disagreement count.
+        used = list(contributors[group].values())
+        counts["most_comparisons_per_earlier_ad"] = max((sum(v.values()) for v in used), default=0)
+        counts["most_disagreements_per_earlier_ad"] = max((v["extra_differ"] for v in used), default=0)
+    return totals
+
+
 def benchmark(history, latest, extra):
     selected = {k: v for k, v in extra.items() if v["result"] == "matched"}
+    comparisons = []
+    with_checks, _ = pairs(latest, supplements=selected, histories=history, comparisons=comparisons)
     return {
         "older": [pairs(entries)[0] for entries in history],
         "continuity": [temporal(entries, latest) for entries in history],
         "latest": pairs(latest, histories=history)[0],
-        "with_matched_structured": pairs(latest, supplements=selected, histories=history)[0],
+        "with_matched_structured": with_checks,
+        "older_floor_diagnostic": [older_floor_check(entries, comparisons, selected) for entries in history],
         "links_confirmed": None, "unit_accuracy": None, "transfers": 0,
     }
 

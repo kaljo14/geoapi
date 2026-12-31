@@ -82,6 +82,11 @@ for db in "${dbs[@]}"; do
     fi
     query_db "$db" -v clue="$clue" < quality/snapshot.sql > "$out/$db.v2.jsonl"
     query_db "$db" < quality/review/reproduce.sql > "$out/$db.reviewer.txt"
+    case "$db" in
+        quality|early|prior)
+            "$python" -B quality/continuity.py --sql "$out/$db.v2.jsonl" |
+                query_db "$db" > "$out/$db.continuity.jsonl" ;;
+    esac
 done
 query_db quality < quality/review/availability.sql > "$out/availability.txt"
 query_db quality < quality/reference.sql > "$out/refs4.jsonl"
@@ -131,6 +136,7 @@ if cmp -s "$out/snapshots.sha256" quality/inputs/snapshots.sha256; then
     "$python" -B quality/review/scan_ambiguity.py --container "$cid" > "$out/ambiguity.txt"
 fi
 query_db quality < quality/legacy.sql | "$python" -m json.tool --sort-keys --indent 2 > "$out/results/legacy.json"
+"$python" -B quality/continuity.py "$out" > "$out/results/continuity.json"
 if [[ -f "$out/road-types.jsonl" ]]; then
     "$python" -B quality/roadcheck.py --report "$out" > "$out/results/road-types.json"
 fi

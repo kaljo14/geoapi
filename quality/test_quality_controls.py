@@ -8,12 +8,61 @@ import unittest
 
 from address import Result, consensus
 from combined import combine
+from explorer import compare_challenges, decisions
+from mirrors import copy_sets
 from overture import place_key, validated
 from reading import compare, frozen
 from units import Unit, challenge, judge, run
 
 
+class BackupComparison(unittest.TestCase):
+    header = b"COPY public.adres_locations (id, value) FROM stdin;\n"
+    rows = (b"1\tone\n", b"2\ttwo\n")
+    end = b"\\.\n"
+
+    def test_require_exact_columns_and_multiset_but_ignore_order(self):
+        def table(rows, header=self.header):
+            return copy_sets(header + b"".join(rows) + self.end, ("adres_locations",))
+
+        reference = table(self.rows)
+        self.assertEqual(reference["adres_locations"][0], 2)
+        self.assertEqual(reference, table(reversed(self.rows)))
+        self.assertNotEqual(reference, table(self.rows * 2))
+        self.assertNotEqual(reference, table(self.rows[:1] * 2))
+        self.assertNotEqual(reference, table(self.rows, self.header.replace(b"value", b"amount")))
+        self.assertEqual(table(())["adres_locations"][0], 0)
+
+    def test_reject_incomplete_unknown_or_duplicate_tables(self):
+        prefix = self.header + self.rows[0]
+        complete = prefix + self.end
+        for data in (prefix, prefix + complete, complete * 2, complete.replace(b"adres_locations", b"other")):
+            with self.assertRaises(ValueError):
+                copy_sets(data, ("adres_locations",))
+
+
 class CoverageControls(unittest.TestCase):
+    def test_synthetic_decision_denominators(self):
+        trial = decisions({"one_TP": 6, "two_FP": 2, "one_TN": 2, "three_FN": 2})
+        self.assertEqual(trial["cases"], 12)
+        self.assertEqual(trial["assertion_coverage"], 0.666667)
+        self.assertEqual(trial["decision_accuracy"], 0.666667)
+        self.assertEqual(trial["precision"], 0.75)
+        self.assertEqual(trial["recall"], 0.75)
+        self.assertEqual(trial["false_positive_rate"], 0.5)
+        self.assertIsNone(decisions({"one": {"TN": 4}})["precision"])
+        with self.assertRaises(ValueError):
+            decisions({"unexpected": 1})
+
+    def test_no_invented_predecessor_and_fixed_test_population(self):
+        trial = json.loads((Path(__file__).parent / "results/regressions.json").read_text())
+        report = compare_challenges(trial)
+        self.assertIsNone(report["new_fields_only"]["before"])
+        self.assertEqual(report["reviewer"]["before"]["FP"], 25)
+        self.assertEqual(report["reviewer"]["after"]["FN"], 2)
+        trial["terms"]["after"]["floor_FP"] = 1
+        with self.assertRaises(ValueError):
+            compare_challenges(trial)
+
     def test_blind_context_scores_match_frozen_inputs(self):
         baseline = Path(__file__).parent / "results/reading.json"
         self.assertEqual(compare(frozen()), json.loads(baseline.read_text()))

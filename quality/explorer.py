@@ -1,11 +1,12 @@
 """Build a self-contained HTML reader from aggregate counts, without network I/O."""
 import argparse
+from collections import Counter
 from datetime import datetime
 from html import escape
 import json
 from pathlib import Path
 
-from metrics import STAGES, compute
+from metrics import STAGES, compute, ratio
 
 HERE = Path(__file__).resolve().parent
 SCOPES = (
@@ -26,6 +27,27 @@ STEPS = (
     ("Screen saved values", "Hide disputed saved values. This experiment still includes provisional text."),
     ("Structured, undisputed", "Keep undisputed saved fields and new structured evidence. Withhold text-only claims."),
 )
+CHALLENGES = {
+    "reviewer": ("Initial independent review", "The reviewer supplied examples before seeing the results. "
+                 "Two valid level phrases remain withheld because they refer to a different type of space in a shop ad."),
+    "common": ("Original collector tests", "Five portals. Includes floors, map widgets and competing addresses."),
+    "new_fields_only": ("New detail fields", "The original release had no equivalent reader. "
+                        "A missing comparison is shown as a dash."),
+    "context": ("Bulgarian context", "Check negation, ranges, boilerplate and which premises a statement describes."),
+    "availability": ("Availability and streets", "A different or unavailable property must not supply a street."),
+    "terms": ("Price and VAT", "Check periods, competing amounts and which price a tax note applies to."),
+    "transfer": ("Sales with a tenant", "A leased space may be for sale even when it cannot be rented again."),
+    "binding": ("Transaction and layout", "These cases include repeated keys, different transaction types and "
+                "hidden price terms. The duplicate-key subset scores the commercial fields only."),
+    "visibility": ("Visible contradictions", "A hidden element must not erase a visible withdrawal or a conflicting label."),
+    "independent": ("Independent page checks", "The reviewer tested the terms and location readers together."),
+    "graph": ("Nested offers", "A second structured offer can disqualify an apparent match. Both readers also "
+              "withhold a valid building mentioned after a cancelled meeting."),
+    "secondary": ("Five portal layouts", "Hidden or partial floors, ambiguous maps and incompatible offer identities."),
+    "portals": ("Independent portal checks", "Includes a map with different latitudes in two attributes."),
+    "cache": ("Address detail cache", "An unwritable cache should not discard a valid reading. "
+              "An outdated or wrong-offer cache entry must not supply a floor."),
+}
 
 
 def count(n):
@@ -36,6 +58,52 @@ def count(n):
 
 def display(n):
     return f"{count(n):,}"
+
+
+def decisions(table):
+    """Reduce assertion-level outcomes without pooling the overlapping test suites."""
+    marks = Counter()
+    for family, outcomes in table.items():
+        if isinstance(outcomes, dict):
+            marks.update({k: count(v) for k, v in outcomes.items()})
+        else:
+            marks[family.rsplit("_", 1)[-1]] += count(outcomes)
+    if not marks or set(marks) - {"TP", "FP", "TN", "FN"}:
+        raise ValueError("unscored test outcome")
+    tp, fp, tn, fn = (marks[k] for k in ("TP", "FP", "TN", "FN"))
+    n = tp + fp + tn + fn
+    return {"cases": n, "TP": tp, "FP": fp, "TN": tn, "FN": fn,
+            "assertion_coverage": ratio(tp + fp, n), "decision_accuracy": ratio(tp + tn, n),
+            "precision": ratio(tp, tp + fp), "recall": ratio(tp, tp + fn), "false_positive_rate": ratio(fp, fp + tn)}
+
+
+def compare_challenges(report):
+    if set(report) != set(CHALLENGES):
+        raise ValueError("challenge index mismatch")
+    result = {}
+    for family in CHALLENGES:
+        data = report[family]
+        before = None if family == "new_fields_only" else decisions(data["before"])
+        after = decisions(data if before is None else data["after"])
+        if before and (before["cases"] != after["cases"] or before["TP"] + before["FN"] != after["TP"] + after["FN"]):
+            raise ValueError("test populations changed")
+        result[family] = {"revision": data.get("revision"), "before": before, "after": after}
+    return result
+
+
+def challenge_controls(report):
+    options, values = [], []
+    for family, data in compare_challenges(report).items():
+        name, note = CHALLENGES[family]
+        revision = data["revision"]
+        if revision is not None:
+            if len(revision) != 40 or set(revision) - set("0123456789abcdef"):
+                raise ValueError("invalid test revision")
+            note += " Earlier revision " + revision[:7] + "."
+        options.append(f'<option value="{family}" data-caption="{escape(note)}">{escape(name)}</option>')
+        values.append([None if table is None else [table[k] for k in ("TP", "FP", "TN", "FN")]
+                       for table in (data["before"], data["after"])])
+    return {"CHALLENGES": "".join(options), "MATRICES": json.dumps(values, separators=(",", ":"))}
 
 
 def scan_controls(report):
@@ -132,6 +200,7 @@ def build(root):
         raise ValueError("worker disagrees with claims")
     words = {
         **scan_controls(load("membership")),
+        **challenge_controls(load("regressions")),
         "ATTEMPTS": display(attempts), "MATCHED": display(pages["matched"]),
         "REFUSED": display(attempts - pages["matched"]), "TOTAL": display(data["inventory"][0]["n"]),
         "SHOP": display(data["pilot"][0]["n"]), "POINTS": display(data["pilot"][0]["pins"]),
@@ -165,4 +234,10 @@ def build(root):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--results", type=Path, default=HERE / "results")
-    print(build(cli.parse_args().results))
+    cli.add_argument("--controls", action="store_true", help="print the before/after assertion scores as JSON")
+    args = cli.parse_args()
+    if args.controls:
+        report = json.loads((args.results / "regressions.json").read_text())
+        print(json.dumps(compare_challenges(report), indent=2, allow_nan=False))
+    else:
+        print(build(args.results))
