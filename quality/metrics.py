@@ -172,6 +172,8 @@ def compute(tables):
             ("pilot", [r for r in rows if r["group"] == "pilot"]),
             ("attempted", [r for r in rows if r["outcome"] != "not_checked"]),
             ("inventory", rows))}
+    if "paired" in tables:
+        result["paired"] = {rev: samples(list(expand(table))) for rev, table in tables["paired"].items()}
     return result
 
 

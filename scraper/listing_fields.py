@@ -29,6 +29,15 @@ def floor_value(value):
     return level
 
 
+def storeys(value):
+    """Building count from a single complete floor label, never a unit level."""
+    if floor_value(value) is not None:
+        total = _FLOOR.fullmatch(clean(value))["total"]
+        if total and int(total) <= 99:
+            return int(total)
+    return None
+
+
 # These describe the advertiser's treatment. "Not charged" does not mean
 # either "included" or "plus VAT" and never changes the legacy VAT field.
 VAT_LABELS = {

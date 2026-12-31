@@ -123,7 +123,7 @@ def property_evidence(doc, url):
     if commercial and not district_agrees(url, locations[0]):
         return {"rule": RULE, "category": "unavailable"}
     text = property_text(doc)
-    if commercial and withdrawn(text):
+    if commercial and withdrawn(text, rental="-dava-pod-naem-" in url):
         return {"rule": RULE, "category": "unavailable"}
     addresses, buildings, points = set(), set(), set()
     # Only the street subfield, never a district or a block number.

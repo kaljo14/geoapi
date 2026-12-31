@@ -22,11 +22,19 @@ FROM addresses s ORDER BY s.id;
 -- A second, commercial-only benchmark with a recorded parent. Do not give
 -- the matcher an entrance, level, unit ID, name or number. Shared registry
 -- origin makes this a consistency test, not independent spatial truth.
-WITH commercial_units AS (
- SELECT u.building_id,u.kind,
+WITH commercial_uses(purpose,sector) AS (VALUES
+ ('За търговска дейност','retail'), ('За офис','office'),
+ ('За склад','storage'), ('За обществено хранене','food'),
+ ('За здравни и социални услуги','health_social'),
+ ('За обслужваща дейност за битови услуги','personal_services'),
+ ('За спортна и развлекателна дейност','sport_leisure'),
+ ('За делова и административна дейност','administrative'),
+ ('За детско заведение','childcare')
+), commercial_units AS (
+ SELECT u.building_id,p.sector AS kind,
    (regexp_match(u.address, '(?:^|, *)((?:ул|бул|пл)[.]? *[^,№]+?) *№ *([^,№]+)(?:,|$)','i')) AS parts
  FROM cadastre_units u JOIN cadastre_current c USING(dataset_id)
- WHERE u.kind='retail' OR u.purpose='За офис'
+ JOIN commercial_uses p ON p.purpose=u.purpose
 )
 SELECT json_build_array('unit',kind,parts[1],parts[2],
    location_street(parts[1]||' №'||parts[2]),building_id)
@@ -40,4 +48,14 @@ WITH supporting AS (
 )
 SELECT json_build_array('support',building_id,parts[1],parts[2])
 FROM supporting WHERE parts IS NOT NULL ORDER BY building_id COLLATE "C",parts;
+-- Two disjoint non-target uses. A garage can have a different building
+-- ID from the unit at the same address. It only contributes to a veto.
+WITH additional AS (
+ SELECT DISTINCT u.building_id,CASE WHEN u.purpose='Гараж' THEN 'garage' ELSE 'studio' END AS role,
+   (regexp_match(u.address, '(?:^|, *)((?:ул|бул|пл)[.]? *[^,№]+?) *№ *([^,№]+)(?:,|$)','i')) AS parts
+ FROM cadastre_units u JOIN cadastre_current c USING(dataset_id)
+ WHERE u.kind='other' AND (u.purpose='Гараж' OR u.purpose LIKE 'Ателие в жилищна%') AND u.address LIKE '%№%'
+)
+SELECT json_build_array('additional',role,building_id,parts[1],parts[2])
+FROM additional WHERE parts IS NOT NULL ORDER BY role,building_id COLLATE "C",parts;
 COMMIT;

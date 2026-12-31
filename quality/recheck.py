@@ -45,6 +45,34 @@ def reference(body, *, numbered=False):
                 result["floor"] = 0 if v == "партер" else -1
             elif re.fullmatch(r"-?\d{1,2}(?:-(?:ви|ри|ти|ми|и))?", v):
                 result["floor"] = int(re.match(r"-?\d+", v)[0])
+        seen = {"Строителство": "construction", "Година на строителство": "year",
+                "ТЕЦ": "tec", "Газ": "gas", "Особености": "features", "Етаж": "floor",
+                "Площ": "area", "Състояние": "condition", "Отопление": "heating"}
+        result["visible"] = [seen.get(s.partition(":")[0].strip(), "other") for s in labels]
+        attrs = {}
+        if result.get("floor") is not None:
+            _, _, number = result["floor_label"].partition(" от ")
+            if number.isascii() and number.isdigit() and 0 < int(number) <= 99:
+                attrs["storeys"] = int(number)
+        for field in ("Строителство", "ТЕЦ", "Газ", "Година на строителство"):
+            values = [s.partition(":")[2].strip().lower() for s in labels if s.startswith(field + ":")]
+            if len(values) != 1:
+                continue
+            value = values[0]
+            if field in ("ТЕЦ", "Газ") and value in ("да", "не"):
+                attrs[seen[field]] = value == "да"
+            if field == "Година на строителство":
+                digits = value.removesuffix(" г.").removesuffix(" г")
+                if digits.isdigit() and len(digits) == 4 and 1800 <= int(digits) <= datetime.now(timezone.utc).year:
+                    attrs["year"] = int(digits)
+            if field == "Строителство":
+                choice = {"тухла": "brick", "панел": "panel", "епк": "epk", "пк": "pk",
+                          "гредоред": "timber", "метална конструкция": "metal"}.get(value)
+                if choice:
+                    attrs["construction"] = choice
+                elif value:
+                    result["visible"].append("other_construction_format")
+        result["attributes"] = attrs
     # The separate sticky panel repeats VAT, not the primary price node.
     notes = [n.get_text(" ", strip=True).lower() for n in soup.select(".contactsBox .PriceInfo")]
     if len(notes) == 1:
@@ -102,6 +130,8 @@ def compare(body, row, *, numbered=False, gallery=photos, detail=commercial_deta
         raise ValueError("primary panel missing")
     if data.get("street_label"):
         result["header"] = data["street_label"].casefold()
+    if data.get("attributes"):
+        result["attributes"] = data["attributes"]
     return dict(result, result="matched", floor=data["floor"], vat=data["vat"], rule=data["rule"],
                 panel={f: panel[f] for f in ("floor", "vat")},
                 cues=screen(property_text(doc), market=row["market"], area=row["area"]))
@@ -153,7 +183,7 @@ def paired(body, row, readers):
 
 
 def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None,
-        final=None, readers=None):
+        final=None, readers=None, archive=None):
     panels = date_streets(rows) if dates else assignment(rows)
     if validation_cards:
         panels = validation(rows, read(validation_cards))
@@ -163,6 +193,9 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
         panels = identity_audit(rows, audit)
     if final:
         panels = final_validation(rows, final)
+    if archive:
+        from archives import release, selection
+        panels = selection(release(archive[0])[0], rows, archive[1])
     selected = [(name, r) for name, items in panels.items() for r in items]
     if revisit:
         first = {key(r): r for r in read(revisit)}
@@ -214,6 +247,8 @@ if __name__ == "__main__":
     mode.add_argument("--follow-up", type=Path, help="private ledger directory, targeted post-freeze quality checks")
     mode.add_argument("--identity-audit", type=Path, help="private ledgers for small availability/identity regression")
     mode.add_argument("--final-validation", type=Path, help="private ledgers to exclude from fresh final checks")
+    mode.add_argument("--archive-validation", type=Path, nargs=2, metavar=("RELEASE", "LEDGERS"),
+                      help="unseen Imot shops with stable terms in the historical research release")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
@@ -226,4 +261,4 @@ if __name__ == "__main__":
     else:
         run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, revisit=args.revisit,
             dates=args.date_streets, validation_cards=args.validation_cards, follow=args.follow_up,
-            audit=args.identity_audit)
+            audit=args.identity_audit, archive=args.archive_validation)

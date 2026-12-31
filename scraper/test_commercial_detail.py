@@ -66,9 +66,27 @@ class CommercialDetailTests(unittest.TestCase):
         self.assertEqual(result["commercial"], {
             "rule": "imot-commercial-v1", "kind": "Магазин", "district": "Център",
             "price": "1100.00", "area": "52.50", "floor": {"status": "structured", "value": 0},
+            "attributes": {"storeys": 6},
             "vat": {"status": "structured", "value": "not_charged"}})
         self.assertNotIn("Грешна", str(result))
         self.assertNotIn("Тайна", str(result))
+
+    def test_building_attributes_remain_distinct(self):
+        fields = """<div>Строителство: <strong>Тухла</strong></div>
+            <div>Година на строителство: <strong>1998 г.</strong></div>
+            <div>ТЕЦ: <strong>Не</strong></div><div>Газ: <strong>Да</strong></div>"""
+        result = parse("1-ви от 12", extra_fields=fields)["commercial"]
+        self.assertEqual(result["floor"]["value"], 1)
+        self.assertEqual(result["attributes"], {"storeys": 12, "construction": "brick",
+                                               "year": 1998, "gas": True, "tec": False})
+        for extra in (fields + fields, fields.replace("<strong>", "<strong hidden>"),
+                      fields.replace("</strong>", "</strong> или друго"),
+                      fields.replace("1998", "2999").replace("Тухла", "Тухла или ЕПК")
+                      .replace("Не", "Не е уточнено").replace("Да", "Да след година")):
+            self.assertNotIn("attributes", parse(None, extra_fields=extra)["commercial"])
+        self.assertNotIn("attributes", parse("Партер от 200")["commercial"])
+        self.assertNotIn("attributes", parse("7-ми от 4")["commercial"])
+        self.assertNotIn("attributes", parse("1-ви от 3", body="Магазинът е на партер.")["commercial"])
 
     def test_identity_gates(self):
         for changes in ({"sku": "other"}, {"district": "град Пловдив, Център"}, {"key": "other"},
@@ -89,6 +107,32 @@ class CommercialDetailTests(unittest.TestCase):
         info = parse("3-ти от 5", "Цената е без ДДС", key=key, url=url, heading="Продава ОФИС")
         self.assertEqual(info["commercial"]["floor"], {"status": "structured", "value": 3})
         self.assertEqual(info["commercial"]["vat"], {"status": "structured", "value": "excluded"})
+
+    def test_scoped_text_on_sales_and_rentals(self):
+        key = "1o" + "0" * 14 + "2"
+        url = f"https://www.imot.bg/obiava-{key}-prodava-ofis-grad-sofiya-tsentar"
+        sale = dict(key=key, url=url, heading="Продава ОФИС")
+        for statement in ("Офисът е отдаден под наем. Наемът е без ДДС.",
+                          "Върху наема не се начислява ДДС.", "Наемната цена е без ДДС."):
+            record = parse(None, None, statement, **sale)["commercial"]
+            self.assertNotIn("value", record["vat"])
+        self.assertNotIn("commercial", parse(body="Офисът вече не се продава.", **sale))
+        self.assertNotIn("commercial", parse(body="Магазинът вече е отдаден под наем."))
+        for text, kind, expected in (("Заведението е на партер.", "Заведение", 0),
+                                     ("Складът е в сутерен.", "Склад", -1)):
+            self.assertEqual(text_signals(text, kind=kind)[0], {expected})
+            self.assertNotIn("value", parse(None, None, text)["commercial"]["floor"])
+            self.assertEqual(parse("1", None, text)["commercial"]["floor"]["value"], 1)
+
+    def test_price_panel_allowlist(self):
+        for note in ("<span>на</span><span>месец</span>", "<span>/мес.</span>",
+                     '<span>(21,00 €/m<sup>2</sup>)</span><div class="priceHistory priceHistory2">История на цената</div>'):
+            self.assertIn("commercial", parse(extra_price=note))
+        for note in ("<span>на</span><span>ден</span>", "<span>за 6 месеца</span>",
+                     " / неделя", "<span>€ 700</span>", "<small>/ч.</small>"):
+            self.assertNotIn("commercial", parse(extra_price=note))
+        for suffix in (" на ден", " за седмица", " за кв.м.", " /час"):
+            self.assertNotIn("commercial", parse(vat="Цената е с ДДС" + suffix))
 
     def test_header_is_a_street_label_only(self):
         for field, suffix, accepted in [

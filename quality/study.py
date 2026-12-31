@@ -7,11 +7,13 @@ from pathlib import Path
 import re
 
 from address import evaluate, road_slug
-from cohorts import assignment, date_streets, digest, follow_up, key, panels, read, shop, validation
+from cohorts import assignment, date_streets, digest, final_validation, follow_up, key, panels, read, shop, validation
 from geography import summary as map_check
 from history import health, timeline
+from identity import benchmark as hidden_ids
 from links import benchmark as link_check
 from metrics import BINARY, VAT, compress, compute, fields, render
+from streets import benchmark as street_support
 
 STATUSES = {"structured", "text", "conflict", "absent", "unparsed", "ambiguous"}
 LEGACY = re.compile(
@@ -255,6 +257,30 @@ def latest_table(rows, roads, checks):
     return compress(cases)
 
 
+def paired_final(rows, roads, directory, previous):
+    """Same response, three reader revisions. Keep this sample independent."""
+    groups = final_validation(rows, directory)
+    latest = bind(rows, read(directory / "final.jsonl"), groups=groups, require_panel=True)
+    if latest.keys() & previous.keys():
+        raise ValueError("final check overlaps main sample")
+    ads = {key(r): r for r in rows}
+    tables, changes = {}, {}
+    for rev in ("886fbd3", "499aa4b", "3d2d754"):
+        coded = []
+        for item in latest.values():
+            if rev == "3d2d754" or item["result"] in ("unavailable", "different_url"):
+                coded.append(item)
+            else:
+                context = {k: item[k] for k in ("source", "id", "obs_id", "checked_at", "group", "ref")}
+                coded.append(context | item["frozen"][rev])
+        before = bind(rows, coded, groups=groups, require_panel=True)
+        changes[rev] = {field: sum(row.get(field) != latest[k].get(field) for k, row in before.items())
+                        for field in ("result", "floor", "vat", "panel", "header", "page_location")}
+        tables[rev] = compress([anonymize(ads[k], roads, item) for k, item in before.items()])
+    return tables, {"sample_sha256": digest(latest.values()), "changes_from_last": changes,
+                    "outcomes": {g: Counter(latest[key(r)]["result"] for r in group) for g, group in groups.items()}}
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("snapshot", type=Path)
@@ -264,12 +290,13 @@ if __name__ == "__main__":
     cli.add_argument("--early", type=Path)
     cli.add_argument("--ledgers", type=Path)
     cli.add_argument("--osm", type=Path)
+    cli.add_argument("--places", type=Path)
     cli.add_argument("--health", type=Path)
     cli.add_argument("--timeline", type=Path)
     args = cli.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     rows = read(args.snapshot)
-    references, roads = evaluate(args.references, args.osm)
+    references, roads = evaluate(args.references, args.osm, args.places)
     save(args.out, "addresses", references)
     snapshots = {"latest": rows}
     for name in ("early", "prior"):
@@ -278,6 +305,7 @@ if __name__ == "__main__":
     save(args.out, "inventory", {k: inventory(v, roads) for k, v in snapshots.items()})
     if args.osm:
         save(args.out, "geography", map_check(args.osm, rows))
+        save(args.out, "streets", street_support(args.osm, args.references, snapshots))
     details = {}
     if args.ledgers:
         validation_path = args.ledgers / "validation.jsonl"
@@ -290,10 +318,14 @@ if __name__ == "__main__":
             tables["latest"] = latest_table(rows, roads, details)
             study_data["latest_opportunities"] = opportunities(list(details.values()))
             study_data["attempted_sha256"] = digest(details.values())
+            if (args.ledgers / "final.jsonl").exists():
+                tables["paired"], study_data["paired"] = paired_final(rows, roads, args.ledgers, details)
         save(args.out, "observations", tables)
         save(args.out, "outcomes", compute(tables))
         save(args.out, "study", study_data)
     save(args.out, "links", link_check([snapshots[k] for k in ("prior", "early") if k in snapshots], rows, details))
+    if len(snapshots) > 1:
+        save(args.out, "hidden_ids", {k: hidden_ids(v, rows) for k, v in snapshots.items() if k != "latest"})
     if args.health:
         totals, complete = health(args.health)
         save(args.out, "health", totals)

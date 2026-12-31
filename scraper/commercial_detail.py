@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from listing_fields import clean, floor_value, vat_value
+from listing_fields import clean, floor_value, storeys, vat_value
 
 RULE = "imot-commercial-v1"
 KINDS = {
@@ -258,18 +258,24 @@ _LIMITED = re.compile(
 _WITHDRAWAL = re.compile(
     r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
     r"\s+(?:вече\s+)?(?:(?:не\s+е|не\s+са)\s+(?:актуал|налич|свобод)|"
-    r"(?:е\s+)?(?:неактуал|свален|изтек[лъ]|заличен|архивиран|прекратен|оттеглен|отдаден|продаден|резервиран)|"
-    r"не се (?:предлага|отдава|продава|дава под наем))|"
-    r"(?:^|[.!;\n])\s*(?:вече\s+)?(?:отдад[еа]н[ао]? под наем|продаден[ао]?|неактуалн[ао]?|свалена обява)"
+    r"(?:е\s+)?(?:неактуал|свален|изтек[лъ]|заличен|архивиран|прекратен|оттеглен|продаден|резервиран)|"
+    r"не се предлага)|"
+    r"(?:^|[.!;\n])\s*(?:вече\s+)?(?:продаден[ао]?|неактуалн[ао]?|свалена обява)"
     r"\s*(?:[.!;]|$)", re.I)
+_LET = re.compile(
+    r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
+    r"\s+(?:вече\s+)?(?:(?:е\s+)?отдаден|не се (?:отдава|дава под наем))|"
+    r"(?:^|[.!;\n])\s*(?:вече\s+)?отдаден[ао]? под наем\s*(?:[.!;]|$)", re.I)
 
 
-def withdrawn(text):
+def withdrawn(text, *, rental):
     """A positive statement of withdrawal vetoes both terms and location."""
-    return bool(_WITHDRAWAL.search(text))
+    # A tenant in place is compatible with a sale of the property.
+    return bool(_WITHDRAWAL.search(text) or (_LET.search(text) if rental else
+                re.search(r"\b(?:вече\s+)?не се продава\b", text, re.I)))
 
 
-def text_signals(text, *, warnings=False):
+def text_signals(text, *, warnings=False, rental=True, kind=None):
     """Only complete assertions can supply values. Prefixes can veto a label."""
     levels, terms = set(), set()
     if len(text) > 20000 or _NON_CURRENT.search(text) or (not warnings and _LIMITED.search(clean(text))):
@@ -285,6 +291,11 @@ def text_signals(text, *, warnings=False):
             remaining.append(s)
             continue
         if m := (_STATEMENT.match(s) if warnings else _STATEMENT.fullmatch(s)):
+            subject = s.split()[0]
+            if (kind and subject in ("магазинът", "офисът", "складът", "заведението")
+                    and not subject.startswith(clean(kind))):
+                remaining.append(s)
+                continue
             phrase = m["label"] or m["level"]
             word = phrase.split()[0]
             if word in _ORDINAL:
@@ -295,6 +306,8 @@ def text_signals(text, *, warnings=False):
                 levels.add(level)
             s = s[m.end():]
         remaining.append(s)
+        if not rental and re.search(r"\b(?:наем|месеч)", s):
+            continue
         if m := (_VAT.match(s) if warnings else _VAT.fullmatch(s)):
             terms.add("excluded" if m[1] == "без" else "included")
         if s in ("върху наема не се начислява ддс", "върху цената не се начислява ддс",
@@ -333,7 +346,7 @@ def price_notes(price, amount, *, rental):
     notes = []
     pieces = [price.text or ""]
     for child in price:
-        pieces.append(child.tail or "")
+        pieces.extend(("", child.tail or ""))
         if child is amount or not isinstance(child.tag, str) or not whole(child):
             continue
         text = clean(_text(child))
@@ -342,14 +355,18 @@ def price_notes(price, amount, *, rental):
         if "priceHistory" in child.get("class", "").split() and text == "история на цената":
             continue
         if "ддс" in text:
-            if re.search(r"[/€$]|\d+ *(?:мес|ден|час)|седмич|годишн|сезон|дневн|тримесеч|почасов", text):
+            # Unknown labels can be kept as unparsed. Never ignore a
+            # period, amount or measuring unit inside that same element.
+            if re.search(r"[/€$\d]|\b(?:на|за|per)\b|месец|седмиц|годин|час|седмич|годишн|сезон|дневн|"
+                         r"нощув|тримесеч|почасов|кв[.]|daily|annual|monthly|weekly|yearly|hourly", text):
                 return None
             notes.append(text)
             continue
-        pieces.append(text)
-    for piece in map(clean, pieces):
-        if piece and not _RATE.fullmatch(piece) and not (rental and _MONTH.fullmatch(piece)):
-            return None
+        if not _RATE.fullmatch(text):
+            pieces[-2] = text
+    unit = clean(" ".join(pieces))
+    if unit and not (rental and _MONTH.fullmatch(unit)):
+        return None
     return notes
 
 
@@ -359,13 +376,37 @@ def corroborate_vat(title, result):
     if "value" not in result:
         return result
     for box in title.xpath('ancestor::div[@class="contactsBox"][1]'):
-        for node in box.xpath('.//*[@class="PriceInfo"]'):
+        for node in box.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," PriceInfo ")]'):
             if not whole_title(node):
                 continue
             text = _text(node)
             if "ддс" in clean(text) and vat_value(text) != result["value"]:
                 return {"status": "conflict"}
     return result
+
+
+MATERIALS = {"тухла": "brick", "панел": "panel", "епк": "epk", "пк": "pk",
+             "гредоред": "timber", "метална конструкция": "metal"}
+BUILDING_LABELS = {"строителство", "година на строителство", "тец", "газ"}
+
+
+def building_fields(values, level, *, current_year=None):
+    """Only explicit labels. No assumptions about utilities in service or completion."""
+    attributes = {}
+    if level.get("status") == "structured" and (total := storeys(_one(values.get("етаж", [])))):
+        attributes["storeys"] = total
+    for label, field in (("газ", "gas"), ("тец", "tec")):
+        value = clean(_one(values.get(label, [])) or "")
+        if value in ("да", "не"):
+            attributes[field] = value == "да"
+    material = clean(_one(values.get("строителство", [])) or "")
+    if material in MATERIALS:
+        attributes["construction"] = MATERIALS[material]
+    year = clean(_one(values.get("година на строителство", [])) or "")
+    m = re.fullmatch(r"([12][0-9]{3})(?: г\.?)?", year)
+    if m and 1800 <= int(m[1]) <= (current_year or datetime.now(timezone.utc).year):
+        attributes["year"] = int(m[1])
+    return attributes
 
 
 def commercial_detail(doc, url, *, include_text=True):
@@ -392,9 +433,12 @@ def commercial_detail(doc, url, *, include_text=True):
     values = {}
     for n in params.xpath("./div"):
         label = clean(n.text or "").rstrip(":")
-        if label in ("площ", "етаж"):
+        if label in ("площ", "етаж") or label in BUILDING_LABELS:
             strong = _one(n.xpath("./strong"))
             if strong is None or not whole(strong):
+                if label in BUILDING_LABELS:
+                    values.setdefault(label, []).append("")
+                    continue
                 return None
             # A second value can sit in text or a sibling outside <strong>.
             extras = "".join((child.tail or "") + ("" if child is strong or not isinstance(child.tag, str)
@@ -413,15 +457,15 @@ def commercial_detail(doc, url, *, include_text=True):
     if not size or not ask or not re.fullmatch(AMOUNT, listed) or _positive(listed) != ask:
         return None
     description = property_text(doc)
-    if withdrawn(description):
+    if withdrawn(description, rental=code[0] == "2"):
         return None
     if not include_text:
         description = ""
-    levels, terms, multiple = text_signals(description)
+    levels, terms, multiple = text_signals(description, rental=code[0] == "2", kind=kind)
     if values.get("етаж") or notes:
         # A partial or time-limited statement can contradict a label, but
         # cannot become the sole source of a new level or VAT treatment.
-        warning_levels, warning_terms, _ = text_signals(description, warnings=True)
+        warning_levels, warning_terms, _ = text_signals(description, warnings=True, rental=code[0] == "2", kind=kind)
         if values.get("етаж"):
             levels = warning_levels
         if notes:
@@ -431,4 +475,6 @@ def commercial_detail(doc, url, *, include_text=True):
               "vat": corroborate_vat(h1, _resolve(notes, vat_value, terms))}
     if label := street_label(header, url):
         result["street_label"] = label
+    if attributes := building_fields(values, result["floor"]):
+        result["attributes"] = attributes
     return result

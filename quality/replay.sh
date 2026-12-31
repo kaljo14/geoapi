@@ -78,7 +78,7 @@ for db in "${dbs[@]}"; do
     query_db "$db" < quality/review/reproduce.sql > "$out/$db.reviewer.txt"
 done
 query_db quality < quality/review/availability.sql > "$out/availability.txt"
-query_db quality < quality/reference.sql > "$out/refs3.jsonl"
+query_db quality < quality/reference.sql > "$out/refs4.jsonl"
 query_db quality < quality/health.sql > "$out/health.jsonl"
 query_db quality -v clue="$clue" < quality/timeline.sql > "$out/timeline.jsonl"
 if [[ -n "${PBF:-}" ]]; then
@@ -86,21 +86,42 @@ if [[ -n "${PBF:-}" ]]; then
         query_db quality > "$out/geo-osm.jsonl"
     args+=(--osm "$out/geo-osm.jsonl")
 fi
+if [[ -n "${PLACES:-}" ]]; then
+    "$python" -B quality/overture.py --sql "$PLACES" | query_db quality > "$out/places-anchors.jsonl"
+    args+=(--places "$out/places-anchors.jsonl")
+fi
 if [[ -n "${LEDGERS:-}" ]]; then
     args+=(--ledgers "$LEDGERS")
-    for pass in confirmed validation follow-up; do
+    for pass in confirmed validation follow-up identity final; do
         if [[ -s "$LEDGERS/$pass.jsonl" ]]; then
             "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS/$pass.jsonl" |
                 query_db quality > "$out/worker-$pass.jsonl"
         fi
     done
+    if [[ -s "$LEDGERS/follow-up.jsonl" ]]; then
+        "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS" |
+            query_db quality > "$out/worker-latest.jsonl"
+    fi
 fi
-"$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs3.jsonl" "$out/results" \
+"$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs4.jsonl" "$out/results" \
     --health "$out/health.jsonl" --timeline "$out/timeline.jsonl" ${args[@]+"${args[@]}"}
+if [[ -n "${PLACES:-}" ]]; then
+    "$python" -c 'import json,sys; print(json.dumps(json.loads(open(sys.argv[1]).readline()),sort_keys=True,indent=2))' \
+       "$PLACES" > "$out/results/places.json"
+fi
+if [[ -n "${ARCHIVE:-}" ]]; then
+    audit=("$python" -B quality/archives.py "$ARCHIVE" "$out/quality.v2.jsonl")
+    "${audit[@]}" --sql | query_db quality > "$out/archives.jsonl"
+    if [[ -s "${LEDGERS:-$out}/follow-up.jsonl" ]]; then audit+=(--ledgers "$LEDGERS"); fi
+    "${audit[@]}" --street-results "$out/archives.jsonl" > "$out/results/archives.json"
+fi
 if [[ -n "${FRONTEND:-}" ]]; then
-    "$python" -B quality/maps.py "$out" "$FRONTEND" ${FRONTEND_BASE:+"$FRONTEND_BASE"} > "$out/results/maps.json"
+    "$python" -B quality/maps.py "$out" "$FRONTEND" > "$out/results/maps.json"
 fi
 if [[ -n "${LEDGERS:-}" ]]; then
     "$python" -B quality/followup.py "$out" "$LEDGERS" > "$out/results/followup.json"
+    if [[ -s "$LEDGERS/follow-up.jsonl" ]]; then
+        "$python" -B quality/triage.py "$out" --ledgers "$LEDGERS" > "$out/results/triage.json"
+    fi
 fi
 echo "Aggregates are in $out/results. Keep the parent directory private." >&2

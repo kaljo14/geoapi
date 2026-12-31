@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 import sys
 
-from cohorts import digest, follow_up, key, read
+from cohorts import digest, follow_up, identity_audit, key, read
 from metrics import render, score
-from study import bind
+from study import bind, latest_checks
 
 
 def count_cues(records):
@@ -45,14 +45,30 @@ def compare(rows, directory):
     return result
 
 
+def audited(rows, directory):
+    previous = latest_checks(rows, directory)
+    groups = identity_audit(rows, directory)
+    records = bind(rows, read(directory / "identity.jsonl"), groups=groups, require_panel=True)
+    matched = [a for a in records.values() if a["result"] == "matched"]
+    return {"sample_sha256": digest(records.values()), "attempted": len(records), "matched": len(matched),
+            "outcomes": Counter(a["result"] for a in records.values()),
+            "location": Counter(a["page_location"] for a in matched),
+            "changes": {f: sum(previous[key(a)].get(f) != a.get(f) for a in matched)
+                        for f in ("floor", "vat", "header", "page_location")},
+            "checks": {f: score((a.get("header") if f == "street" else a[f].get("value"), a["ref"].get(f))
+                                for a in matched) for f in ("floor", "vat", "street")}}
+
+
 if __name__ == "__main__":
     private = Path(sys.argv[1])
     ledgers = Path(sys.argv[2])
     report = {"worker": {}}
-    for stem in ("confirmed", "validation", "follow-up"):
+    for stem in ("confirmed", "validation", "follow-up", "latest", "final", "identity"):
         path = private / ("worker-" + stem + ".jsonl")
         if path.exists():
             report["worker"][stem] = [json.loads(line) for line in path.read_text().splitlines()]
     if (ledgers / "follow-up.jsonl").exists():
         report["post_freeze"] = compare(read(private / "quality.v2.jsonl"), ledgers)
+    if (ledgers / "identity.jsonl").exists():
+        report["identity_check"] = audited(read(private / "quality.v2.jsonl"), ledgers)
     print(render(report), end="")

@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from address import Registry, Result, evaluate, from_fields, parse, road_slug
+from address import OtherUses, Registry, Result, evaluate, fold, from_fields, parse, road_slug
 from geography import Roads
 
 ONE = "68134.1.1.1"
@@ -45,6 +45,51 @@ class TestRegistry(unittest.TestCase):
         self.ref.add_building(TWO, "гр. София, ул. Тест №1", "ул тест 1", False)
         self.ref.add_support(TWO, "ул. Гора", "12а")
         self.assertEqual(self.ref.review(LABEL), Result("ambiguous"))
+
+    def test_fold_and_cyrillic_suffix_do_not_depend_on_formatting(self):
+        self.assertEqual(parse("ул. Гора №12-А"), parse(LABEL))
+        for title in ('ул. Ген. Майоров', 'улица „Ген. Майоров“', 'ул. Генерал Майоров'):
+            self.assertEqual(fold(title), fold('улица Генерал Майоров'))
+
+    def test_a_garage_can_veto_but_never_confirm(self):
+        self.ref.add_building(TWO, "гр. София, ул. Бор №7", "ул бор 7", False)
+        self.ref.add_support(ONE, "ул. Гора", "12а", role="garage")
+        self.assertIsNone(self.ref.review(LABEL).building)
+        self.ref.add_support(ONE, "ул. Гора", "12а")
+        self.assertEqual(self.ref.review(LABEL).building, ONE)
+        self.ref.add_support(TWO, "ул. Гора", "12а", role="garage")
+        self.assertIsNone(self.ref.review(LABEL).building)
+        with self.assertRaises(ValueError):
+            self.ref.add_support(ONE, "ул. Гора", "12а", role="retail")
+
+    def test_untyped_outline_needs_explicit_unique_local_type(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for near, accepted in (([], False), (["Гора"], False), (["бул. Гора"], False),
+                                   (["улица Гора", "бул. Гора"], False), (["улица Гора"], True)):
+                ref = Registry()
+                ref.add_building(ONE, STORED, OLD, False)
+                ref.add_support(ONE, "ул. Гора", "12а", role="studio")
+                path = Path(tmp) / "map"
+                row = ["osm_probe", "building", "Гора", "12а", None, OLD, [ONE], near]
+                path.write_text(json.dumps(row))
+                ref.add_osm(path, None)
+                self.assertEqual(ref.review(LABEL).building, ONE if accepted else None)
+                self.assertIsNone(ref.typed_outlines.lookup(parse(LABEL)[0]).building)
+
+    def test_cross_sector_screen_cannot_see_its_own_labels_or_rescue_a_conflict(self):
+        def row(group, building):
+            return (group, "ул. Гора", "12а", None, OLD, [building])
+        target = row("retail", ONE)
+        current = Result("review", ONE)
+        for references, want in (([target], None), ([target, row("retail", TWO)], None),
+                                 ([target, row("census", ONE)], None), ([target, row("office", ONE)], ONE),
+                                 ([row("retail", TWO), row("office", ONE)], ONE),
+                                 ([target, row("office", ONE), row("food", TWO)], None)):
+            checks = OtherUses(references)
+            self.assertEqual(checks.screen(current, "retail", LABEL).building, want)
+            self.assertIsNone(checks.screen(Result("conflict"), "retail", LABEL).building)
+        with self.assertRaises(ValueError):
+            OtherUses([target]).screen(current, "census", LABEL)
 
     def test_osm_can_veto_not_choose(self):
         self.ref.add_support(ONE, "ул. Гора", "12-А")

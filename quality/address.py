@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import sys
 import unicodedata
 
 PREFIX = {"ул": "ул", "улица": "ул", "бул": "бул", "булевард": "бул",
@@ -22,6 +23,8 @@ ROMAN = str.maketrans(dict(zip("абвгдежзийклмнопрстуфхцч
 HOUSE = re.compile(r"([1-9][0-9]{0,3})\s*([а-яa-z]?)")
 ROAD = re.compile(r"(улица|ул|булевард|бул|площад|пл)(?:\.\s*|\s+)(.+)")
 OLD = re.compile(r"(ул|бул|пл) .+ [0-9]+[а-яa-z]?")
+SECTORS = ("retail", "office", "food", "storage", "health_social", "personal_services", "sport_leisure",
+           "administrative", "childcare")
 CANONICAL = re.compile(r'(?:гр\.\s*софия,\s*(?:(?:район|р-н) [^,№]+,\s*)?)?'
                        r'(?P<road>[^,№]+?)\s*№\s*(?P<house>[^,№]+)'
                        r'(?P<extra>,\s*(?:бл|вх|блок|вход)\.?\s+.{1,60})?')
@@ -138,8 +141,10 @@ class Registry:
     def __init__(self):
         self.raw, self.exact, self.expanded = Index(), Index(), Index()
         self.apartments = Index()
+        self.studios, self.garages = Index(), Index()
         self.outlines = Index()
         self.typed_outlines = Index()
+        self.local_roads = Index()
         self.map_loaded = False
         self.roads = defaultdict(set)
         self.types = defaultdict(set)
@@ -164,10 +169,13 @@ class Registry:
                     self.roads[road_slug(" ".join(k[:2]))].add(broad[:2])
             self.types[broad[1]].add(broad[0])
 
-    def add_support(self, building, road, number):
+    def add_support(self, building, road, number, *, role="apartment"):
         if building not in self.seen:
             raise ValueError("unrecognised supporting parent")
-        self.apartments.add(from_fields(road, _letter(number), titles=True), building)
+        store = {"apartment": self.apartments, "garage": self.garages, "studio": self.studios}.get(role)
+        if store is None:
+            raise ValueError("target use cannot supply corroboration")
+        store.add(from_fields(road, _letter(number), titles=True), building)
 
     @classmethod
     def load(cls, path, probes=None, osm=None):
@@ -183,13 +191,18 @@ class Registry:
                     instance.add_building(*data)
                 elif item == "support":
                     instance.add_support(*data)
+                elif item == "additional":
+                    role, *support = data
+                    instance.add_support(*support, role=role)
                 elif item == "probe":
                     if probes is not None:
                         probes.append(("census", *data))
                 elif item == "unit":
                     if probes is not None:
                         kind, road, number, old, parent = data
-                        probes.append(("retail" if kind == "retail" else "office", road, number, None, old, [parent]))
+                        # The earlier reference format used the raw unit
+                        # kind 'other' solely for the office probes.
+                        probes.append(("office" if kind == "other" else kind, road, number, None, old, [parent]))
                 else:
                     raise ValueError("unexpected reference row")
         if not instance.dataset or not instance.seen:
@@ -205,17 +218,21 @@ class Registry:
                 item, *data = json.loads(line)
                 if item != "osm_probe":
                     continue
-                kind, road, number, old, fallback, contained = data
+                kind, road, number, old, fallback, contained, *nearby = data
                 if any(b not in self.seen for b in contained):
                     raise ValueError("outline reference from a different dataset")
                 typed = bool(ROAD.fullmatch(norm(road)))
                 corrected, alternate = self.osm_keys(road, number, fallback)
                 if kind == "building":
                     k = from_fields(corrected, _letter(number), titles=True)
+                    typed_nearby = {x for name in (nearby[0] if nearby else ()) if
+                                    (x := street(name, titles=True)) and k and x[1] == k[1]}
                     for anchor in contained:
                         self.outlines.add(k, anchor)
                         if typed:
                             self.typed_outlines.add(k, anchor)
+                        if typed or (k and typed_nearby == {k[:2]}):
+                            self.local_roads.add(k, anchor)
                 if probes is not None:
                     group = "osm_" + kind + ("_typed" if typed else "_missing_type")
                     probes.append((group, corrected, number, None, alternate or old, contained))
@@ -239,6 +256,15 @@ class Registry:
         results = {"legacy": original, "strict": strict, "expanded": titles,
                    "guarded": guarded, "use_check": checked, "apartment_veto": veto,
                    "corroborated": corroborated, "apartment_fallback": fallback}
+        studio, garage = self.studios.lookup(broad), self.garages.lookup(broad)
+        results["studio_veto"] = _votes(corroborated, [studio], self.auxiliary)
+        results["additional_veto"] = _votes(results["studio_veto"], [garage], self.auxiliary)
+        # Compare other independently coded uses separately. Never let a
+        # garage supply a candidate building or resolve a multi-match.
+        joint = _votes(veto, [studio, garage], self.auxiliary)
+        if joint.building and joint.building not in (evidence.building, studio.building):
+            joint = Result("uncorroborated")
+        results["apartment_or_studio"] = joint
         if use_osm:
             outline = self.outlines.lookup(broad)
             results["outline_veto"] = _votes(veto, [outline], self.auxiliary)
@@ -248,6 +274,10 @@ class Registry:
             # Conflicting inferred support still vetoes a typed match.
             results["typed_required"] = self.require_outline(
                 results["both_required"], self.typed_outlines.lookup(broad))
+            results["typed_veto"] = _votes(results["typed_required"], [studio, garage], self.auxiliary)
+            for name, result in (("typed_or_local", corroborated), ("local_veto", results["additional_veto"]),
+                                 ("local_joint", joint)):
+                results[name] = self.require_outline(self.require_outline(result, outline), self.local_roads.lookup(broad))
         return results
 
     @staticmethod
@@ -264,7 +294,7 @@ class Registry:
         broad, _ = parse(address, titles=True)
         supported = self.map_loaded or bool(self.outlines.by_key)
         candidates = self.candidates(key, broad, " ".join(key), use_osm=supported)
-        candidate = candidates["typed_required" if supported else "corroborated"]
+        candidate = candidates["local_joint" if supported else "additional_veto"]
         if building_id and candidate.building != building_id:
             return Result("conflict")
         return candidate
@@ -283,13 +313,68 @@ class Registry:
         return road, None
 
 
-def evaluate(path, osm=None):
+class OtherUses:
+    """Optional second check on an existing proposal, never a geocoder.
+
+    Withhold the entire advertised sector when looking for additional
+    commercial support. A conflict or missing evidence can only veto.
+    """
+
+    def __init__(self, probes):
+        self.uses = defaultdict(Index)
+        self.census = Index()
+        for group, road, number, suffix, _, ids in probes:
+            if group not in SECTORS and group != "census":
+                continue
+            k = from_fields(road, _letter(number), suffix, titles=True)
+            for building in ids or []:
+                store = self.census if group == "census" else self.uses[group]
+                store.add(k, building)
+
+    def screen(self, candidate, sector, address):
+        if sector not in SECTORS:
+            raise ValueError("specify one registered commercial use")
+        if not candidate.building:
+            return candidate
+        k, extra = parse(address, titles=True)
+        if not k or extra:
+            return Result("invalid")
+        votes = [store.lookup(k) for role, store in self.uses.items() if role != sector]
+        checked = _votes(candidate, votes, ())
+        if checked.building and not any(v.building == checked.building for v in votes):
+            return Result("uncorroborated")
+        return checked
+
+
+def add_places(probes, places):
+    """Two separate denominators. Do not select one convenient point.
+
+    An address has a single comparison label only when *all* its distinct
+    places fall inside the same single building. No anchor provides a vote.
+    """
+    grouped = defaultdict(list)
+    with Path(places).open(encoding="utf-8") as file:
+        for line in file:
+            tag, road, house, old, contained = json.loads(line)
+            if tag != "place" or not from_fields(road, house):
+                raise ValueError("unexpected place comparison")
+            grouped[road, house, old].append(contained)
+            probes.append(("place", road, house, None, old, contained))
+    for (road, house, old), anchors in grouped.items():
+        unanimous = anchors[0] if all(a == anchors[0] and len(a) == 1 for a in anchors) else []
+        probes.append(("place_unique", road, house, None, old, unanimous))
+
+
+def evaluate(path, osm=None, places=None):
     probes = []
     reg = Registry.load(path, probes, osm)
+    if places:
+        add_places(probes, places)
     if not probes:
         raise ValueError("missing benchmark probes")
     counts = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
     distinct = defaultdict(set)
+    screens = OtherUses(probes)
     for group, road, number, suffix, old, contained in probes:
         key = from_fields(road, _letter(number), suffix)
         broad = from_fields(road, _letter(number), suffix, titles=True)
@@ -303,8 +388,14 @@ def evaluate(path, osm=None):
         if not group.startswith("osm_"):
             # Measure the exact, stricter public entry point as well as
             # component strategies on trusted separate street/number fields.
-            candidate = reg.review(f"{road} №{number}") if broad else Result("invalid")
+            address = f"{road} №{number}"
+            candidate = reg.review(address) if broad else Result("invalid")
             results["cli"] = candidate
+            if group in SECTORS:
+                results["sector_screen"] = screens.screen(candidate, group, address)
+                # Never evaluate a census probe against itself. This is
+                # only a stress test of a proposed veto on commercial rows.
+                results["census_veto"] = _votes(candidate, [screens.census.lookup(broad)], ())
         if group.endswith("_missing_type"):
             results["type_recovery"] = results["legacy"]
             results["legacy"] = Result("none")
@@ -325,6 +416,15 @@ def evaluate(path, osm=None):
                         tally["held_agree" if original.building == anchor else "held_disagree"] += 1
                 elif candidate.building:
                     tally["unverified"] += 1
+    # Retail, office and service units often share one building. Summing
+    # per-sector distinct counts would exaggerate the evidence.
+    for aggregate, members in (("commercial", SECTORS), ("retail_office", SECTORS[:2]),
+                               ("additional_uses", SECTORS[2:])):
+        for group in members:
+            for partition, strategies in counts.get(group, {}).items():
+                for stage, tally in strategies.items():
+                    counts[aggregate][partition][stage].update(tally)
+                    distinct[aggregate, partition, stage].update(distinct.get((group, partition, stage), ()))
     for (group, partition, stage), values in distinct.items():
         counts[group][partition][stage].update(
             distinct_agree=sum(left == right for left, right in values),
@@ -337,12 +437,21 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("references", type=Path)
     parser.add_argument("--osm", type=Path, help="result of the optional geometry benchmark")
-    parser.add_argument("--review", help="private, complete Sofia address. Use a protected terminal")
+    parser.add_argument("--review", help="private, complete Sofia address. Use - to read a line from stdin")
+    parser.add_argument("--sector", choices=SECTORS, help="require support from a different registered use")
+    parser.add_argument("--building-id", help="optional explicit identifier, used only to veto a conflicting result")
     args = parser.parse_args()
     if args.review:
-        registry = Registry.load(args.references, osm=args.osm)
-        result = registry.review(args.review)
+        probes = [] if args.sector else None
+        registry = Registry.load(args.references, probes, osm=args.osm)
+        address = sys.stdin.readline().strip() if args.review == "-" else args.review
+        result = registry.review(address, building_id=args.building_id)
+        if args.sector:
+            result = OtherUses(probes).screen(result, args.sector, address)
         print(json.dumps({"dataset": registry.dataset, "status": result.status,
-                          "building": result.building, "review_only": True, "precision": "building" if result.building else None}))
+                          "building": result.building, "review_only": True, "sector_excluded": args.sector,
+                          "outline_check": bool(args.osm), "precision": "building" if result.building else None}))
+    elif args.sector or args.building_id:
+        parser.error("--sector and --building-id require --review")
     else:
         print(json.dumps(evaluate(args.references, args.osm)[0], indent=2, sort_keys=True))

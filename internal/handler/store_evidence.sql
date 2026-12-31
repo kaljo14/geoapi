@@ -33,11 +33,12 @@ WITH page AS (
 INSERT INTO listing_location_evidence AS e
    (source,external_id,observation_id,evidence,commercial_observation_id,commercial_checked_at,commercial)
  SELECT source,external_id,current_observation,
-   -- A page that no longer agrees with the catalogue cannot supply a
-   -- precise commercial location for review either. Keep coarse signals.
+   -- A failed commercial binding cannot support a location or confirm
+   -- the URL. A transport outage never reaches this write.
    CASE WHEN note IS NULL AND (c IS NOT NULL OR canonical_url ~
       '-(magazin|ofis|sklad|zavedenie|promishleno-pomeshtenie|hotel|biznes-imot)-grad-sofiya(-|$)')
-      AND (facts->>'category' IN ('building','address','point') OR facts ?| ARRAY['building','address','point'])
+      AND (facts->>'rule'='imot-property-v3' OR facts->>'category' IN ('building','address','point')
+        OR facts ?| ARRAY['building','address','point'])
     THEN '{"rule":"imot-property-v3","category":"unavailable"}'::jsonb ELSE facts END,
    CASE WHEN note IS NOT NULL THEN current_observation END,
    CASE WHEN note IS NOT NULL THEN now() END,

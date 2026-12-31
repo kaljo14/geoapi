@@ -7,10 +7,12 @@ import unittest
 
 from cohorts import assignment, digest, key, read, shop, validation
 from history import health, timeline
+from identity import benchmark as hidden_ids
 from links import pairs, temporal
 from metrics import compress, expand, fields, score
 from projection import expected, payload
 from study import anonymize, bind
+from triage import review
 
 STAMP = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
 
@@ -119,6 +121,24 @@ class TestQuality(unittest.TestCase):
         self.assertEqual(pairs([ad(vat="included"), ad(source="address")],
                                supplements={key(a): checked()})[1], [])
 
+    def test_pseudo_identity_and_forced_mismatches(self):
+        a = ad(floor=0, vat="included", clue={"kind": "ul", "name": "gora"})
+        b = dict(a, id="2", url="same URLs must not count")
+        c = dict(a, id="3", url="other", price="1500.0", vat="unknown", floor=None)
+        d = dict(c, id="4")
+        result = hidden_ids([a, b, c], [a, b, d])["pilot"]
+        self.assertEqual(result["same_id_present"], 2)
+        stage = result["stages"]["exact"]
+        self.assertEqual(stage["mutual"], 1)
+        self.assertEqual(stage["wrong_id_when_absent"], 1)
+        self.assertEqual(stage["wrong_id_if_all_true_edges_removed"], 3)
+        self.assertEqual(result["stages"]["supported"]["mutual"], 0)
+        unique = hidden_ids([a], [b])["all"]["stages"]["same_street"]
+        self.assertEqual(unique["wrong_id"], 1)
+        self.assertIsNone(unique["recall_of_present_ids"])
+        opposite = dict(a, source="other")
+        self.assertEqual(hidden_ids([a], [opposite])["all"]["stages"]["exact"]["mutual"], 0)
+
     def test_same_terms_do_not_override_scope_or_far_pins(self):
         for change in ({"missing": 1}, {"grouped": True}, {"price_from": True}, {"max_area": "110"},
                        {"district": "Младост 1А"}, {"currency": "USD"}, {"period": "total"}, {"source": "imot"}):
@@ -127,6 +147,19 @@ class TestQuality(unittest.TestCase):
         self.assertEqual(pairs([ad(pin=True, lat=42.7, lng=23.3),
                                 ad(source="address", pin=True, lat=42.75, lng=23.4)])[1], [])
         self.assertEqual(pairs([ad(), ad(source="address", price="1000.01")])[1], [])
+
+    def test_triage_keeps_identity_and_flags_only(self):
+        item = checked(floor={"status": "text", "value": 0}, page_location="building")
+        entry, = review([ad(floor=1)], [], {key(item): item}, None)
+        self.assertIn("floor_conflict", entry["reasons"])
+        self.assertIn("verify_building", entry["reasons"])
+        self.assertNotIn("value", json.dumps(entry))
+        self.assertTrue({"area", "price", "lat", "ref", "url"}.isdisjoint(entry))
+        entry, = review([ad()], [[ad(floor=0)]], {}, None)
+        self.assertIn("floor_previous_only", entry["reasons"])
+        self.assertEqual(entry["fields"]["floor"], "unchecked")
+        with self.assertRaises(ValueError):
+            list(review([ad(obs_id=8)], [], {key(item): item}, None))
 
     def test_history_is_evidence_only(self):
         now = ad()

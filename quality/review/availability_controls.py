@@ -21,6 +21,7 @@ def probe(
     district="Център",
     url_suffix=None,
     replacements=(),
+    sale=False,
 ):
     serial = "2m" + "7" * 15
     url = (
@@ -58,6 +59,10 @@ def probe(
         if before not in body:
             raise ValueError("fixture replacement did not match")
         body = body.replace(before, after, 1)
+    if sale:
+        url = url.replace(serial, "1" + serial[1:]).replace("dava-pod-naem", "prodava")
+        body = (body.replace(serial, "1" + serial[1:]).replace("dava-pod-naem", "prodava")
+                .replace("Дава под наем", "Продава"))
     record = gallery.photos("imot", url, body, locations=True)["location"]
     return record.get("commercial"), record["category"]
 

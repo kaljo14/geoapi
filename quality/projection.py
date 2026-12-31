@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 import sys
 
-from cohorts import follow_up, key, read, validation
+from cohorts import final_validation, follow_up, identity_audit, key, read, validation
 from metrics import BINARY
-from study import bind
+from study import bind, latest_checks
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,11 +39,17 @@ def payload(ad, item):
             json.dumps(signal), json.dumps(wanted), item["ref"].get("street")]
 
 
-def emit(rows, ledger, groups=None):
-    bound = bind(rows, ledger, require_panel=True, groups=groups)
+def emit(rows, bound, *, with_api=False):
     data = [payload(r, a) for r in rows if (a := bound.get(key(r))) and a["result"] == "matched"]
     if not data:
         raise ValueError("no matched detail to test")
+    # A missing public page or a rejected binding is a negative observation.
+    # Transient transport errors stop collection and cannot be ledger rows.
+    for r in rows:
+        item = bound.get(key(r))
+        if item and item["result"] != "matched":
+            data.append([*key(r), r["obs_id"], r["url"], item["checked_at"], item["group"],
+                         '{"rule":"imot-property-v3","category":"unavailable"}', None, None])
     print(r"""
 BEGIN;
 -- Deliberately fail if the expected isolated restore isn't selected.
@@ -80,7 +86,7 @@ SELECT format('EXECUTE store_quality(%L,%L,%L,%L,%L)',source,external_id,obs_id,
 DEALLOCATE store_quality;
 UPDATE listing_location_evidence e SET
  checked_at=q.observed+(now()-(SELECT max(observed) FROM checks)),
- commercial_checked_at=q.observed+(now()-(SELECT max(observed) FROM checks))
+ commercial_checked_at=CASE WHEN q.wanted IS NOT NULL THEN q.observed+(now()-(SELECT max(observed) FROM checks)) END
 FROM checks q WHERE (e.source,e.external_id)=(q.source,q.external_id);
 CREATE VIEW compared AS
  SELECT q.cohort,q.wanted,e.detail,q.ref,o.location IS NOT NULL AS pin,
@@ -89,7 +95,8 @@ CREATE VIEW compared AS
     AND e.detail->'review_only'='true'::jsonb AND e.detail->>'source'='imot_detail'
     AND NOT (e.detail ?| ARRAY['address','building','point','price','area','district']) AS matches
  FROM checks q JOIN offers o USING(source,external_id)
- LEFT JOIN current_commercial_evidence e USING(source,external_id);
+ LEFT JOIN current_commercial_evidence e USING(source,external_id)
+ WHERE q.wanted IS NOT NULL;
 SELECT json_build_object('sample',coalesce(cohort,'all'),'expected',count(*),
  'visible',count(detail),'matches',count(*) FILTER(WHERE matches),'pins',count(*) FILTER(WHERE pin),
  'displayed_header',count(detail->>'street_label'),
@@ -102,11 +109,19 @@ SELECT json_build_object('sample',coalesce(cohort,'all'),'expected',count(*),
  'vat_conflict',count(*) FILTER(WHERE detail#>>'{vat,status}'='conflict'))
 FROM compared GROUP BY GROUPING SETS ((cohort),()) ORDER BY cohort;
 DO $$ BEGIN
- IF (SELECT count(*) FROM compared WHERE matches AND NOT pin)<>(SELECT count(*) FROM checks)
+ IF (SELECT count(*) FROM compared WHERE matches AND NOT pin)<>(SELECT count(*) FROM checks WHERE wanted IS NOT NULL)
+    OR EXISTS(SELECT FROM checks q LEFT JOIN listing_location_evidence e USING(source,external_id)
+              WHERE wanted IS NULL AND (e.evidence->>'category' IS DISTINCT FROM 'unavailable'
+               OR e.commercial IS NOT NULL OR e.observation_id IS DISTINCT FROM q.obs_id))
     OR EXISTS(SELECT FROM compared WHERE detail ? 'street_label' AND detail->>'street_label' IS DISTINCT FROM ref) THEN
    RAISE EXCEPTION 'unexpected worker projection';
  END IF;
 END $$;
+""")
+    if with_api:
+        import api
+        api.emit(rows, bound)
+    print(r"""
 UPDATE listing_location_evidence SET checked_at=checked_at+interval '1 second';
 DO $$ BEGIN IF EXISTS(SELECT FROM current_commercial_evidence) THEN
   RAISE EXCEPTION 'stale commercial fields survived an old writer'; END IF; END $$;
@@ -124,4 +139,11 @@ if __name__ == "__main__":
         groups = follow_up(rows, path.parent)
     elif path.name == "validation.jsonl":
         groups = validation(rows, read(path.parent / "card-check.jsonl"))
-    emit(rows, read(path), groups)
+    elif path.name == "final.jsonl":
+        groups = final_validation(rows, path.parent)
+    elif path.name == "identity.jsonl":
+        groups = identity_audit(rows, path.parent)
+    if path.is_dir():
+        emit(rows, latest_checks(rows, path), with_api=True)
+    else:
+        emit(rows, bind(rows, read(path), groups=groups, require_panel=True))
