@@ -101,12 +101,16 @@ def commercial_kind(title, code, slug):
 
 
 _UNRELATED = re.compile(
-    r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|old[-_]?price|previous", re.I)
+    r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|invisible|old[-_]?price|previous", re.I)
+_INVISIBLE = re.compile(
+    r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|"
+    r"opacity\s*:\s*(?:0+(?:\.0*)?|\.0+)%?)\s*(?:!important\s*)?(?:;|$)", re.I)
 
 
 def _hidden(node):
-    return (node.get("hidden") is not None or node.get("aria-hidden", "").strip().lower() == "true"
-            or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", node.get("style", ""), re.I))
+    return (node.tag in ("template", "script", "noscript", "style")
+            or node.get("hidden") is not None or node.get("aria-hidden", "").strip().lower() == "true"
+            or _INVISIBLE.search(node.get("style", "")))
 
 
 def _visible(node):
@@ -146,10 +150,18 @@ def _positive(value):
     return format(n, ".2f") if 0 < n < 10**10 else None
 
 
+def _unique_keys(pairs):
+    # Default JSON decoding lets the last price, issuer or SKU silently win.
+    item = dict(pairs)
+    if len(item) != len(pairs):
+        raise ValueError("ambiguous structured object")
+    return item
+
+
 def structured(doc):
     for script in doc.xpath('//script[@type="application/ld+json"]/text()'):
         try:
-            root = json.loads(script)
+            root = json.loads(script, object_pairs_hook=_unique_keys)
         except (ValueError, RecursionError):
             continue
         for data in root if isinstance(root, list) else [root]:
@@ -191,15 +203,27 @@ def offer_is_current(offer, *, now=None):
     return True
 
 
+def bound_offer(data, url, code):
+    """Check optional transaction statements. Absence adds no evidence."""
+    if "businessFunction" in data:
+        action = data["businessFunction"]
+        if isinstance(action, dict) and set(action) == {"@id"}:
+            action = action["@id"]
+        expected = "Sell" if code.startswith("1") else "LeaseOut"
+        if not isinstance(action, str) or not re.fullmatch(r"https?://purl[.]org/goodrelations/v1#" + expected, action):
+            return False
+    item = data.get("itemOffered")
+    return (offer_is_current(data) and isinstance(item, dict) and item.get("sku") == code
+            and item.get("url", url) == url and item.get("@type") == "Product")
+
+
 def _offer(doc, url, code):
     """JSON-LD Product is an identity/price check only. Never read seller."""
     found = []
     for data in structured(doc):
         if data.get("@type") != "Offer" or data.get("url") != url:
             continue
-        item = data.get("itemOffered")
-        if (not offer_is_current(data) or not isinstance(item, dict) or item.get("sku") != code
-                or item.get("url", url) != url or item.get("@type") != "Product"):
+        if not bound_offer(data, url, code):
             return None
         found.append(data)
     return _one(found)
@@ -212,7 +236,7 @@ def _paragraphs(node):
     for child in node:
         if child.tag in ("p", "div", "br", "li"):
             yield "\n"
-        if isinstance(child.tag, str) and child.tag not in ("style", "script", "noscript"):
+        if isinstance(child.tag, str) and _visible(child):
             yield from _paragraphs(child)
         if child.tag in ("p", "div", "li"):
             yield "\n"
@@ -263,19 +287,25 @@ _LIMITED = re.compile(
     r"\b(?:второ|друго|първо) помещение\b")
 _WITHDRAWAL = re.compile(
     r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
-    r"\s+(?:вече\s+)?(?:(?:не\s+е|не\s+са)\s+(?:актуал|налич|свобод)|"
-    r"(?:е\s+)?(?:неактуал|свален|изтек[лъ]|заличен|архивиран|прекратен|оттеглен|продаден|резервиран)|"
+    r"\s+(?:вече\s+)?(?:(?:не\s+е|не\s+са)\s+(?:актуал|налич|свобод|актив)|"
+    r"(?:е\s+(?:вече\s+)?)?(?:неактуал|неактив|свален|изтек[лъ]|заличен|архивиран|"
+    r"прекратен|оттеглен|продаден|резервиран|капариран)|"
     r"не се предлага)|"
-    r"(?:^|[.!;\n])\s*(?:вече\s+)?(?:продаден[ао]?|неактуалн[ао]?|свалена обява)"
+    r"(?:^|[.!;\n])\s*(?:вече\s+)?(?:(?:продаден|капариран)[ао]?|неактуалн[ао]?|свалена обява)"
     r"\s*(?:[.!;]|$)", re.I)
 _LET = re.compile(
     r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
-    r"\s+(?:вече\s+)?(?:(?:е\s+)?отдаден|не се (?:отдава|дава под наем))|"
+    r"\s+(?:вече\s+)?(?:(?:е\s+(?:вече\s+)?)?(?:отдаден|нает[ао]?\b)|не се (?:отдава|дава под наем))|"
     r"(?:^|[.!;\n])\s*(?:вече\s+)?отдаден[ао]? под наем\s*(?:[.!;]|$)", re.I)
 
 
-def withdrawn(text, *, rental):
+def withdrawn(text, *, rental, doc=None):
     """A positive statement of withdrawal vetoes both terms and location."""
+    # A nested hidden fragment precludes extracting any fact. It must not
+    # make a *visible* sold/let notice disappear. Read this only as a veto.
+    if not text and doc is not None:
+        return any(withdrawn("".join(_paragraphs(n)), rental=rental)
+                   for n in doc.xpath('//div[@class="moreInfo"]/div[@class="text"]') if primary(n))
     # A tenant in place is compatible with a sale of the property.
     return bool(_WITHDRAWAL.search(text) or (_LET.search(text) if rental else
                 re.search(r"\b(?:вече\s+)?не се продава\b", text, re.I)))
@@ -353,9 +383,12 @@ def price_notes(price, amount, *, rental):
     pieces = [price.text or ""]
     for child in price:
         pieces.extend(("", child.tail or ""))
-        if child is amount or not isinstance(child.tag, str) or not whole(child):
+        if child is amount or not isinstance(child.tag, str) or not _visible(child):
             continue
-        text = clean(_text(child))
+        # A visible rate such as "на ден" must still veto a monthly binding
+        # when this child has a hidden icon or a nested price-history node.
+        intact = whole(child)
+        text = clean(_text(child) if intact else "".join(_paragraphs(child)))
         if not text:
             continue
         if "priceHistory" in child.get("class", "").split() and text == "история на цената":
@@ -366,7 +399,7 @@ def price_notes(price, amount, *, rental):
             if re.search(r"[/€$\d]|\b(?:на|за|per)\b|месец|седмиц|годин|час|седмич|годишн|сезон|дневн|"
                          r"нощув|тримесеч|почасов|кв[.]|daily|annual|monthly|weekly|yearly|hourly", text):
                 return None
-            notes.append(text)
+            notes.append(text if intact else "")
             continue
         if not _RATE.fullmatch(text):
             pieces[-2] = text
@@ -496,7 +529,7 @@ def commercial_detail(doc, url, *, include_text=True):
     if not size or not ask or not re.fullmatch(AMOUNT, listed) or _positive(listed) != ask:
         return None
     description = property_text(doc)
-    if withdrawn(description, rental=code[0] == "2"):
+    if withdrawn(description, rental=code[0] == "2", doc=doc):
         return None
     if not include_text:
         description = ""

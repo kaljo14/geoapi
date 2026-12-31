@@ -20,7 +20,7 @@ import httpx
 from lxml import etree
 
 from cohorts import assignment, date_streets, final_validation, follow_up, identity_audit, key, read, validation
-from controls import AVAILABILITY_FREEZE, TERMS_FREEZE, BUILDING_FREEZE, SERVICE_FREEZE, DATES_FREEZE
+from controls import AVAILABILITY_FREEZE, BINDING_FREEZE, TERMS_FREEZE, BUILDING_FREEZE, SERVICE_FREEZE, DATES_FREEZE
 from cues import mentions, screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
@@ -277,12 +277,17 @@ if __name__ == "__main__":
     mode.add_argument("--building-validation", type=Path, help="bounded comparison of structured formats")
     mode.add_argument("--new-sales", type=Path, help="20 previously unvisited sales to compare construction labels")
     mode.add_argument("--materials", type=Path, help="previously unparsed construction labels only")
+    mode.add_argument("--layout", type=Path, help="repeat the fixed 40-ad paired validation with the binding guards")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
     if not 1 <= args.limit <= 300:
         cli.error("limit must be 1..300")
-    if args.materials:
+    if args.layout:
+        with frozen_readers((BINDING_FREEZE,)) as readers:
+            run(read(args.snapshot), args.ledger, min(args.limit, 40), resume=args.resume, final=args.layout,
+                readers=readers)
+    elif args.materials:
         with frozen_readers((DATES_FREEZE,)) as readers:
             run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, materials=args.materials,
                 readers=readers)

@@ -1,11 +1,13 @@
 """Score the small post-freeze sample separately from both main samples."""
 from collections import Counter
+from datetime import datetime
 import json
 from pathlib import Path
 import re
 import sys
 
-from cohorts import digest, follow_up, identity_audit, key, read
+from cohorts import digest, final_validation, follow_up, identity_audit, key, read
+from controls import BINDING_FREEZE
 from metrics import render, score
 from study import bind, latest_checks
 
@@ -59,6 +61,40 @@ def audited(rows, directory):
                                 for a in matched) for f in ("floor", "vat", "street")}}
 
 
+def layout(rows, directory):
+    """Revisit the exact 40. Compare both parsers on each same later response."""
+    groups = final_validation(rows, directory)
+    original = bind(rows, read(directory / "final.jsonl"), groups=groups, require_panel=True)
+    latest = bind(rows, read(directory / "layout.jsonl"), groups=groups, require_panel=True)
+    previous = []
+    for k, item in latest.items():
+        if datetime.fromisoformat(item["checked_at"]) <= datetime.fromisoformat(original[k]["checked_at"]):
+            raise ValueError("out-of-order layout check")
+        if item["result"] in ("unavailable", "different_url"):
+            previous.append(item)
+        else:
+            context = {f: item[f] for f in ("group", "source", "id", "obs_id", "checked_at", "ref")}
+            previous.append(context | item["frozen"][BINDING_FREEZE[:7]])
+    before = bind(rows, previous, groups=groups, require_panel=True)
+    compared = ("result", "floor", "vat", "header", "page_location", "attributes")
+    report = {"revision": BINDING_FREEZE, "sample_sha256": digest(latest.values()), "attempted": len(latest),
+              "changes_on_same_body": {f: sum(old.get(f) != latest[k].get(f) for k, old in before.items())
+                                       for f in compared},
+              "changes_since_first_visit": {f: sum(old.get(f) != latest[k].get(f) for k, old in original.items())
+                                            for f in compared if f != "attributes"}}
+    for name, records in (("before", before), ("after", latest)):
+        matched = [item for item in records.values() if item["result"] == "matched"]
+        report[name] = {
+            "outcomes": Counter(r["result"] for r in records.values()),
+            "location": Counter(r["page_location"] for r in matched),
+            "checks": {f: score((r.get("header") if f == "street" else r[f].get("value"), r["ref"].get(f))
+                                for r in matched) for f in ("floor", "vat", "street")},
+            "attributes": {field: score((r.get("attributes", {}).get(field), r["ref"]["attributes"].get(field))
+                                        for r in matched if "attributes" in r["ref"])
+                           for field in ("construction", "year", "commissioning", "storeys", "gas", "tec")}}
+    return report
+
+
 if __name__ == "__main__":
     private = Path(sys.argv[1])
     ledgers = Path(sys.argv[2])
@@ -71,4 +107,6 @@ if __name__ == "__main__":
         report["post_freeze"] = compare(read(private / "quality.v2.jsonl"), ledgers)
     if (ledgers / "identity.jsonl").exists():
         report["identity_check"] = audited(read(private / "quality.v2.jsonl"), ledgers)
+    if (ledgers / "layout.jsonl").exists():
+        report["layout_check"] = layout(read(private / "quality.v2.jsonl"), ledgers)
     print(render(report), end="")

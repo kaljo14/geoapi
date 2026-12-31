@@ -12,6 +12,47 @@
     "outcomes": {"matched": 16},
     "sample_sha256": "1f01cb2ede47695adaaead80bcf80da4a047c2ca374b87cf441e4e0e2e8d4f20"
   },
+  "layout_check": {
+    "after": {
+      "attributes": {
+        "commissioning": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.368421, "exact": 14, "labelled": 14, "missed": 0, "n": 38, "predictions": 14, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "construction": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.526316, "exact": 20, "labelled": 20, "missed": 0, "n": 38, "predictions": 20, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "gas": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.394737, "exact": 15, "labelled": 15, "missed": 0, "n": 38, "predictions": 15, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "storeys": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "tec": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.605263, "exact": 23, "labelled": 23, "missed": 0, "n": 38, "predictions": 23, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "year": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 38, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0}
+      },
+      "checks": {
+        "floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "street": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "location": {"generic": 14, "street": 24},
+      "outcomes": {"matched": 38, "unavailable": 2}
+    },
+    "attempted": 40,
+    "before": {
+      "attributes": {
+        "commissioning": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.368421, "exact": 14, "labelled": 14, "missed": 0, "n": 38, "predictions": 14, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "construction": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.526316, "exact": 20, "labelled": 20, "missed": 0, "n": 38, "predictions": 20, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "gas": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.394737, "exact": 15, "labelled": 15, "missed": 0, "n": 38, "predictions": 15, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "storeys": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "tec": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.605263, "exact": 23, "labelled": 23, "missed": 0, "n": 38, "predictions": 23, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "year": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 38, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0}
+      },
+      "checks": {
+        "floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "street": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "location": {"generic": 14, "street": 24},
+      "outcomes": {"matched": 38, "unavailable": 2}
+    },
+    "changes_on_same_body": {"attributes": 0, "floor": 0, "header": 0, "page_location": 0, "result": 0, "vat": 0},
+    "changes_since_first_visit": {"floor": 0, "header": 0, "page_location": 0, "result": 0, "vat": 0},
+    "revision": "924665b0302e29ea034f99ee70ed795de513ff4c",
+    "sample_sha256": "5f5eab948c01fde4f80697bb581ef910abf48a2404d75c54f6ef0eee5ac89a0b"
+  },
   "post_freeze": {
     "attempted": 48,
     "changes": {

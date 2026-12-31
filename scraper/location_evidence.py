@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 
 from lxml import etree
 
-from commercial_detail import (KINDS, commercial_kind, district_agrees, invalid_road_name, offer_is_current,
+from commercial_detail import (KINDS, bound_offer, commercial_kind, district_agrees, invalid_road_name,
                                primary, property_text, slugify, street_heading, street_label, structured,
                                title_consistent, withdrawn)
 
@@ -104,9 +104,7 @@ def _bound(doc, url):
         for item in structured(doc):
             if item.get("@type") != "Offer" or item.get("url") != url:
                 continue
-            product = item.get("itemOffered")
-            if (not offer_is_current(item) or not isinstance(product, dict) or product.get("sku") != match[1]
-                    or product.get("url", url) != url or product.get("@type") != "Product"):
+            if not bound_offer(item, url, match[1]):
                 return None
     return match[4]
 
@@ -126,7 +124,7 @@ def property_evidence(doc, url):
     if commercial and not district_agrees(url, locations[0]):
         return {"rule": RULE, "category": "unavailable"}
     text = property_text(doc)
-    if commercial and withdrawn(text, rental="-dava-pod-naem-" in url):
+    if commercial and withdrawn(text, rental="-dava-pod-naem-" in url, doc=doc):
         return {"rule": RULE, "category": "unavailable"}
     addresses, buildings, points = set(), set(), set()
     # Only the street subfield, never a district or a block number.

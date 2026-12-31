@@ -8,7 +8,7 @@ import sys
 from cohorts import read
 
 INPUTS = ("pages", "confirmed", "dates", "cards", "card-check", "validation", "follow-up", "identity",
-          "final", "archive-unseen", "building-fields", "new-sales", "materials", "narrative")
+          "final", "archive-unseen", "building-fields", "new-sales", "materials", "narrative", "layout")
 
 
 def freeze(source, target):

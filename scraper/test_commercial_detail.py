@@ -170,6 +170,27 @@ class CommercialDetailTests(unittest.TestCase):
         for suffix in (" на ден", " за седмица", " за кв.м.", " /час"):
             self.assertNotIn("commercial", parse(vat="Цената е с ДДС" + suffix))
 
+    def test_partial_visibility_can_veto_but_cannot_supply_a_label(self):
+        self.assertNotIn("commercial", parse(extra_price='<div>на ден<span hidden>menu</span></div>'))
+        self.assertIn("commercial", parse(extra_price='<div>на месец<span hidden>menu</span></div>'))
+        self.assertNotIn("value", parse(vat='<span hidden>друго</span>Цената е с ДДС')["commercial"]["vat"])
+        for hidden in ('<template>2</template>', '<span style="color:red; opacity:0!important;">2</span>',
+                       '<span class="invisible">2</span>'):
+            self.assertNotIn("value", parse(level=hidden).get("commercial", {}).get("floor", {}))
+        notice = parse(body='Обектът е капариран. <span hidden>архив</span>')
+        self.assertEqual(notice["category"], "unavailable")
+        self.assertNotIn("commercial", notice)
+        self.assertIn("commercial", parse(body='<span hidden>Обектът е капариран.</span>Свободен.'))
+
+    def test_duplicate_keys_and_opposing_transactions(self):
+        def inject(value):
+            html = panel().replace('"price":', value + ', "price":', 1)
+            return photos("imot", URL, html, locations=True)["location"]
+        self.assertNotIn("commercial", inject('"price":"800"'))
+        self.assertEqual(inject('"businessFunction":"http://purl.org/goodrelations/v1#Sell"')["category"],
+                         "unavailable")
+        self.assertIn("commercial", inject('"businessFunction":{"@id":"http://purl.org/goodrelations/v1#LeaseOut"}'))
+
     def test_header_is_a_street_label_only(self):
         for field, suffix, accepted in [
                 ("ул. Тестова", "ul-testova", True),

@@ -35,6 +35,10 @@
     "entries": 16,
     "sha256": "6ab93c2b7850233cd689941a982eedf7ee3a8c597c0ae8aaf5c53bc33ed163de"
   },
+  "layout": {
+    "entries": 40,
+    "sha256": "49086714e421d654ecd1ffb07bd44cf5082f3d79366692d4273cbe61b0682cf1"
+  },
   "materials": {
     "entries": 25,
     "sha256": "49310d920a4adcafcf74957be0af3cc106b1bd2e97543dfd8540ed3e214453f1"

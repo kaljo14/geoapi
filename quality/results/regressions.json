@@ -4,6 +4,11 @@
     "before": {"identity_FP": 8, "identity_TN": 2, "identity_TP": 3, "street_FP": 7, "street_TN": 8, "street_TP": 4},
     "revision": "886fbd3f4b659c1d5a02903017a50a951c4dc103"
   },
+  "binding": {
+    "after": {"duplicate_TN": 5, "duplicate_TP": 1, "function_TN": 7, "function_TP": 6, "level_TN": 7, "level_TP": 2, "rate_TN": 6, "rate_TP": 6, "state_TN": 10, "state_TP": 9, "term_TN": 7, "term_TP": 2},
+    "before": {"duplicate_FP": 5, "duplicate_TP": 1, "function_FP": 7, "function_TP": 6, "level_FP": 6, "level_TN": 1, "level_TP": 2, "rate_FP": 5, "rate_TN": 1, "rate_TP": 6, "state_FP": 10, "state_TP": 9, "term_FP": 6, "term_TN": 1, "term_TP": 2},
+    "revision": "924665b0302e29ea034f99ee70ed795de513ff4c"
+  },
   "common": {
     "after": {
       "address": {"TN": 10, "TP": 3},
