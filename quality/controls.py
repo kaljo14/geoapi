@@ -22,6 +22,7 @@ BUILDING_FREEZE = "58ce1ca48b15143540582946ce6d2b3e30301da7"
 SERVICE_FREEZE = "e57ce5f1b5679dd30fb1cbfd30470f2bdcf64b50"
 DATES_FREEZE = "768734457ee7179faa7fc28f7ab47ca7d1f7d309"
 BINDING_FREEZE = "924665b0302e29ea034f99ee70ed795de513ff4c"
+VISIBILITY_FREEZE = "d2d8a7aefc671f7dac41573189ec5eacdd67a557"
 SEAL = "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa"
 CHECKPOINT = {
     "commercial_detail.py": "5edd1509639b9747922bf15b8ee82b848d9e9ec95bf8434b33163bb5c3ee7213",
@@ -153,7 +154,8 @@ def gallery_cases(family, frozen=False):
                          "location_evidence", "gallery"):
                 path = f"scraper/{name}.py"
                 revision = {"availability": AVAILABILITY_FREEZE, "terms": TERMS_FREEZE,
-                            "transfer": TRANSFER_FREEZE, "binding": BINDING_FREEZE}[family]
+                            "transfer": TRANSFER_FREEZE, "binding": BINDING_FREEZE,
+                            "visibility": VISIBILITY_FREEZE}[family]
                 data = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT)
                 (Path(old) / Path(path).name).write_bytes(data)
             sys.path.insert(0, old)
@@ -165,6 +167,8 @@ def gallery_cases(family, frozen=False):
             from review.terms_controls import evaluate
         elif family == "binding":
             from review.binding_controls import evaluate
+        elif family == "visibility":
+            from review.visibility_controls import evaluate
         else:
             from review.transfer_controls import evaluate
 
@@ -174,12 +178,12 @@ def gallery_cases(family, frozen=False):
 
 
 if __name__ == "__main__":
-    gallery = ("availability", "terms", "transfer", "binding")
+    gallery = ("availability", "terms", "transfer", "binding", "visibility")
     options = ["--" + family + suffix for family in gallery for suffix in ("", "-freeze")]
     if len(sys.argv) > 2 or (len(sys.argv) == 2 and sys.argv[1] not in (
             "--baseline", "--first-freeze", "--context-freeze", "--context", *options)):
         raise SystemExit("use --baseline, --first-freeze, --context[-freeze], --availability[-freeze], --terms[-freeze], "
-                         "--transfer[-freeze], --binding[-freeze] or no arguments")
+                         "--transfer[-freeze], --binding[-freeze], --visibility[-freeze] or no arguments")
     if sys.argv[1:] == ["--first-freeze"]:
         print(json.dumps(first_checkpoint(), indent=2, sort_keys=True))
         raise SystemExit(0)

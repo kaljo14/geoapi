@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 
 from lxml import etree
 
-from commercial_detail import (KINDS, bound_offer, commercial_kind, district_agrees, invalid_road_name,
-                               primary, property_text, slugify, street_heading, street_label, structured,
+from commercial_detail import (KINDS, commercial_kind, district_agrees, invalid_road_name, linked_offer,
+                               primary, property_prose, slugify, street_heading, street_label, structured,
                                title_consistent, withdrawn)
 
 RULE = "imot-property-v3"
@@ -101,11 +101,8 @@ def _bound(doc, url):
             return None
         # A conflicting structured identity also invalidates legal IDs and
         # addresses, even if the H1 itself looks plausible.
-        for item in structured(doc):
-            if item.get("@type") != "Offer" or item.get("url") != url:
-                continue
-            if not bound_offer(item, url, match[1]):
-                return None
+        if linked_offer(doc, url, match[1], optional=True) is None:
+            return None
     return match[4]
 
 
@@ -123,8 +120,8 @@ def property_evidence(doc, url):
     commercial = slug in KINDS or slug == "biznes-imot"
     if commercial and not district_agrees(url, locations[0]):
         return {"rule": RULE, "category": "unavailable"}
-    text = property_text(doc)
-    if commercial and withdrawn(text, rental="-dava-pod-naem-" in url, doc=doc):
+    text, visible = property_prose(doc)
+    if commercial and withdrawn(visible, rental="-dava-pod-naem-" in url):
         return {"rule": RULE, "category": "unavailable"}
     addresses, buildings, points = set(), set(), set()
     # Only the street subfield, never a district or a block number.
@@ -236,6 +233,12 @@ def property_evidence(doc, url):
     hint = bool(re.search(r"-(?:ul|bul|bl|pl)-", urlsplit(url).path) or re.search(STREET, heading + " " + text, re.I))
     result = {"rule": RULE, "street_hint": hint, "generic": generic}
     if commercial:
+        # A visible contradiction in a partial panel must not be erased by
+        # the stricter rule for supplying an address or building number.
+        if not text and visible and (addresses or primary_road or road) and (
+                ADDRESS_CONTEXT.search(visible) or _FULL_ID.search(visible) or WITHDRAWN.search(visible)
+                or re.search(STREET + r"[^;!\n]{1,70}?№", visible, re.I)):
+            return dict(result, category="conflict", road_check="address_conflict")
         # A conflicting or ambiguous primary heading must not disappear
         # just because it would be ineligible for public display.
         # Include sibling fields and loose text, even when the first field

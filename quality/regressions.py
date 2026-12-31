@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from controls import AVAILABILITY_FREEZE, BASE, BINDING_FREEZE, FREEZE, TERMS_FREEZE, TRANSFER_FREEZE
+from controls import AVAILABILITY_FREEZE, BASE, BINDING_FREEZE, FREEZE, TERMS_FREEZE, TRANSFER_FREEZE, VISIBILITY_FREEZE
 from metrics import render
 
 HERE = Path(__file__).resolve().parent
@@ -30,7 +30,8 @@ def run():
                      "abstentions": current["sealed_failures"]},
     }
     for name, revision in [("context", FREEZE), ("availability", AVAILABILITY_FREEZE),
-                           ("terms", TERMS_FREEZE), ("transfer", TRANSFER_FREEZE), ("binding", BINDING_FREEZE)]:
+                           ("terms", TERMS_FREEZE), ("transfer", TRANSFER_FREEZE), ("binding", BINDING_FREEZE),
+                           ("visibility", VISIBILITY_FREEZE)]:
         result[name] = {"revision": revision, "before": controls("--" + name + "-freeze")[name],
                         "after": controls("--" + name)[name]}
     return result

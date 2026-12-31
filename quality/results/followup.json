@@ -50,8 +50,11 @@
     },
     "changes_on_same_body": {"attributes": 0, "floor": 0, "header": 0, "page_location": 0, "result": 0, "vat": 0},
     "changes_since_first_visit": {"floor": 0, "header": 0, "page_location": 0, "result": 0, "vat": 0},
+    "paired_bodies": 38,
+    "revised": "d2d8a7aefc671f7dac41573189ec5eacdd67a557",
     "revision": "924665b0302e29ea034f99ee70ed795de513ff4c",
-    "sample_sha256": "5f5eab948c01fde4f80697bb581ef910abf48a2404d75c54f6ef0eee5ac89a0b"
+    "sample_sha256": "5f5eab948c01fde4f80697bb581ef910abf48a2404d75c54f6ef0eee5ac89a0b",
+    "unavailable_without_body": 2
   },
   "post_freeze": {
     "attempted": 48,

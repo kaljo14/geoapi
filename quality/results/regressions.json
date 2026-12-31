@@ -77,5 +77,10 @@
     "after": {"TN": 10, "TP": 6},
     "before": {"FN": 3, "FP": 5, "TN": 5, "TP": 3},
     "revision": "3d2d75447817ddc5744f76e376d41e4c4ad194bc"
+  },
+  "visibility": {
+    "after": {"building_TN": 12, "building_TP": 3, "floor_TN": 2, "floor_TP": 2, "level_TN": 9, "level_TP": 4, "notice_TN": 14, "notice_TP": 7, "road_TN": 2, "road_TP": 2, "title_TN": 4, "title_TP": 1, "vat_TN": 2, "vat_TP": 2},
+    "before": {"building_FP": 12, "building_TP": 3, "floor_FP": 2, "floor_TP": 2, "level_FP": 7, "level_TN": 2, "level_TP": 4, "notice_FP": 13, "notice_TN": 1, "notice_TP": 7, "road_FP": 2, "road_TP": 2, "title_FP": 4, "title_TP": 1, "vat_FP": 2, "vat_TP": 2},
+    "revision": "d2d8a7aefc671f7dac41573189ec5eacdd67a557"
   }
 }

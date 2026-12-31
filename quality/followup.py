@@ -1,13 +1,14 @@
 """Score the small post-freeze sample separately from both main samples."""
 from collections import Counter
 from datetime import datetime
+from hashlib import sha256
 import json
 from pathlib import Path
 import re
 import sys
 
 from cohorts import digest, final_validation, follow_up, identity_audit, key, read
-from controls import BINDING_FREEZE
+from controls import BINDING_FREEZE, VISIBILITY_FREEZE
 from metrics import render, score
 from study import bind, latest_checks
 
@@ -67,6 +68,7 @@ def layout(rows, directory):
     original = bind(rows, read(directory / "final.jsonl"), groups=groups, require_panel=True)
     latest = bind(rows, read(directory / "layout.jsonl"), groups=groups, require_panel=True)
     previous = []
+    paired = set()
     for k, item in latest.items():
         if datetime.fromisoformat(item["checked_at"]) <= datetime.fromisoformat(original[k]["checked_at"]):
             raise ValueError("out-of-order layout check")
@@ -75,10 +77,17 @@ def layout(rows, directory):
         else:
             context = {f: item[f] for f in ("group", "source", "id", "obs_id", "checked_at", "ref")}
             previous.append(context | item["frozen"][BINDING_FREEZE[:7]])
+            paired.add(k)
     before = bind(rows, previous, groups=groups, require_panel=True)
     compared = ("result", "floor", "vat", "header", "page_location", "attributes")
-    report = {"revision": BINDING_FREEZE, "sample_sha256": digest(latest.values()), "attempted": len(latest),
-              "changes_on_same_body": {f: sum(old.get(f) != latest[k].get(f) for k, old in before.items())
+    # A later opt-in run may have used a different reader. Only the exact
+    # archived ledger can be attributed to the second release.
+    manifest = json.loads((Path(__file__).parent / "inputs/inputs.json").read_text())
+    archived = sha256((directory / "layout.jsonl").read_bytes()).hexdigest() == manifest["layout"]["sha256"]
+    report = {"revision": BINDING_FREEZE, "revised": VISIBILITY_FREEZE if archived else None,
+              "sample_sha256": digest(latest.values()), "attempted": len(latest),
+              "paired_bodies": len(paired), "unavailable_without_body": len(latest) - len(paired),
+              "changes_on_same_body": {f: sum(before[k].get(f) != latest[k].get(f) for k in paired)
                                        for f in compared},
               "changes_since_first_visit": {f: sum(old.get(f) != latest[k].get(f) for k, old in original.items())
                                             for f in compared if f != "attributes"}}

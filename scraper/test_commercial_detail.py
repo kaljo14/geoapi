@@ -175,12 +175,17 @@ class CommercialDetailTests(unittest.TestCase):
         self.assertIn("commercial", parse(extra_price='<div>на месец<span hidden>menu</span></div>'))
         self.assertNotIn("value", parse(vat='<span hidden>друго</span>Цената е с ДДС')["commercial"]["vat"])
         for hidden in ('<template>2</template>', '<span style="color:red; opacity:0!important;">2</span>',
+                       '<span style="opacity:-0.0">2</span>', '<span style="opacity:-.2">2</span>',
+                       '<span style="opacity:+0e2">2</span>',
                        '<span class="invisible">2</span>'):
             self.assertNotIn("value", parse(level=hidden).get("commercial", {}).get("floor", {}))
         notice = parse(body='Обектът е капариран. <span hidden>архив</span>')
         self.assertEqual(notice["category"], "unavailable")
         self.assertNotIn("commercial", notice)
         self.assertIn("commercial", parse(body='<span hidden>Обектът е капариран.</span>Свободен.'))
+        for state in ("спряна", "временно спряна", "премахната", "изтрита", "преустановена"):
+            self.assertEqual(parse(body=f"Обявата е {state}.")["category"], "unavailable")
+            self.assertIn("commercial", parse(body=f"Обявата не е {state}."))
 
     def test_duplicate_keys_and_opposing_transactions(self):
         def inject(value):
@@ -190,6 +195,38 @@ class CommercialDetailTests(unittest.TestCase):
         self.assertEqual(inject('"businessFunction":"http://purl.org/goodrelations/v1#Sell"')["category"],
                          "unavailable")
         self.assertIn("commercial", inject('"businessFunction":{"@id":"http://purl.org/goodrelations/v1#LeaseOut"}'))
+
+    def test_hidden_or_ambiguous_offers_cannot_leave_a_location(self):
+        complete = panel(body="Сграда с идентификатор 68134.999999.99999.999.")
+        cases = [
+            complete.replace('"sku":', '"sku":"wrong","sku":'),
+            complete.replace("<script ", "<template><script ") + "</template>",
+            complete.replace("</h1>", " ОТДАДЕНО!</h1>"),
+            complete.replace("</h1>", "<div>Продава МАГАЗИН</div></h1>"),
+            complete.replace("</h1>", '<div class="status">Продадено!</div></h1>'),
+            complete + '<script type="application/ld+json">{"@type":"Offer","sku":1,"sku":2}</script>',
+        ]
+        for i, body in enumerate(cases):
+            with self.subTest(case=i):
+                result = photos("imot", URL, body, locations=True)["location"]
+                self.assertEqual(result["category"], "unavailable")
+                self.assertNotIn("building", result)
+                self.assertNotIn("commercial", result)
+
+    def test_visible_conflicts_in_a_partial_description(self):
+        for raw in ('<i hidden>icon</i>', '<i style="display:none ! important">icon</i>',
+                    '<i style="display:none/**/">icon</i>', '<i style="content-visibility:hidden">icon</i>'):
+            prose = "Магазинът е на втори етаж. Цената е без ДДС." + raw
+            facts = parse(body=prose)["commercial"]
+            for name in ("floor", "vat"):
+                self.assertEqual(facts[name], {"status": "conflict"})
+                self.assertNotIn("value", parse(None, None, prose)["commercial"][name])
+            html = panel(body="Адрес на магазина: ул. Втора №8" + raw).replace("ул. Тестова", "ул. Тестова №7")
+            result = photos("imot", URL, html, locations=True)["location"]
+            self.assertEqual(result["category"], "conflict")
+            self.assertNotIn("address", result)
+        html = panel(body="Статус: продадено.").replace('class="text"', 'class="active text"')
+        self.assertEqual(photos("imot", URL, html, locations=True)["location"]["category"], "unavailable")
 
     def test_header_is_a_street_label_only(self):
         for field, suffix, accepted in [

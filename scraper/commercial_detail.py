@@ -103,14 +103,16 @@ def commercial_kind(title, code, slug):
 _UNRELATED = re.compile(
     r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|invisible|old[-_]?price|previous", re.I)
 _INVISIBLE = re.compile(
-    r"(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|"
-    r"opacity\s*:\s*(?:0+(?:\.0*)?|\.0+)%?)\s*(?:!important\s*)?(?:;|$)", re.I)
+    r"(?:^|;)\s*(?:display\s*:\s*none|(?:content-)?visibility\s*:\s*(?:hidden|collapse)|"
+    # Negative opacity is clamped to zero. Accept signed zero and exponents.
+    r"opacity\s*:\s*(?:\+?(?:0+(?:\.0*)?|\.0+)|-(?:\d+(?:\.\d*)?|\.\d+))"
+    r"(?:e[+-]?\d+)?%?)\s*(?:!\s*important\s*)?(?:;|$)", re.I)
 
 
 def _hidden(node):
     return (node.tag in ("template", "script", "noscript", "style")
             or node.get("hidden") is not None or node.get("aria-hidden", "").strip().lower() == "true"
-            or _INVISIBLE.search(node.get("style", "")))
+            or _INVISIBLE.search(re.sub(r"/\*.*?\*/", "", node.get("style", ""), flags=re.S)))
 
 
 def _visible(node):
@@ -131,6 +133,13 @@ def title_consistent(title, location):
     # The real title can be inside .contactsBox. That exception does not
     # permit a hidden title, hidden identifier or contradictory second street.
     if not whole_title(title):
+        return False
+    # A second transaction or sold badge after the main title can sit in
+    # a sibling, nested status tag or bare text after the reference span.
+    extras = "\n".join(part for child in title for part in (
+        _text(child) if isinstance(child.tag, str) else "", child.tail or ""))
+    if (re.search(r"\b(?:продава|дава под наем)\b", clean(extras))
+            or withdrawn(extras, rental=clean(title.text or "").startswith("дава под наем "))):
         return False
     places = [_text(n) for n in title.xpath("./div") if clean(_text(n)).startswith("град ")]
     if places and places != [" ".join((location.text or "").split())]:
@@ -158,11 +167,17 @@ def _unique_keys(pairs):
     return item
 
 
-def structured(doc):
-    for script in doc.xpath('//script[@type="application/ld+json"]/text()'):
+def structured(doc, *, strict=False):
+    for node in doc.xpath("//script[@type]"):
+        if node.get("type").partition(";")[0].strip().lower() != "application/ld+json":
+            continue
         try:
-            root = json.loads(script, object_pairs_hook=_unique_keys)
+            if not all(_visible(n) for n in node.iterancestors()):
+                raise ValueError("inactive structured data")
+            root = json.loads(node.text or "", object_pairs_hook=_unique_keys)
         except (ValueError, RecursionError):
+            if strict:
+                raise ValueError("invalid or ambiguous structured data") from None
             continue
         for data in root if isinstance(root, list) else [root]:
             if isinstance(data, dict):
@@ -217,15 +232,24 @@ def bound_offer(data, url, code):
             and item.get("url", url) == url and item.get("@type") == "Product")
 
 
-def _offer(doc, url, code):
-    """JSON-LD Product is an identity/price check only. Never read seller."""
+def linked_offer(doc, url, code, *, optional=False):
+    """Absence can allow a text-only proposal. Malformed or ambiguous data cannot."""
     found = []
-    for data in structured(doc):
-        if data.get("@type") != "Offer" or data.get("url") != url:
-            continue
-        if not bound_offer(data, url, code):
-            return None
-        found.append(data)
+    try:
+        for data in structured(doc, strict=True):
+            if data.get("@type") != "Offer":
+                continue
+            item = data.get("itemOffered")
+            if data.get("url") not in (url, None) and not (
+                    isinstance(item, dict) and (item.get("sku") == code or item.get("url") == url)):
+                continue
+            if data.get("url") != url or not bound_offer(data, url, code):
+                return None
+            found.append(data)
+    except ValueError:
+        return None
+    if optional and not found:
+        return {}
     return _one(found)
 
 
@@ -244,15 +268,25 @@ def _paragraphs(node):
             yield child.tail
 
 
+_DESCRIPTIONS = ('//div[contains(concat(" ",normalize-space(@class)," ")," moreInfo ")]'
+                 '/div[contains(concat(" ",normalize-space(@class)," ")," text ")]')
+
+
+def property_prose(doc):
+    """Return intact property prose and separate visible text for vetoes only."""
+    nodes = doc.xpath(_DESCRIPTIONS)
+    description = _one(nodes)
+    # Mixed markup or a changed layout can contradict a precise claim, but
+    # cannot authorize a value. Never pass fragments to a positive matcher.
+    if (description is not None and description.get("class") == "text"
+            and description.getparent().get("class") == "moreInfo" and whole(description)):
+        text = "".join(_paragraphs(description))
+        return text, text
+    return "", "\n".join("".join(_paragraphs(n)) for n in nodes if primary(n))
+
+
 def property_text(doc):
-    description = _one(doc.xpath('//div[@class="moreInfo"]/div[@class="text"]'))
-    if description is None or not primary(description):
-        return ""
-    # A nested ad, dealer card or hidden copy invalidates the field.
-    for node in description.iterdescendants():
-        if isinstance(node.tag, str) and not _visible(node):
-            return ""
-    return "".join(_paragraphs(description))
+    return property_prose(doc)[0]
 
 
 # A sentence must state a fact about the property or its asking price.
@@ -285,27 +319,27 @@ _LIMITED = re.compile(
     r"(?:^|[.!;]) *(?:(?:ако|само|освен|при условие|при сключване|вместо)\b|за (?:парко|първ|втор))|"
     r"(?:^|[.!;]) *(?:гараж(?:ът|а)?\b|офисът ни\b|(?:продаваме|отдаваме|предлагаме) и\b)|"
     r"\b(?:второ|друго|първо) помещение\b")
+_LISTING = r"(?:обявата|офертата|тази (?:обява|оферта))"
+_STATUS = (r"(?:^|[.!;\n])\s*(?:статус(?: на (?:имота|обекта|обявата|офертата))?\s*:\s*)?"
+           r"(?:вече\s+)?")
 _WITHDRAWAL = re.compile(
-    r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
+    r"\b" + _LISTING + r"\s+(?:вече\s+)?(?:е\s+(?:вече\s+)?)?(?:временно\s+)?"
+    r"(?:деактивирана|закрита|спряна|преустановена|изтрита|премахната)\b|"
+    r"\b(?:" + _LISTING + "|" + _SUBJECT + ")"
     r"\s+(?:вече\s+)?(?:(?:не\s+е|не\s+са)\s+(?:актуал|налич|свобод|актив)|"
     r"(?:е\s+(?:вече\s+)?)?(?:неактуал|неактив|свален|изтек[лъ]|заличен|архивиран|"
     r"прекратен|оттеглен|продаден|резервиран|капариран)|"
     r"не се предлага)|"
-    r"(?:^|[.!;\n])\s*(?:вече\s+)?(?:(?:продаден|капариран)[ао]?|неактуалн[ао]?|свалена обява)"
-    r"\s*(?:[.!;]|$)", re.I)
+    + _STATUS + r"(?:(?:продаден|капариран|резервиран|деактивиран|неактивен|неактивн|неактуалн)[ао]?|"
+    r"изтекла|свалена обява)\s*(?:[.!;\n]|$)", re.I)
 _LET = re.compile(
-    r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
+    r"\b(?:" + _LISTING + "|" + _SUBJECT + ")"
     r"\s+(?:вече\s+)?(?:(?:е\s+(?:вече\s+)?)?(?:отдаден|нает[ао]?\b)|не се (?:отдава|дава под наем))|"
-    r"(?:^|[.!;\n])\s*(?:вече\s+)?отдаден[ао]? под наем\s*(?:[.!;]|$)", re.I)
+    + _STATUS + r"(?:отдаден|нает)[ао]?(?: под наем)?\s*(?:[.!;\n]|$)", re.I)
 
 
-def withdrawn(text, *, rental, doc=None):
+def withdrawn(text, *, rental):
     """A positive statement of withdrawal vetoes both terms and location."""
-    # A nested hidden fragment precludes extracting any fact. It must not
-    # make a *visible* sold/let notice disappear. Read this only as a veto.
-    if not text and doc is not None:
-        return any(withdrawn("".join(_paragraphs(n)), rental=rental)
-                   for n in doc.xpath('//div[@class="moreInfo"]/div[@class="text"]') if primary(n))
     # A tenant in place is compatible with a sale of the property.
     return bool(_WITHDRAWAL.search(text) or (_LET.search(text) if rental else
                 re.search(r"\b(?:вече\s+)?не се продава\b", text, re.I)))
@@ -480,7 +514,7 @@ def commercial_detail(doc, url, *, include_text=True):
     params = _one(doc.xpath('//div[@class="adParams"]'))
     header = _one(doc.xpath('//div[@class="advHeader"]//div[@class="location"]'))
     price = _one(doc.xpath('//div[@class="adPrice"]/div[@class="price"]'))
-    offer = _offer(doc, url, code)
+    offer = linked_offer(doc, url, code)
     if any(n is None for n in (h1, params, header, price, offer)):
         return None
     if (not all(primary(n) for n in (params, header, price))
@@ -528,16 +562,16 @@ def commercial_detail(doc, url, *, include_text=True):
     listed = str(offer.get("price", ""))
     if not size or not ask or not re.fullmatch(AMOUNT, listed) or _positive(listed) != ask:
         return None
-    description = property_text(doc)
-    if withdrawn(description, rental=code[0] == "2", doc=doc):
+    description, visible = property_prose(doc)
+    if withdrawn(visible, rental=code[0] == "2"):
         return None
     if not include_text:
-        description = ""
+        description = visible = ""
     levels, terms, multiple = text_signals(description, rental=code[0] == "2", kind=kind)
     if values.get("етаж") or notes:
         # A partial or time-limited statement can contradict a label, but
         # cannot become the sole source of a new level or VAT treatment.
-        warning_levels, warning_terms, _ = text_signals(description, warnings=True, rental=code[0] == "2", kind=kind)
+        warning_levels, warning_terms, _ = text_signals(visible, warnings=True, rental=code[0] == "2", kind=kind)
         if values.get("етаж"):
             levels = warning_levels
         if notes:
