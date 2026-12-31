@@ -43,6 +43,9 @@ INSERT INTO listing_location_evidence AS e
    CASE WHEN note IS NOT NULL THEN current_observation END,
    CASE WHEN note IS NOT NULL THEN now() END,
    note || CASE WHEN commercial_street_valid(street) THEN street ELSE '{}'::jsonb END
+        || CASE WHEN commercial_attributes_valid(c->'attributes',c->'floor')
+             AND coalesce(c#>>'{attributes,year}','0000')<=to_char(now() AT TIME ZONE 'UTC','YYYY')
+           THEN jsonb_build_object('attributes',c->'attributes') ELSE '{}'::jsonb END
  FROM labelled
  ON CONFLICT(source,external_id) DO UPDATE SET observation_id=excluded.observation_id,
    evidence=excluded.evidence,commercial=excluded.commercial,checked_at=now(),

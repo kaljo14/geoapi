@@ -78,7 +78,7 @@ class CommercialDetailTests(unittest.TestCase):
         result = parse("1-ви от 12", extra_fields=fields)["commercial"]
         self.assertEqual(result["floor"]["value"], 1)
         self.assertEqual(result["attributes"], {"storeys": 12, "construction": "brick",
-                                               "year": 1998, "gas": True, "tec": False})
+                                               "year": 1998, "gas": True, "tec": "no"})
         for extra in (fields + fields, fields.replace("<strong>", "<strong hidden>"),
                       fields.replace("</strong>", "</strong> или друго"),
                       fields.replace("1998", "2999").replace("Тухла", "Тухла или ЕПК")
@@ -87,6 +87,19 @@ class CommercialDetailTests(unittest.TestCase):
         self.assertNotIn("attributes", parse("Партер от 200")["commercial"])
         self.assertNotIn("attributes", parse("7-ми от 4")["commercial"])
         self.assertNotIn("attributes", parse("1-ви от 3", body="Магазинът е на партер.")["commercial"])
+
+    def test_scoped_construction_and_mixed_heating_label(self):
+        pair = "<div>Строителство:<br><strong>Тухла</strong>, <strong>1995 г.</strong></div>"
+        heating = "<div>ТEЦ:<br><strong>Лок.отопл.</strong></div>"
+        other = "<div>ТЕЦ:<br><strong>Да</strong></div>"
+        self.assertEqual(parse(None, extra_fields=pair + heating)["commercial"]["attributes"],
+                         {"tec": "local", "construction": "brick", "year": 1995})
+        for unsafe in (pair + pair, pair.replace("1995", "1995 или 2000"),
+                       pair.replace("Тухла", "Офис"), pair.replace("<strong>", "<strong hidden>"),
+                       pair.replace(", ", " или "), pair.replace("1995", "брокер 1995"),
+                       heating + other, other.replace("Да", "Да, срещу заплащане")):
+            self.assertNotIn("attributes", parse(None, extra_fields=unsafe)["commercial"])
+        self.assertNotIn("year", parse(None, extra_fields=pair.replace("1995", "2999"))["commercial"]["attributes"])
 
     def test_identity_gates(self):
         for changes in ({"sku": "other"}, {"district": "град Пловдив, Център"}, {"key": "other"},

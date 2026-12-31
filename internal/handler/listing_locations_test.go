@@ -107,12 +107,29 @@ func TestListingLocationReview(t *testing.T) {
 		check(`SELECT NOT (evidence ? 'commercial') AND NOT (commercial ?| ARRAY['area','price','district','unknown'])
  FROM listing_location_evidence WHERE external_id='6'`)
 		check("SELECT count(location)=0 FROM located_offers")
+		withFeatures := func(fields string) string {
+			return strings.Replace(payload, `"unknown":"discard"`, `"attributes":`+fields, 1)
+		}
+		for _, invalid := range []string{
+			`null`, `true`, `"unknown"`, `{"contact":"hidden"}`, `{"storeys":-1}`, `{"storeys":"7"}`,
+			`{"gas":1}`, `{"gas":null}`, `{"year":2999}`, `{"year":1799}`, `{"tec":"unknown"}`,
+			`{"construction":"brick","extra":false}`, `{"storeys":2.5}`, `{"year":2020.5}`,
+		} {
+			store("6", 6, withFeatures(invalid))
+			check("SELECT NOT (detail ? 'attributes') FROM current_commercial_evidence WHERE external_id='6'")
+		}
+		check(`SELECT NOT commercial_attributes_valid('{"storeys":2}', '{"status":"structured","value":3}')
+ AND NOT commercial_attributes_valid('{"storeys":5}', '{"status":"text","value":3}')`)
+		const supported = `{"gas":false,"tec":"local","year":1995,"construction":"brick","storeys":5}`
+		store("6", 6, withFeatures(supported))
+		check("SELECT detail->'attributes'='" + supported + "'::jsonb FROM current_commercial_evidence WHERE external_id='6'")
 		exec("CREATE TEMP TABLE saved_hash AS SELECT fingerprint FROM listing_location_candidates WHERE external_id='6'")
-		store("6", 6, strings.Replace(payload, "not_charged", "included", 1))
+		store("6", 6, strings.Replace(withFeatures(supported), "not_charged", "included", 1))
 		check("SELECT fingerprint=(SELECT fingerprint FROM saved_hash) FROM listing_location_candidates WHERE external_id='6'")
 		check("SELECT fields->>'vat'='unknown' AND fields->>'floor' IS NULL FROM offer_observations WHERE id=6")
 		exec(`UPDATE offer_observations SET fields=fields||'{"floor":1,"vat":"excluded"}' WHERE id=6`)
-		check(`SELECT detail->'floor'='{"status":"conflict"}'::jsonb AND detail->'vat'='{"status":"conflict"}'::jsonb
+		check(`SELECT NOT (detail->'attributes' ? 'storeys') AND detail#>>'{attributes,tec}'='local'
+ AND detail->'floor'='{"status":"conflict"}'::jsonb AND detail->'vat'='{"status":"conflict"}'::jsonb
  FROM current_commercial_evidence`)
 		for _, update := range []string{"missing_count=1", "lifecycle='withdrawn'", "current_observation=7",
 			"last_seen=now()-interval '8 days'", "location=ST_Point(23.32,42.68,4326)"} {

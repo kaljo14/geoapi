@@ -14,6 +14,22 @@ LANGUAGE sql IMMUTABLE AS $$
     ELSE false END
 $$;
 
+-- A small closed vocabulary. A count of storeys is valid only when
+-- it came from the same labelled field as the level of the unit.
+CREATE FUNCTION commercial_attributes_valid(fields jsonb, level jsonb) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT AS $$
+ SELECT CASE WHEN jsonb_typeof(fields)<>'object' THEN false ELSE coalesce(fields <> '{}'::jsonb AND
+   fields - ARRAY['storeys','gas','tec','construction','year']='{}'::jsonb AND
+   (NOT fields ? 'gas' OR jsonb_typeof(fields->'gas')='boolean') AND
+   (NOT fields ? 'tec' OR fields->>'tec' IN ('yes','no','local')) AND
+   (NOT fields ? 'construction' OR fields->>'construction' IN ('brick','panel','epk','pk','timber','metal')) AND
+   (NOT fields ? 'year' OR jsonb_typeof(fields->'year')='number' AND fields->>'year' ~ '^(18|19|20)[0-9]{2}$') AND
+   (NOT fields ? 'storeys' OR CASE WHEN jsonb_typeof(fields->'storeys')='number'
+      AND fields->>'storeys' ~ '^[1-9][0-9]?$' AND level->>'status'='structured'
+      AND commercial_field_valid(level,'floor')
+      THEN (fields->>'storeys')::int >= (level->>'value')::int ELSE false END),false) END
+$$;
+
 -- A slug such as ul-328 alone could be a house number. For a numbered
 -- street explicitly named on the property page, require two *different*
 -- registered house numbers on that road in one unambiguous district.
@@ -81,10 +97,13 @@ ALTER TABLE listing_location_evidence
  CHECK (commercial IS NULL OR coalesce((
     commercial_observation_id IS NOT NULL AND commercial_checked_at IS NOT NULL AND
     jsonb_typeof(commercial)='object' AND commercial ?& ARRAY['rule','floor','vat']
-    AND commercial - ARRAY['rule','floor','vat','street_label','street_dataset'] = '{}'::jsonb
+    AND commercial - ARRAY['rule','floor','vat','street_label','street_dataset','attributes'] = '{}'::jsonb
     AND commercial->>'rule'='imot-commercial-v1'
     AND commercial_field_valid(commercial->'floor','floor')
     AND commercial_field_valid(commercial->'vat','vat')
+    AND (NOT commercial ? 'attributes'
+         OR commercial_attributes_valid(commercial->'attributes',commercial->'floor') AND
+            coalesce(commercial#>>'{attributes,year}','0000')<=to_char(commercial_checked_at AT TIME ZONE 'UTC','YYYY'))
     AND commercial_street_valid(commercial)
  ), false));
 
@@ -104,7 +123,11 @@ CREATE VIEW current_commercial_evidence AS
    ) || CASE WHEN e.evidence->>'category'<>'conflict' AND e.commercial ? 'street_label' AND
       (NOT e.commercial ? 'street_dataset' OR
        e.commercial->>'street_dataset'=(SELECT dataset_id FROM cadastre_current))
-     THEN e.commercial - ARRAY['floor','vat','rule'] ELSE '{}'::jsonb END AS detail
+     THEN e.commercial - ARRAY['floor','vat','rule','attributes'] ELSE '{}'::jsonb END
+     || CASE WHEN e.commercial ? 'attributes' THEN jsonb_build_object('attributes',
+          CASE WHEN b.fields->>'floor' IS NOT NULL AND b.fields->'floor' IS DISTINCT FROM e.commercial#>'{floor,value}'
+               THEN (e.commercial->'attributes')-'storeys' ELSE e.commercial->'attributes' END)
+        ELSE '{}'::jsonb END AS detail
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation
  JOIN listing_location_evidence e ON
     (e.source,e.external_id,e.observation_id)=(o.source,o.external_id,o.current_observation)

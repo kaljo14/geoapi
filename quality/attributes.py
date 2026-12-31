@@ -1,0 +1,78 @@
+"""Reproduce the additional field checks without retaining DOM or ad copy."""
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+
+from cohorts import digest, key, read
+from controls import BUILDING_FREEZE
+from metrics import render, score
+from study import bind, latest_checks
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
+from listing_fields import storeys
+
+FIELDS = ("storeys", "year", "construction", "gas", "tec")
+
+
+def building_checks(rows, directory):
+    observed = read(directory / "archive-unseen.jsonl")
+    by_id = {key(r): r for r in rows}
+    checks = []
+    for r in observed:
+        if r["result"] != "matched" or not {"other", "other_construction_format"}.intersection(r["ref"]["visible"]):
+            continue
+        ad = by_id[key(r)]
+        if r["obs_id"] != ad["obs_id"] or ad["missing"] or ad["source"] not in ("imot", "imot_sale"):
+            raise ValueError("archive check changed")
+        checks.append(ad)
+    return {"building_formats": checks}
+
+
+def old_levels(checked):
+    # A replay on the literal short, labelled field. The original HTML was
+    # not retained. The value is independent of the number of storeys.
+    cases = []
+    for r in checked.values():
+        if r["result"] != "matched":
+            continue
+        label = r["ref"].get("floor_label")
+        reference = re.search(r" от ([1-9][0-9]?)$", label or "")
+        total = int(reference[1]) if reference else None
+        predicted = storeys(label) if r["floor"]["status"] == "structured" else None
+        cases.append((predicted, total))
+    return {"saved": score((None, t) for _, t in cases), "label_replay": score(cases)}
+
+
+def report(rows, directory):
+    checked = latest_checks(rows, directory)
+    results = {"label_comparison": old_levels(checked)}
+    if not (directory / "building-fields.jsonl").exists():
+        return results
+    records = bind(rows, read(directory / "building-fields.jsonl"), groups=building_checks(rows, directory),
+                   require_panel=True)
+    revision = BUILDING_FREEZE[:7]
+    paired = [r for r in records.values() if r["result"] == "matched"
+              and r["frozen"][revision]["result"] == "matched"]
+    comparison = {}
+    for field in FIELDS:
+        reference = [r["ref"].get("attributes", {}).get(field) for r in paired]
+        comparison[field] = {
+            "saved": score((None, v) for v in reference),
+            "before": score((r["frozen"][revision].get("attributes", {}).get(field), v)
+                            for r, v in zip(paired, reference)),
+            "after": score((r.get("attributes", {}).get(field), v) for r, v in zip(paired, reference)),
+        }
+    results["format_check"] = {
+        "sha256": digest(records.values()), "attempted": len(records), "paired": len(paired),
+        "outcomes": Counter(r["result"] for r in records.values()),
+        "visible": Counter(field for r in paired for field in r["ref"].get("visible", [])),
+        "unchanged": {f: sum(r.get(f) == r["frozen"][revision].get(f) for r in paired)
+                      for f in ("floor", "vat", "header", "page_location")},
+        "comparison": comparison,
+    }
+    return results
+
+
+if __name__ == "__main__":
+    print(render(report(read(sys.argv[1]), Path(sys.argv[2]))), end="")

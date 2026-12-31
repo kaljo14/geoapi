@@ -395,14 +395,22 @@ def building_fields(values, level, *, current_year=None):
     attributes = {}
     if level.get("status") == "structured" and (total := storeys(_one(values.get("етаж", [])))):
         attributes["storeys"] = total
-    for label, field in (("газ", "gas"), ("тец", "tec")):
-        value = clean(_one(values.get(label, [])) or "")
-        if value in ("да", "не"):
-            attributes[field] = value == "да"
+    gas = clean(_one(values.get("газ", [])) or "")
+    if gas in ("да", "не"):
+        attributes["gas"] = gas == "да"
+    heating = clean(_one(values.get("тец", [])) or "")
+    treatments = {"да": "yes", "не": "no", "лок.отопл.": "local", "лок. отопл.": "local"}
+    if heating in treatments:
+        attributes["tec"] = treatments[heating]
     material = clean(_one(values.get("строителство", [])) or "")
+    years = list(values.get("година на строителство", []))
+    if pair := re.fullmatch(r"([а-я ]{2,24}), *([12][0-9]{3} г\.?)", material):
+        material = pair[1]
+        if material in MATERIALS:
+            years.append(pair[2])
     if material in MATERIALS:
         attributes["construction"] = MATERIALS[material]
-    year = clean(_one(values.get("година на строителство", [])) or "")
+    year = clean(_one(years) or "")
     m = re.fullmatch(r"([12][0-9]{3})(?: г\.?)?", year)
     if m and 1800 <= int(m[1]) <= (current_year or datetime.now(timezone.utc).year):
         attributes["year"] = int(m[1])
@@ -433,6 +441,16 @@ def commercial_detail(doc, url, *, include_text=True):
     values = {}
     for n in params.xpath("./div"):
         label = clean(n.text or "").rstrip(":")
+        # The portal also spells ТЕЦ with a Latin middle E. This is a
+        # complete field name, never a global script replacement.
+        if label == "тeц":
+            label = "тец"
+        if label == "строителство" and len(n.xpath("./strong")) == 2:
+            value = ""
+            if whole(n) and all(child.tag in ("strong", "br") for child in n):
+                value = _text(n).partition(":")[2].strip()
+            values.setdefault(label, []).append(value)
+            continue
         if label in ("площ", "етаж") or label in BUILDING_LABELS:
             strong = _one(n.xpath("./strong"))
             if strong is None or not whole(strong):

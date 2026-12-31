@@ -20,7 +20,7 @@ import httpx
 from lxml import etree
 
 from cohorts import assignment, date_streets, final_validation, follow_up, identity_audit, key, read, validation
-from controls import AVAILABILITY_FREEZE, TERMS_FREEZE
+from controls import AVAILABILITY_FREEZE, TERMS_FREEZE, BUILDING_FREEZE
 from cues import mentions, screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
@@ -45,6 +45,7 @@ def reference(body, *, numbered=False):
                 result["floor"] = 0 if v == "партер" else -1
             elif re.fullmatch(r"-?\d{1,2}(?:-(?:ви|ри|ти|ми|и))?", v):
                 result["floor"] = int(re.match(r"-?\d+", v)[0])
+        labels = [s.replace("ТEЦ:", "ТЕЦ:", 1) if s.startswith("ТEЦ:") else s for s in labels]
         seen = {"Строителство": "construction", "Година на строителство": "year",
                 "ТЕЦ": "tec", "Газ": "gas", "Особености": "features", "Етаж": "floor",
                 "Площ": "area", "Състояние": "condition", "Отопление": "heating"}
@@ -59,15 +60,24 @@ def reference(body, *, numbered=False):
             if len(values) != 1:
                 continue
             value = values[0]
-            if field in ("ТЕЦ", "Газ") and value in ("да", "не"):
-                attrs[seen[field]] = value == "да"
+            if field == "Газ" and value in ("да", "не"):
+                attrs["gas"] = value == "да"
+            if field == "ТЕЦ":
+                tag = {"да": "yes", "не": "no", "лок.отопл.": "local"}.get(value.replace(" ", ""))
+                if tag:
+                    attrs["tec"] = tag
             if field == "Година на строителство":
                 digits = value.removesuffix(" г.").removesuffix(" г")
                 if digits.isdigit() and len(digits) == 4 and 1800 <= int(digits) <= datetime.now(timezone.utc).year:
                     attrs["year"] = int(digits)
             if field == "Строителство":
+                material, _, tail = value.partition(",")
                 choice = {"тухла": "brick", "панел": "panel", "епк": "epk", "пк": "pk",
-                          "гредоред": "timber", "метална конструкция": "metal"}.get(value)
+                          "гредоред": "timber", "метална конструкция": "metal"}.get(material.strip())
+                parts = tail.strip().split()
+                if (len(parts) == 2 and parts[1] in ("г.", "г") and re.fullmatch(r"[12][0-9]{3}", parts[0])
+                        and 1800 <= int(parts[0]) <= datetime.now(timezone.utc).year):
+                    attrs["year"] = int(parts[0])
                 if choice:
                     attrs["construction"] = choice
                 elif value:
@@ -145,7 +155,7 @@ def needs_review(record):
 
 
 @contextmanager
-def frozen_readers():
+def frozen_readers(commits=(AVAILABILITY_FREEZE, TERMS_FREEZE)):
     """Load exact committed readers. Never run old network code or persist HTML."""
     root = Path(__file__).resolve().parents[1]
     names = ("commercial_detail", "listing_fields", "location_evidence", "gallery")
@@ -153,7 +163,7 @@ def frozen_readers():
     readers = {}
     try:
         with tempfile.TemporaryDirectory() as old:
-            for commit in (AVAILABILITY_FREEZE, TERMS_FREEZE):
+            for commit in commits:
                 folder = Path(old) / commit
                 folder.mkdir()
                 for name in names:
@@ -183,7 +193,7 @@ def paired(body, row, readers):
 
 
 def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None,
-        final=None, readers=None, archive=None):
+        final=None, readers=None, archive=None, buildings=None):
     panels = date_streets(rows) if dates else assignment(rows)
     if validation_cards:
         panels = validation(rows, read(validation_cards))
@@ -196,6 +206,9 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
     if archive:
         from archives import release, selection
         panels = selection(release(archive[0])[0], rows, archive[1])
+    if buildings:
+        from attributes import building_checks
+        panels = building_checks(rows, buildings)
     selected = [(name, r) for name, items in panels.items() for r in items]
     if revisit:
         first = {key(r): r for r in read(revisit)}
@@ -223,7 +236,7 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
                 raise ValueError("bad identity in sample")
             try:
                 body = reader.fetch(r["url"])
-                result = (paired(body, r, readers) if final else compare(
+                result = (paired(body, r, readers) if readers else compare(
                     body, r, numbered=group in ("numbered_streets", "follow_up", "identity_audit")))
             except ValueError as exc:
                 if str(exc) not in ("HTTP 404", "HTTP 410", "HTTP 301", "HTTP 302"):
@@ -249,12 +262,17 @@ if __name__ == "__main__":
     mode.add_argument("--final-validation", type=Path, help="private ledgers to exclude from fresh final checks")
     mode.add_argument("--archive-validation", type=Path, nargs=2, metavar=("RELEASE", "LEDGERS"),
                       help="unseen Imot shops with stable terms in the historical research release")
+    mode.add_argument("--building-validation", type=Path, help="bounded comparison of structured formats")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
     if not 1 <= args.limit <= 300:
         cli.error("limit must be 1..300")
-    if args.final_validation:
+    if args.building_validation:
+        with frozen_readers((BUILDING_FREEZE,)) as readers:
+            run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, buildings=args.building_validation,
+                readers=readers)
+    elif args.final_validation:
         with frozen_readers() as readers:
             run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, final=args.final_validation,
                 readers=readers)
