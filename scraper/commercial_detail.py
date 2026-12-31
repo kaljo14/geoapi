@@ -252,7 +252,21 @@ _LIMITED = re.compile(
     r"\bдруг(?:а|о|и|ият|ия)? (?:магазин|обект|офис|имот|помещение)|"
     r"\b(?:два|две|три|четири|няколко|[2-9]) (?:магазина|обекта|офиса|имота|помещения)|"
     r"\bстар[аи] (?:информаци|цен|оферт)|изтекл|не се (?:отдава|продава)|за пример\b|"
-    r"(?:^|[.!;]) *(?:(?:ако|само|освен|при условие|вместо)\b|за (?:парко|първ|втор))")
+    r"(?:^|[.!;]) *(?:(?:ако|само|освен|при условие|при сключване|вместо)\b|за (?:парко|първ|втор))|"
+    r"(?:^|[.!;]) *(?:гараж(?:ът|а)?\b|офисът ни\b|(?:продаваме|отдаваме|предлагаме) и\b)|"
+    r"\b(?:второ|друго|първо) помещение\b")
+_WITHDRAWAL = re.compile(
+    r"\b(?:обявата|офертата|имотът|обектът|магазинът|складът|офисът|помещението|заведението)"
+    r"\s+(?:вече\s+)?(?:(?:не\s+е|не\s+са)\s+(?:актуал|налич|свобод)|"
+    r"(?:е\s+)?(?:неактуал|свален|изтек[лъ]|заличен|архивиран|прекратен|оттеглен|отдаден|продаден|резервиран)|"
+    r"не се (?:предлага|отдава|продава|дава под наем))|"
+    r"(?:^|[.!;\n])\s*(?:вече\s+)?(?:отдад[еа]н[ао]? под наем|продаден[ао]?|неактуалн[ао]?|свалена обява)"
+    r"\s*(?:[.!;]|$)", re.I)
+
+
+def withdrawn(text):
+    """A positive statement of withdrawal vetoes both terms and location."""
+    return bool(_WITHDRAWAL.search(text))
 
 
 def text_signals(text, *, warnings=False):
@@ -283,7 +297,8 @@ def text_signals(text, *, warnings=False):
         remaining.append(s)
         if m := (_VAT.match(s) if warnings else _VAT.fullmatch(s)):
             terms.add("excluded" if m[1] == "без" else "included")
-        if s in ("върху наема не се начислява ддс", "върху цената не се начислява ддс"):
+        if s in ("върху наема не се начислява ддс", "върху цената не се начислява ддс",
+                 "за имота не се начислява ддс", "за обекта не се начислява ддс"):
             terms.add("not_charged")
     return levels, terms, bool(_OTHER_LEVEL.search(" ".join(remaining)))
 
@@ -303,6 +318,54 @@ def _resolve(label, parse, mentions, *, ambiguous=False):
             return {"status": "ambiguous"}
         return {"status": "text", "value": next(iter(mentions))}
     return {"status": "absent"}
+
+
+_MONTH = re.compile(r"(?:(?:на|за|per) |/ *)?(?:месец|мес\.|month)|месечно|monthly")
+_RATE = re.compile(r"\( *[\d., ]+ *€ */ *[mм][²2] *\)")
+
+
+def price_notes(price, amount, *, rental):
+    """Allow the primary price, secondary calculation, VAT and monthly unit only.
+
+    Excluding a list of known daily units still accepts unexpected periods,
+    alternative amounts and terms split across DOM nodes.
+    """
+    notes = []
+    pieces = [price.text or ""]
+    for child in price:
+        pieces.append(child.tail or "")
+        if child is amount or not isinstance(child.tag, str) or not whole(child):
+            continue
+        text = clean(_text(child))
+        if not text:
+            continue
+        if "priceHistory" in child.get("class", "").split() and text == "история на цената":
+            continue
+        if "ддс" in text:
+            if re.search(r"[/€$]|\d+ *(?:мес|ден|час)|седмич|годишн|сезон|дневн|тримесеч|почасов", text):
+                return None
+            notes.append(text)
+            continue
+        pieces.append(text)
+    for piece in map(clean, pieces):
+        if piece and not _RATE.fullmatch(piece) and not (rental and _MONTH.fullmatch(piece)):
+            return None
+    return notes
+
+
+def corroborate_vat(title, result):
+    # The sticky copy is a veto, never a fallback for a missing primary
+    # field. A generic message or an unrelated agency card is not a label.
+    if "value" not in result:
+        return result
+    for box in title.xpath('ancestor::div[@class="contactsBox"][1]'):
+        for node in box.xpath('.//*[@class="PriceInfo"]'):
+            if not whole_title(node):
+                continue
+            text = _text(node)
+            if "ддс" in clean(text) and vat_value(text) != result["value"]:
+                return {"status": "conflict"}
+    return result
 
 
 def commercial_detail(doc, url, *, include_text=True):
@@ -342,23 +405,18 @@ def commercial_detail(doc, url, *, include_text=True):
     euros = re.fullmatch(AMOUNT + r"\s*€", _text(amount)) if amount is not None and whole(amount) else None
     if not area or not euros or offer.get("priceCurrency") != "EUR":
         return None
-    # Never bind a nightly rate or a per-area ask to the monthly/total
-    # catalogue. A parenthesised secondary €/m² calculation is common.
-    terms_text = re.sub(r"\(\s*[\d., ]+\s*€\s*/\s*[mм][²2]\s*\)", "", clean(_text(price)))
-    if re.search(r"\b(?:дневн|седмичн|годишн|почасов|денонощ|нощувк|дневна|daily|weekly|yearly|hourly|nightly|annual)"
-                 r"|(?:/|\b(?:на|за|per)\s+)\s*(?:\d+\s*)?(?:ден|дни|днев|нощ|седмиц|годин|час|day|night|week|year|hour|[mм][²2]|кв\.)",
-                 terms_text):
-        return None
-    if code[0] == "1" and re.search(r"месец|месечно|month", terms_text):
+    notes = price_notes(price, amount, rental=code[0] == "2")
+    if notes is None:
         return None
     size, ask = _positive(area[1]), _positive(euros[1])
     listed = str(offer.get("price", ""))
     if not size or not ask or not re.fullmatch(AMOUNT, listed) or _positive(listed) != ask:
         return None
-    notes = [_text(n) for n in price.xpath("./*") if whole(n) and "ддс" in clean(_text(n))]
-    if any("ддс" in clean(s) for s in price.xpath("./text()")):
-        notes.append("")  # An unlabelled continuation can contradict a child.
-    description = property_text(doc) if include_text else ""
+    description = property_text(doc)
+    if withdrawn(description):
+        return None
+    if not include_text:
+        description = ""
     levels, terms, multiple = text_signals(description)
     if values.get("етаж") or notes:
         # A partial or time-limited statement can contradict a label, but
@@ -370,7 +428,7 @@ def commercial_detail(doc, url, *, include_text=True):
             terms = warning_terms
     result = {"rule": RULE, "kind": kind, "district": loc[1], "area": size, "price": ask,
               "floor": _resolve(values.get("етаж", []), floor_value, levels, ambiguous=multiple),
-              "vat": _resolve(notes, vat_value, terms)}
+              "vat": corroborate_vat(h1, _resolve(notes, vat_value, terms))}
     if label := street_label(header, url):
         result["street_label"] = label
     return result

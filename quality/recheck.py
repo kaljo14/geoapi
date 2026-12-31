@@ -4,19 +4,23 @@ No HTML, contacts, free text, map data, images or seller fields in the private
 ledger. Rechecking a page is a new observation, never a historical backfill.
 """
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from decimal import Decimal
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
+import tempfile
 
 from bs4 import BeautifulSoup
 import httpx
 from lxml import etree
 
-from cohorts import assignment, date_streets, follow_up, identity_audit, key, read, validation
+from cohorts import assignment, date_streets, final_validation, follow_up, identity_audit, key, read, validation
+from controls import AVAILABILITY_FREEZE, TERMS_FREEZE
 from cues import mentions, screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
@@ -69,7 +73,7 @@ def reference(body, *, numbered=False):
     return result
 
 
-def compare(body, row, *, numbered=False):
+def compare(body, row, *, numbered=False, gallery=photos, detail=commercial_detail, ref=None):
     doc = etree.HTML(body.encode(), parser=etree.HTMLParser(encoding="utf-8", no_network=True))
     if doc is None or doc.xpath("//*[@id='challenge-form' or @id='cf-challenge-running']") or re.match(
             r"just a moment|access denied|captcha|attention required", doc.xpath("normalize-space(//title)"), re.I):
@@ -78,8 +82,9 @@ def compare(body, row, *, numbered=False):
         return {"result": "unavailable"}
     if doc.xpath('//link[@rel="canonical"]/@href') != [row["url"]]:
         return {"result": "different_url"}
-    ref = reference(body, numbered=numbered)
-    geo = photos("imot", row["url"], body, locations=True)["location"]
+    if ref is None:
+        ref = reference(body, numbered=numbered)
+    geo = gallery("imot", row["url"], body, locations=True)["location"]
     data = geo.get("commercial")
     result = {"ref": ref, "page_location": geo["category"], "page_generic": geo.get("generic", False)}
     if not data:
@@ -92,7 +97,7 @@ def compare(body, row, *, numbered=False):
     if (not row["price"] or row["currency"] != "EUR" or Decimal(data["price"]) != Decimal(row["price"])
             or row["price_from"] or row["max_area"] or row["transaction"] != row["market"] or row["period"] != period):
         return dict(result, result="different_terms")
-    panel = commercial_detail(doc, row["url"], include_text=False)
+    panel = detail(doc, row["url"], include_text=False)
     if not panel:
         raise ValueError("primary panel missing")
     if data.get("street_label"):
@@ -109,7 +114,46 @@ def needs_review(record):
         or ref.get("floor_mention") or ref.get("vat_mention")))
 
 
-def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None):
+@contextmanager
+def frozen_readers():
+    """Load exact committed readers. Never run old network code or persist HTML."""
+    root = Path(__file__).resolve().parents[1]
+    names = ("commercial_detail", "listing_fields", "location_evidence", "gallery")
+    current = {name: sys.modules[name] for name in names}
+    readers = {}
+    try:
+        with tempfile.TemporaryDirectory() as old:
+            for commit in (AVAILABILITY_FREEZE, TERMS_FREEZE):
+                folder = Path(old) / commit
+                folder.mkdir()
+                for name in names:
+                    data = subprocess.check_output(["git", "show", f"{commit}:scraper/{name}.py"], cwd=root)
+                    (folder / f"{name}.py").write_bytes(data)
+                    sys.modules.pop(name, None)
+                sys.path.insert(0, str(folder))
+                try:
+                    import gallery as previous
+                    readers[commit[:7]] = (previous.photos, previous.commercial_detail)
+                finally:
+                    sys.path.remove(str(folder))
+            sys.modules.update(current)
+            yield readers
+    finally:
+        sys.modules.update(current)
+
+
+def paired(body, row, readers):
+    result = compare(body, row)
+    if result["result"] in ("different_url", "unavailable"):
+        return result
+    for name, (gallery, detail) in readers.items():
+        old = compare(body, row, gallery=gallery, detail=detail, ref=result.get("ref"))
+        result.setdefault("frozen", {})[name] = {k: v for k, v in old.items() if k != "ref"}
+    return result
+
+
+def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None,
+        final=None, readers=None):
     panels = date_streets(rows) if dates else assignment(rows)
     if validation_cards:
         panels = validation(rows, read(validation_cards))
@@ -117,6 +161,8 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
         panels = follow_up(rows, follow)
     if audit:
         panels = identity_audit(rows, audit)
+    if final:
+        panels = final_validation(rows, final)
     selected = [(name, r) for name, items in panels.items() for r in items]
     if revisit:
         first = {key(r): r for r in read(revisit)}
@@ -143,8 +189,9 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
             if not link or link[0][2:] != r["id"] or link[0][0] != op:
                 raise ValueError("bad identity in sample")
             try:
-                result = compare(reader.fetch(r["url"]), r,
-                                 numbered=group in ("numbered_streets", "follow_up", "identity_audit"))
+                body = reader.fetch(r["url"])
+                result = (paired(body, r, readers) if final else compare(
+                    body, r, numbered=group in ("numbered_streets", "follow_up", "identity_audit")))
             except ValueError as exc:
                 if str(exc) not in ("HTTP 404", "HTTP 410", "HTTP 301", "HTTP 302"):
                     raise
@@ -166,10 +213,17 @@ if __name__ == "__main__":
     mode.add_argument("--validation-cards", type=Path, help="holdout, excluding cards from this previous ledger")
     mode.add_argument("--follow-up", type=Path, help="private ledger directory, targeted post-freeze quality checks")
     mode.add_argument("--identity-audit", type=Path, help="private ledgers for small availability/identity regression")
+    mode.add_argument("--final-validation", type=Path, help="private ledgers to exclude from fresh final checks")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
     if not 1 <= args.limit <= 300:
         cli.error("limit must be 1..300")
-    run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, revisit=args.revisit, dates=args.date_streets,
-        validation_cards=args.validation_cards, follow=args.follow_up, audit=args.identity_audit)
+    if args.final_validation:
+        with frozen_readers() as readers:
+            run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, final=args.final_validation,
+                readers=readers)
+    else:
+        run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, revisit=args.revisit,
+            dates=args.date_streets, validation_cards=args.validation_cards, follow=args.follow_up,
+            audit=args.identity_audit)

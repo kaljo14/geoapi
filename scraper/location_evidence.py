@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from lxml import etree
 
 from commercial_detail import (KINDS, commercial_kind, district_agrees, invalid_road_name, offer_is_current,
-                               primary, property_text, slugify, structured, title_consistent)
+                               primary, property_text, slugify, structured, title_consistent, withdrawn)
 
 RULE = "imot-property-v3"
 URL = re.compile(r"https://www\.imot\.bg/obiava-(([12])[a-z][0-9]{15})-(dava-pod-naem|prodava)-"
@@ -16,6 +16,7 @@ NUMBER = r"[1-9][0-9]{0,3}[а-яa-z]?"
 LABEL = r"адрес на (?:магазина|имота|помещението|обекта|заведението|склада|сградата)\s*:\s*"
 NAME = r'[а-яa-z0-9 .\-]{2,65}'
 NAMED = re.compile(STREET + r'(?:["„“«](' + NAME + r')["“”»]|([а-яa-z][а-яa-z .\-]{1,63}))\.?', re.I)
+ROAD_ONLY = re.compile(r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)(?:\.\s*|\s+)[1-9][0-9]{1,2}\.?", re.I)
 MARKED = re.compile(
     r"(?P<street>" + STREET + r'(?:["„“«](?P<quoted>' + NAME + r')["“”»]|(?P<name>' + NAME + r')))'
     r"\s*№\s*(?P<number>" + NUMBER + r")\.?", re.I)
@@ -122,6 +123,8 @@ def property_evidence(doc, url):
     if commercial and not district_agrees(url, locations[0]):
         return {"rule": RULE, "category": "unavailable"}
     text = property_text(doc)
+    if commercial and withdrawn(text):
+        return {"rule": RULE, "category": "unavailable"}
     addresses, buildings, points = set(), set(), set()
     # Only the street subfield, never a district or a block number.
     for child in locations[0].xpath("./div"):
@@ -150,10 +153,13 @@ def property_evidence(doc, url):
         address = numbered_address(line[label.end():] if label else line, labelled=bool(label))
         # A labelled road without a house number can contradict a header,
         # never supply an address of its own.
-        if label and not address:
-            name_only = line[label.end():]
+        # A separate office might be the broker. It can cause an ambiguity
+        # but cannot provide the proposed location of the advertised shop.
+        subject = label or re.match(r"адрес на офиса\s*:\s*", line, re.I)
+        if subject and not address:
+            name_only = re.sub(r",\s*(?:гр\.?\s*|град\s+)?софия\.?$", "", line[subject.end():], flags=re.I)
             name = NAMED.fullmatch(name_only)
-            if name and re.search("[а-яa-z]", name[1] or name[2], re.I):
+            if ROAD_ONLY.fullmatch(name_only) or (name and re.search("[а-яa-z]", name[1] or name[2], re.I)):
                 named_roads.add(slugify(name_only))
         if address:
             mentioned.add(address)

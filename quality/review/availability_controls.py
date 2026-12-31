@@ -20,6 +20,7 @@ def probe(
     hidden_title=False,
     district="Център",
     url_suffix=None,
+    replacements=(),
 ):
     serial = "2m" + "7" * 15
     url = (
@@ -53,6 +54,10 @@ def probe(
         <div class="right"><div class="sticky"><div class="contactsBox">
         <div class="obTitle"><h1 {heading_attr}>Дава под наем МАГАЗИН<div>град София, {district}</div>{title_extra}<span>Обява: {serial}</span></h1></div>
         </div></div></div></div></body></html>'''
+    for before, after in replacements:
+        if before not in body:
+            raise ValueError("fixture replacement did not match")
+        body = body.replace(before, after, 1)
     record = gallery.photos("imot", url, body, locations=True)["location"]
     return record.get("commercial"), record["category"]
 

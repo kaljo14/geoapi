@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = "d9bda14cbb1a2cc40221ff2ff4d13afca195f0dc"
 FREEZE = "23e7e87de6ea7c7ed4957d7509f86468bc5fb18d"
 AVAILABILITY_FREEZE = "886fbd3f4b659c1d5a02903017a50a951c4dc103"
+TERMS_FREEZE = "499aa4be5c809bf8e54bc0384961fa92af9069d0"
 SEAL = "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa"
 
 
@@ -104,35 +105,39 @@ def context_cases(frozen=False):
     return {"context": tally, "failures": errors}
 
 
-def availability_cases(frozen=False):
+def gallery_cases(family, frozen=False):
     with tempfile.TemporaryDirectory() as old:
         if frozen:
             for name in ("recovery", "scrape_address", "listing_fields", "commercial_detail",
                          "location_evidence", "gallery"):
                 path = f"scraper/{name}.py"
-                data = subprocess.check_output(["git", "show", f"{AVAILABILITY_FREEZE}:{path}"], cwd=ROOT)
+                revision = AVAILABILITY_FREEZE if family == "availability" else TERMS_FREEZE
+                data = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT)
                 (Path(old) / Path(path).name).write_bytes(data)
             sys.path.insert(0, old)
         else:
             sys.path.insert(0, str(ROOT / "scraper"))
-        from review.availability_controls import evaluate
+        if family == "availability":
+            from review.availability_controls import evaluate
+        else:
+            from review.terms_controls import evaluate
 
         counts = evaluate()
-    return {"availability": counts,
+    return {family: counts,
             "failures": [k for k in counts if k.endswith(("_FP", "_FN")) and counts[k]]}
 
 
 if __name__ == "__main__":
     if sys.argv[1:] not in ([], ["--baseline"], ["--context-freeze"], ["--context"],
-                            ["--availability-freeze"], ["--availability"]):
-        raise SystemExit("use --baseline, --context[-freeze], --availability[-freeze] or no arguments")
-    if sys.argv[1:] in (["--availability-freeze"], ["--availability"]):
-        result = availability_cases(sys.argv[1] == "--availability-freeze")
+                            ["--availability-freeze"], ["--availability"], ["--terms-freeze"], ["--terms"]):
+        raise SystemExit("use --baseline, --context[-freeze], --availability[-freeze], --terms[-freeze] or no arguments")
+    if sys.argv[1:] in (["--availability-freeze"], ["--availability"], ["--terms-freeze"], ["--terms"]):
+        result = gallery_cases(sys.argv[1][2:].split("-")[0], sys.argv[1].endswith("-freeze"))
     elif sys.argv[1:] in (["--context-freeze"], ["--context"]):
         result = context_cases(sys.argv[1] == "--context-freeze")
     else:
         result = baseline() if sys.argv[1:] else run(ROOT / "scraper")
     print(json.dumps(result, indent=2, sort_keys=True))
-    if sys.argv[1:] in ([], ["--context"], ["--availability"]) and (
+    if sys.argv[1:] in ([], ["--context"], ["--availability"], ["--terms"]) and (
             result["failures"] or result.get("sealed_failures")):
         raise SystemExit("failed stress checks")

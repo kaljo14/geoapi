@@ -110,6 +110,25 @@ def identity_audit(rows, directory):
     return {"identity_audit": sample}
 
 
+def final_validation(rows, directory):
+    """Unseen pages reserved for the last paired price/identity recheck."""
+    excluded = {key(r) for stem in ("confirmed", "dates", "validation", "cards", "card-check")
+                for r in read(Path(directory) / (stem + ".jsonl"))}
+    available = sorted(
+        (r for r in rows if r["source"] in ("imot", "imot_sale") and not r["missing"]
+         and key(r) not in excluded and r["price"] and r["area"] and not r["price_from"] and not r["max_area"]),
+        key=lambda r: hashlib.sha256(("terms-v1/" + "/".join(key(r))).encode()).digest())
+    groups = {}
+    common = ("Office", "Склад", "Заведение", "Shop")
+    for market in ("rent", "sale"):
+        sample = []
+        for kind in (*common, "other"):
+            sample.extend([r for r in available if r["market"] == market
+                           and (r["kind"] if r["kind"] in common else "other") == kind][:4])
+        groups["final_" + market] = sample
+    return groups
+
+
 def assignment(rows):
     """Fixed order. No selection by parser success, and no reserve substitutions."""
     def sort_key(r):
