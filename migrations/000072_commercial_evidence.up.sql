@@ -67,6 +67,7 @@ LANGUAGE sql IMMUTABLE STRICT AS $$
  SELECT right(url,length(slug)+1)='-'||slug
     AND slug ~ '^(ul|bul|pl)-[a-z0-9]+(-[a-z0-9]+)*$'
     AND slug !~ '^(ul|bul|pl)-(.+-)?(ul|bul|pl|bl|blok|vh|vhod|etazh|nomer|ofis|do|sreshtu|ili)(-|$)'
+    AND slug !~ '-(metro|agent|agenc|telefon|posochen|parkiran|kontakt|nyama|neizvest|neposoch|zapitvan|dogovaryan|informatsi|utochnyav|skrit|anonim|posrednik|broker|naemodatel|ogled)[a-z]*(-|$)'
  FROM spelling
 $$;
 
@@ -100,7 +101,7 @@ CREATE VIEW current_commercial_evidence AS
      'vat', CASE WHEN b.fields->>'vat' IN ('included','excluded') AND e.commercial->'vat' ? 'value'
                     AND b.fields->'vat' IS DISTINCT FROM e.commercial->'vat'->'value'
                    THEN '{"status":"conflict"}'::jsonb ELSE e.commercial->'vat' END
-   ) || CASE WHEN e.commercial ? 'street_label' AND
+   ) || CASE WHEN e.evidence->>'category'<>'conflict' AND e.commercial ? 'street_label' AND
       (NOT e.commercial ? 'street_dataset' OR
        e.commercial->>'street_dataset'=(SELECT dataset_id FROM cadastre_current))
      THEN e.commercial - ARRAY['floor','vat','rule'] ELSE '{}'::jsonb END AS detail

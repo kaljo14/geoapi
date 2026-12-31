@@ -600,7 +600,7 @@ func marketDetail(sale bool) string {
                           'asking',(SELECT summary FROM asking),
                           'commercial_evidence',(SELECT e.detail FROM current_commercial_evidence e
                             WHERE e.source=p.source AND e.external_id=p.external_id),
-                          'street_clue',` + marketStreetClue + shopDetails + `)) FROM target p),'[]'::jsonb),
+                          'street_clue',` + marketStreetDetail + shopDetails + `)) FROM target p),'[]'::jsonb),
    'events',coalesce((SELECT items FROM events),'[]'::jsonb))`
 }
 

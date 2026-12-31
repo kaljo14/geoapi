@@ -9,8 +9,8 @@ import (
 )
 
 func TestMarketStreetClue(t *testing.T) {
-	require.Contains(t, marketDetail(false), "'street_clue',"+marketStreetClue)
-	require.Contains(t, marketDetail(true), "'street_clue',"+marketStreetClue)
+	require.Contains(t, marketDetail(false), "'street_clue',"+marketStreetDetail)
+	require.Contains(t, marketDetail(true), "'street_clue',"+marketStreetDetail)
 	require.NotContains(t, marketCard, "street_clue")
 	db := os.Getenv("RENTAL_TEST_DATABASE_URL")
 	if db == "" {
@@ -22,7 +22,12 @@ func TestMarketStreetClue(t *testing.T) {
 	defer func() { require.NoError(t, conn.Close(ctx)) }()
 
 	const ad = "https://www.imot.bg/obiava-2c178462619425660-dava-pod-naem-magazin-grad-sofiya-"
-	query := `SELECT ` + marketStreetClue + ` FROM (
+	_, err = conn.Exec(ctx, `
+ CREATE TEMP TABLE offers(source text,external_id text,current_observation int);
+ CREATE TEMP TABLE listing_location_evidence(source text,external_id text,observation_id int,evidence jsonb);
+ INSERT INTO offers VALUES('imot','178462619425660',42);`)
+	require.NoError(t, err)
+	query := `SELECT ` + marketStreetDetail + ` FROM (
  SELECT @source::text AS source,@id::text AS external_id,@category::text AS category,
    @url::text AS url,@district::text AS neighborhood,@state::text AS lifecycle,@missing::int AS missing_count,@location::text AS location
 ) p`
@@ -63,6 +68,10 @@ func TestMarketStreetClue(t *testing.T) {
 		"tsentar-ul-bez-adres", "tsentar-ul-ne-e-posochen", "tsentar-ul-v-rayona-na-parka",
 		"tsentar-ul-primerna-na-agentsiyata", "tsentar-ul-primerna-ili-vtora", "tsentar-ul-primerna-vh-a",
 		"tsentar-ul-primerna-etazh-parter", "tsentar-ul-primerna-ugala", "tsentar-ul-primerna-metrostantsiya",
+		"tsentar-ul-nyama-informatsiya", "tsentar-ul-pri-zapitvane", "tsentar-ul-kontakti",
+		"tsentar-ul-po-dogovaryane", "tsentar-ul-neizvestna", "tsentar-ul-neposochena",
+		"tsentar-ul-utochnyava-se", "tsentar-ul-skrit-adres", "tsentar-ul-anonimna",
+		"tsentar-ul-posrednik", "tsentar-ul-broker", "tsentar-ul-pri-ogled", "tsentar-ul-naemodatel",
 	} {
 		require.Nil(t, read(ad+suffix, pgx.NamedArgs{"district": "Център"}), suffix)
 	}
@@ -72,5 +81,16 @@ func TestMarketStreetClue(t *testing.T) {
 		{"url": "https://example.test/obiava-2c178462619425660-dava-pod-naem-magazin-grad-sofiya-banishora-ul-iskar"},
 	} {
 		require.Nil(t, read(ad+"banishora-ul-iskar", change), change)
+	}
+	_, err = conn.Exec(ctx, `
+ INSERT INTO listing_location_evidence VALUES ('imot','178462619425660',41,'{"rule":"imot-property-v3","category":"conflict"}')`)
+	require.NoError(t, err)
+	require.NotNil(t, read(ad+"banishora-ul-iskar", nil))
+	for _, category := range []string{"conflict", "unavailable", "street"} {
+		_, err = conn.Exec(ctx, `UPDATE listing_location_evidence SET observation_id=42,
+ evidence=jsonb_build_object('rule','imot-property-v3','category',$1::text)`, category)
+		require.NoError(t, err)
+		require.Equal(t, category == "street", read(ad+"banishora-ul-iskar", nil) != nil)
+		require.NotNil(t, read(saleOffice+"tsentar-bul-bulgariya", sale))
 	}
 }

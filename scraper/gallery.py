@@ -60,6 +60,8 @@ def photos(source, url, body, *, locations=False):
         if info["category"] != "unavailable":
             detail = commercial_detail(doc, url)
             if detail:
+                if info["category"] == "conflict":
+                    detail.pop("street_label", None)
                 info["commercial"] = detail
         return {"photos": urls, "location": info}
     return urls

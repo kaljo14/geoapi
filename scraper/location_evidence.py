@@ -5,8 +5,8 @@ from urllib.parse import urlsplit
 
 from lxml import etree
 
-from commercial_detail import (KINDS, commercial_kind, district_agrees, primary, property_text,
-                               slugify, structured, title_consistent)
+from commercial_detail import (KINDS, commercial_kind, district_agrees, invalid_road_name, offer_is_current,
+                               primary, property_text, slugify, structured, title_consistent)
 
 RULE = "imot-property-v3"
 URL = re.compile(r"https://www\.imot\.bg/obiava-(([12])[a-z][0-9]{15})-(dava-pod-naem|prodava)-"
@@ -15,6 +15,7 @@ STREET = r"(?:ул(?:ица)?|бул(?:евард)?|пл(?:ощад)?)(?:\.\s*|\
 NUMBER = r"[1-9][0-9]{0,3}[а-яa-z]?"
 LABEL = r"адрес на (?:магазина|имота|помещението|обекта|заведението|склада|сградата)\s*:\s*"
 NAME = r'[а-яa-z0-9 .\-]{2,65}'
+NAMED = re.compile(STREET + r'(?:["„“«](' + NAME + r')["“”»]|([а-яa-z][а-яa-z .\-]{1,63}))\.?', re.I)
 MARKED = re.compile(
     r"(?P<street>" + STREET + r'(?:["„“«](?P<quoted>' + NAME + r')["“”»]|(?P<name>' + NAME + r')))'
     r"\s*№\s*(?P<number>" + NUMBER + r")\.?", re.I)
@@ -68,7 +69,7 @@ def numbered_address(clause, *, labelled=False):
     if not m:
         return None
     name = m["quoted"] or m["name"]
-    if (not re.search("[а-яa-z]", name, re.I) or RISK.search(name)
+    if (not re.search("[а-яa-z]", name, re.I) or RISK.search(name) or invalid_road_name(name)
             or re.search(r"\b(?:ул|бул|пл|бл|вх|ет|кв|офис|тел|вход|ап|номер)\b", name, re.I)
             or re.search(r"\d{5}", name) or re.search("[мm]$", m["number"], re.I)):
         return None
@@ -100,7 +101,7 @@ def _bound(doc, url):
             if item.get("@type") != "Offer" or item.get("url") != url:
                 continue
             product = item.get("itemOffered")
-            if (not isinstance(product, dict) or product.get("sku") != match[1]
+            if (not offer_is_current(item) or not isinstance(product, dict) or product.get("sku") != match[1]
                     or product.get("url", url) != url or product.get("@type") != "Product"):
                 return None
     return match[4]
@@ -135,7 +136,8 @@ def property_evidence(doc, url):
     formal_ids = set(_FULL_ID.findall(single))
     if "-prodava-" in url:
         buildings.update(formal_buildings(single))
-    mentioned = set()
+    mentioned, named_roads = set(), set()
+    road = re.search(r"-(ul|bul|pl)-([a-z0-9-]+)$", url)
     for clause in re.split(r"[;!\n]", text):
         line = " ".join(clause.split())
         if not line or len(line) > 160:
@@ -146,6 +148,13 @@ def property_evidence(doc, url):
             continue
         label = re.match(LABEL, line, re.I)
         address = numbered_address(line[label.end():] if label else line, labelled=bool(label))
+        # A labelled road without a house number can contradict a header,
+        # never supply an address of its own.
+        if label and not address:
+            name_only = line[label.end():]
+            name = NAMED.fullmatch(name_only)
+            if name and re.search("[а-яa-z]", name[1] or name[2], re.I):
+                named_roads.add(slugify(name_only))
         if address:
             mentioned.add(address)
             if label or (line == single and not commercial):
@@ -190,13 +199,15 @@ def property_evidence(doc, url):
                 continue
             if math.isfinite(lat) and math.isfinite(lng) and 42.55 < lat < 42.86 and 23.1 < lng < 23.65:
                 points.add((lng, lat))
-    if addresses:
-        road = re.search(r"-(ul|bul|pl)-([a-z0-9-]+)$", url)
+    if addresses or named_roads:
+        named_roads.update(slugify(address.split(" №")[0]) for address in addresses)
+        if road:
+            named_roads.add(road[1] + "-" + road[2])
+        if len(named_roads) > 1:
+            conflict = True
         # A second prose mention or URL clue cannot silently choose
         # between two different numbers or two different roads.
         for address in addresses:
-            if road and slugify(address.split(" №")[0]) != road[1] + "-" + road[2]:
-                conflict = True
             if re.search(STREET + r"[^;!\n]{1,70}?№", text, re.I) and address not in mentioned:
                 conflict = True
     if (addresses or buildings or points) and WITHDRAWN.search(text):

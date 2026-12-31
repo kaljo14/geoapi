@@ -16,7 +16,7 @@ from bs4 import BeautifulSoup
 import httpx
 from lxml import etree
 
-from cohorts import assignment, date_streets, follow_up, key, read, validation
+from cohorts import assignment, date_streets, follow_up, identity_audit, key, read, validation
 from cues import mentions, screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
@@ -109,12 +109,14 @@ def needs_review(record):
         or ref.get("floor_mention") or ref.get("vat_mention")))
 
 
-def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None):
+def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None):
     panels = date_streets(rows) if dates else assignment(rows)
     if validation_cards:
         panels = validation(rows, read(validation_cards))
     if follow:
         panels = follow_up(rows, follow)
+    if audit:
+        panels = identity_audit(rows, audit)
     selected = [(name, r) for name, items in panels.items() for r in items]
     if revisit:
         first = {key(r): r for r in read(revisit)}
@@ -141,7 +143,8 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
             if not link or link[0][2:] != r["id"] or link[0][0] != op:
                 raise ValueError("bad identity in sample")
             try:
-                result = compare(reader.fetch(r["url"]), r, numbered=group in ("numbered_streets", "follow_up"))
+                result = compare(reader.fetch(r["url"]), r,
+                                 numbered=group in ("numbered_streets", "follow_up", "identity_audit"))
             except ValueError as exc:
                 if str(exc) not in ("HTTP 404", "HTTP 410", "HTTP 301", "HTTP 302"):
                     raise
@@ -162,10 +165,11 @@ if __name__ == "__main__":
     mode.add_argument("--date-streets", action="store_true", help="separate audit of URL date names")
     mode.add_argument("--validation-cards", type=Path, help="holdout, excluding cards from this previous ledger")
     mode.add_argument("--follow-up", type=Path, help="private ledger directory, targeted post-freeze quality checks")
+    mode.add_argument("--identity-audit", type=Path, help="private ledgers for small availability/identity regression")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
     if not 1 <= args.limit <= 300:
         cli.error("limit must be 1..300")
     run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, revisit=args.revisit, dates=args.date_streets,
-        validation_cards=args.validation_cards, follow=args.follow_up)
+        validation_cards=args.validation_cards, follow=args.follow_up, audit=args.identity_audit)

@@ -5,6 +5,7 @@ worker also binds the result to the current observation and its area and ask.
 """
 import json
 import re
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from listing_fields import clean, floor_value, vat_value
@@ -47,7 +48,12 @@ _STREET_LABEL = re.compile(
 _NOT_A_NAME = re.compile(
     r"\b(?:ул|бул|пл|кв|бл|блок|офис|ет|етаж|вх|вход|ап|номер|до|срещу|между|без|или|зад|над|под|"
     r"пред|ъгъл|района|адрес|посока|близо|сграда|комплекс|метра|партер|не)\b|"
-    r"\b(?:аген|брокер|телефон|метро|паркиран|контакт|посредник)", re.I)
+    r"\b(?:аген|брокер|телефон|метро|паркиран|контакт|посредник|няма|неизвест|непосоч|"
+    r"посочен|запитван|договарян|информаци|уточняв|скрит|аноним|наемодател|оглед)", re.I)
+
+
+def invalid_road_name(name):
+    return bool(_NOT_A_NAME.search(name))
 
 
 def street_label(header, url):
@@ -61,7 +67,7 @@ def street_label(header, url):
             or len(re.findall(r"-(?:ul|bul|pl|bl)-", url)) != 1):
         return None
     label = _text(field)
-    if (not _STREET_LABEL.fullmatch(label) or _NOT_A_NAME.search(label.split(" ", 1)[1])
+    if (not _STREET_LABEL.fullmatch(label) or invalid_road_name(label.split(" ", 1)[1])
             or not url.endswith("-" + slugify(label))):
         return None
     return label
@@ -92,10 +98,13 @@ _UNRELATED = re.compile(
     r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|old[-_]?price|previous", re.I)
 
 
+def _hidden(node):
+    return (node.get("hidden") is not None or node.get("aria-hidden", "").strip().lower() == "true"
+            or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", node.get("style", ""), re.I))
+
+
 def _visible(node):
-    return not (_UNRELATED.search(node.get("class", "") + " " + node.get("id", ""))
-                or node.get("hidden") is not None or node.get("aria-hidden") == "true"
-                or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", node.get("style", ""), re.I))
+    return not (_UNRELATED.search(node.get("class", "") + " " + node.get("id", "")) or _hidden(node))
 
 
 def primary(node):
@@ -109,9 +118,21 @@ def whole(node):
 
 
 def title_consistent(title, location):
-    # The title may also have an unnumbered street or a block on another line.
+    # The real title can be inside .contactsBox. That exception does not
+    # permit a hidden title, hidden identifier or contradictory second street.
+    if not whole_title(title):
+        return False
     places = [_text(n) for n in title.xpath("./div") if clean(_text(n)).startswith("град ")]
-    return not places or places == [" ".join((location.text or "").split())]
+    if places and places != [" ".join((location.text or "").split())]:
+        return False
+    roads = [slugify(_text(n)) for n in title.xpath("./div") if re.match(r"(ул|бул|пл)[. ]", clean(_text(n)))]
+    return not roads or (len(roads) == 1 and roads == [slugify(_text(n)) for n in location.xpath("./div")])
+
+
+def whole_title(title):
+    return (all(_visible(n) for n in title.iter() if isinstance(n.tag, str))
+            and all((_visible(n) or (n.get("class") == "contactsBox" and not _hidden(n)))
+                    for n in title.iterancestors()))
 
 
 def _positive(value):
@@ -133,6 +154,37 @@ def structured(doc):
                     yield from (x for x in graph if isinstance(x, dict))
 
 
+def offer_is_current(offer, *, now=None):
+    """Do not outlive an advertised deadline during the seven-day review window."""
+    now = now or datetime.now(timezone.utc)
+    availability = offer.get("availability")
+    if availability is not None and (not isinstance(availability, str) or not re.fullmatch(
+            r"(?:https?://schema[.]org/)?(?:InStock|LimitedAvailability)", availability)):
+        return False
+    # An additional rate, reference quantity or billing unit may be for
+    # something other than the total/monthly catalogue amount.
+    if any(offer.get(k) is not None for k in ("priceSpecification", "unitCode", "unitText", "billingDuration")):
+        return False
+    for field in ("priceValidUntil", "validThrough", "availabilityEnds", "validFrom", "availabilityStarts"):
+        if field not in offer:
+            continue
+        raw = offer[field]
+        if not isinstance(raw, str):
+            return False
+        try:
+            boundary = datetime.fromisoformat(raw)
+        except ValueError:
+            return False
+        opening = field in ("validFrom", "availabilityStarts")
+        # A date without a zone is ambiguous at midnight. Require the
+        # whole interval to be safe even at Sofia's earliest change of day.
+        if boundary.tzinfo is None:
+            boundary = boundary.replace(tzinfo=timezone.utc if opening else timezone(timedelta(hours=3)))
+        if (opening and boundary > now) or (not opening and boundary <= now + timedelta(days=7)):
+            return False
+    return True
+
+
 def _offer(doc, url, code):
     """JSON-LD Product is an identity/price check only. Never read seller."""
     found = []
@@ -140,7 +192,7 @@ def _offer(doc, url, code):
         if data.get("@type") != "Offer" or data.get("url") != url:
             continue
         item = data.get("itemOffered")
-        if (not isinstance(item, dict) or item.get("sku") != code
+        if (not offer_is_current(data) or not isinstance(item, dict) or item.get("sku") != code
                 or item.get("url", url) != url or item.get("@type") != "Product"):
             return None
         found.append(data)
@@ -293,7 +345,8 @@ def commercial_detail(doc, url, *, include_text=True):
     # Never bind a nightly rate or a per-area ask to the monthly/total
     # catalogue. A parenthesised secondary €/m² calculation is common.
     terms_text = re.sub(r"\(\s*[\d., ]+\s*€\s*/\s*[mм][²2]\s*\)", "", clean(_text(price)))
-    if re.search(r"(?:/|\b(?:на|за|per)\s+)\s*(?:ден|днев|нощ|седмиц|годин|час|day|night|week|year|hour|[mм][²2]|кв\.)",
+    if re.search(r"\b(?:дневн|седмичн|годишн|почасов|денонощ|нощувк|дневна|daily|weekly|yearly|hourly|nightly|annual)"
+                 r"|(?:/|\b(?:на|за|per)\s+)\s*(?:\d+\s*)?(?:ден|дни|днев|нощ|седмиц|годин|час|day|night|week|year|hour|[mм][²2]|кв\.)",
                  terms_text):
         return None
     if code[0] == "1" and re.search(r"месец|месечно|month", terms_text):

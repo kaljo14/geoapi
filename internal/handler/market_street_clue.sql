@@ -37,4 +37,5 @@ THEN (
     -- Keep valid compound names containing "na", such as Zname na mira.
     AND parts[7] !~ '(^|-)(bez|adres|ne|ili|rayona|blizo|ugala|agal|posoka|pred|nad|pod|metra|kv|kompleks|sgrada)(-|$)'
     AND parts[7] !~ '(^|-)(metro|agent|agenc|telefon|posochen|parkiran)[a-z]*(-|$)'
+    AND parts[7] !~ '(^|-)(kontakt|nyama|neizvest|neposoch|zapitvan|dogovaryan|informatsi|utochnyav|skrit|anonim|posrednik|broker|naemodatel|ogled)[a-z]*(-|$)'
 ) END

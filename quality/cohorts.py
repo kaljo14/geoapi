@@ -87,6 +87,29 @@ def follow_up(rows, directory):
     return {"follow_up": [ads[k] for k in sorted(selected)]}
 
 
+def identity_audit(rows, directory):
+    """Small regression sample, not additional coverage or unseen validation."""
+    earlier = {}
+    for stem in ("confirmed", "dates", "validation", "follow-up"):
+        earlier.update({key(item): item for item in read(Path(directory) / (stem + ".jsonl"))})
+    checked = sorted((r for r in rows if key(r) in earlier and earlier[key(r)]["result"] == "matched"),
+                     key=lambda r: hashlib.sha256(("identity-v1/" + "/".join(key(r))).encode()).digest())
+
+    sample = assignment(rows)["location_review"]
+    for predicate in (
+        lambda r, a: a.get("header") and re.fullmatch(r"ул\. [1-9][0-9]{0,2}", a["header"]),
+        lambda r, a: a.get("header"),
+        lambda r, a: a["vat"]["status"] == "text",
+        lambda r, a: a["vat"]["status"] == "conflict",
+        lambda r, a: r["market"] == "sale",
+        lambda r, a: shop(r),
+    ):
+        sample.extend([r for r in checked if r not in sample and predicate(r, earlier[key(r)])][:2])
+    if any(earlier[key(r)]["obs_id"] != r["obs_id"] or r["missing"] for r in sample):
+        raise ValueError("unmatched identity audit")
+    return {"identity_audit": sample}
+
+
 def assignment(rows):
     """Fixed order. No selection by parser success, and no reserve substitutions."""
     def sort_key(r):

@@ -19,7 +19,8 @@ WITH page AS (
    THEN jsonb_build_object('rule',c->>'rule','floor',c->'floor','vat',c->'vat') END AS note
  FROM page
 ), labelled AS (
- SELECT checked.*,CASE WHEN note IS NOT NULL AND jsonb_typeof(c->'street_label')='string'
+ SELECT checked.*,CASE WHEN note IS NOT NULL AND facts->>'category'<>'conflict'
+                          AND jsonb_typeof(c->'street_label')='string'
                           AND length(c->>'street_label')<=72
                           AND commercial_header_matches(c->>'street_label',canonical_url) THEN
    CASE WHEN lower(c->>'street_label') ~ '^ул[.] [1-9][0-9]{0,2}$'
