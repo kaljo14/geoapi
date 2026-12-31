@@ -18,7 +18,7 @@ from urllib.robotparser import RobotFileParser
 
 import httpx
 import recovery
-from listing_fields import floor_value
+from listing_fields import floor_value, hidden_style
 from bs4 import BeautifulSoup
 
 ROOT = "https://address.bg"
@@ -171,9 +171,10 @@ def primary_field(tag):
     """Keep labelled fields in the main listing, away from cards and contacts."""
     for node in (tag, *tag.parents):
         context = " ".join(node.get("class", [])) + " " + node.get("id", "")
-        if (re.search(r"related|recommend|similar|other[-_]?ads|dealer|agency|contact|hidden|broker", context, re.I)
-                or node.has_attr("hidden") or node.get("aria-hidden") == "true"
-                or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", node.get("style", ""), re.I)):
+        if (re.search(r"related|recommend|similar|other[-_]?ads|dealer|agency|contact|hidden|invisible|broker", context, re.I)
+                or node.name in ("script", "template", "noscript", "style")
+                or node.has_attr("hidden") or node.get("aria-hidden", "").strip().lower() == "true"
+                or hidden_style(node.get("style", ""))):
             return False
     return True
 
@@ -226,19 +227,47 @@ def search_page(html, page, *, max_pages=MAX_PAGES, max_offers=MAX_OFFERS, sale_
     return last, total, rows
 
 
+def widget_coordinates(pin):
+    """Only the known pair can supply a pin. Alternate bindings can veto it."""
+    if not pin or "v-bind" in pin.attrs or not all(pin.has_attr(k) for k in (":lat", ":lng")):
+        return None, None
+    result = coordinates(pin[":lat"], pin[":lng"])
+    for axis, full, value in (("lat", "latitude", result[0]), ("lng", "longitude", result[1])):
+        for attr in (axis, full, ":" + full, "v-bind:" + axis, "v-bind:" + full, "data-" + axis, "data-" + full):
+            raw = pin.get(attr)
+            if raw is not None:
+                try:
+                    same = value is not None and Decimal(raw) == Decimal(pin[":" + axis])
+                except (InvalidOperation, ValueError, TypeError):
+                    same = False
+                if not same:
+                    return None, None
+    return result
+
+
 def detail_page(html, url, photos=None):
     soup = document(html)
     links = soup.find_all("link", rel="canonical")
     canonical = links[0] if links else None
-    if len(links) > 1 or (canonical and listing_url(canonical["href"]) != url):
+    if len(links) > 1 or (canonical and listing_url(canonical.get("href")) != url):
         raise ValueError("wrong detail page")
     widgets = [n for n in soup.find_all("map-offer") if primary_field(n)]
     pin = widgets[0] if len(widgets) == 1 else None
     if not pin and not (canonical and soup.find("h1")):
         raise ValueError("unrecognized detail page")
+    # A generic map widget alone is not an identifier. A valid query URL
+    # cannot authorize a location from a page for another offer.
+    code = re.search(r"offer(\d+)/?$", url)
+    if not code:
+        raise ValueError("unrecognized detail identity")
+    if pin and any(pin.get(field, code[1]) != code[1] for field in
+                   ("data-offer-id", ":offer-id", "offer-id", "v-bind:offer-id")):
+        raise ValueError("mismatched detail map")
+    coords = widget_coordinates(pin)
+    if not canonical:
+        return None, None, None
     if photos is not None:
-        photos.extend(address_gallery(soup, re.search(r"offer(\d+)/?$", url)[1]))
-    coords = coordinates(pin[":lat"], pin[":lng"]) if pin else (None, None)
+        photos.extend(address_gallery(soup, code[1]))
     # Keep the whole value. Prefix parsing silently turns ranges and
     # apartment numbers into levels. Reject duplicate/ambiguous labels.
     tags = [t for t in soup.find_all(string=re.compile(r"^\s*Етаж\s*:?\s*$", re.I))
@@ -315,7 +344,10 @@ class Reader:
 def enrich_floor(row, item, fetch, cache, photos=None):
     # Search pins carry no floor. Keep the search record on optional detail
     # failure, and never replace its original coordinates with a second pin.
-    identity = json.dumps(["complete-floor-v2", row.url, row.offer_id, row.area_sqm, row.property_type,
+    if not re.search(rf"offer{row.offer_id}/?$", row.url):
+        return row
+    identity = json.dumps(["complete-floor-v3", row.url, row.offer_id, row.area_sqm, row.property_type,
+                           row.price_eur, row.currency, row.transaction, row.period,
                            row.neighborhood, row.lat, row.lng, item.get("updated_at")])
     path = cache / hashlib.sha256(identity.encode()).hexdigest()
     try:
@@ -367,6 +399,11 @@ def collect(fetch, observed, floor_cache=None):
     records = []
     for item, row in offers.values():
         photos = []
+        if not re.search(rf"offer{row.offer_id}/?$", row.url):
+            # Some legacy records link to a different ad. Keep the search
+            # result and never borrow that ad's photos, floor or pin.
+            records.append(address_photos(asdict(row), item))
+            continue
         if row.lat is None:
             row = adapt(item, observed, detail_page(fetch(row.url), row.url, photos))
         elif floor_cache is not None:

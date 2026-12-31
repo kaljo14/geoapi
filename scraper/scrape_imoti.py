@@ -68,7 +68,7 @@ def enrich(row, html):
         if not common.primary_field(tr):
             continue
         k, v = tr.select("td")
-        fields[text(k)].append(v.get_text(" ", strip=True))
+        fields[text(k)].append(v.get_text(" ", strip=True) if common.whole_field(tr) else "")
     if fields["Населено място"] != ["София"]:
         raise ValueError("wrong Imoti city")
     common.with_photos(row, common.imoti_gallery(doc))
@@ -80,7 +80,7 @@ def enrich(row, html):
         # keep newly understood labels out of the legacy fuzzy merge.
         return None
     description = doc.select_one(".tdescription")
-    if description and common.primary_field(description):
+    if description and common.whole_field(description):
         words = re.findall(r"\w+", unicodedata.normalize("NFKC", description.get_text(" ")).casefold())
         if len(words) >= 20:
             return set(zip(words, words[1:], words[2:]))

@@ -28,7 +28,8 @@ def pages():
         a.SEARCH + "&page=1": page(1, [item(101), dict(item(102), latitude=None, longitude=None)]),
         a.SEARCH + "&page=2": page(2, [dict(item(103), price=None, latitude=None, longitude=None),
                                      dict(item(104), url=item(101)["url"])]),
-        a.ROOT + "/sofia-test-offer102": '<map-offer :lat="42.70" :lng="23.32"></map-offer>'
+        a.ROOT + "/sofia-test-offer102": '<link rel="canonical" href="/sofia-test-offer102"><h1>Офис</h1>'
+                                          '<map-offer :lat="42.70" :lng="23.32"></map-offer>'
                                           '<dt>Етаж</dt><dd>Партер</dd>',
         a.ROOT + "/sofia-test-offer103": '<link rel="canonical" href="/sofia-test-offer103"><h1>Офис</h1>',
     }
@@ -100,6 +101,22 @@ class CollectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             simulate(pages(), [], "User-agent: *\nDisallow: /rent")
 
+    def test_map_without_identity_is_not_an_address(self):
+        body = '<map-offer :lat="42.70" :lng="23.32"></map-offer><dt>Етаж</dt><dd>Партер</dd>'
+        url = a.ROOT + "/sofia-test-offer102"
+        self.assertEqual(a.detail_page(body, url), (None, None, None))
+        header = f'<link rel="canonical" href="{url}"><h1>Офис</h1>'
+        for attr in ('style="opacity:0"', 'style="content-visibility:hidden"', 'aria-hidden=" TRUE "'):
+            self.assertEqual(a.detail_page(header + f'<section {attr}>{body}</section>', url), (None, None, None))
+        with self.assertRaises(ValueError):
+            a.detail_page(header + body.replace(":lat", 'data-offer-id="123" :lat'), url)
+        for conflict in ('lat="42.60"', 'v-bind:lng="23.33"', ':latitude="42.71"',
+                         'data-longitude="23.01"', 'v-bind:lat="oldLatitude"', 'v-bind="marker"'):
+            markup = header + body.replace(":lat", conflict + " :lat")
+            self.assertEqual(a.detail_page(markup, url), (None, None, 0))
+        markup = header + body.replace(":lat", 'lat="42.7" v-bind:lng="23.320" :lat')
+        self.assertEqual(a.detail_page(markup, url), (42.7, 23.32, 0))
+
     def test_retry(self):
         site = pages()
         key = a.SEARCH + "&page=1"
@@ -115,11 +132,18 @@ class PinnedFloorTests(unittest.TestCase):
             cache = Path(directory)
             row = a.adapt(item(101), TIME)
             def fetch(url):
-                return '<map-offer :lat="42.70" :lng="23.32"></map-offer><dt>Етаж</dt><dd>Партер</dd>'
+                return (f'<link rel="canonical" href="{url}"><h1>Офис</h1>'
+                        '<map-offer :lat="42.70" :lng="23.32"></map-offer><dt>Етаж</dt><dd>Партер</dd>')
             enriched = a.enrich_floor(row, item(101), fetch, cache)
             self.assertEqual((enriched.lat, enriched.lng, enriched.floor), (42.69, 23.31, 0))
             self.assertEqual(a.enrich_floor(row, item(101), self.fail, cache), enriched)
             self.assertEqual(a.enrich_floor(row, dict(item(101), updated_at="new"), lambda _: "", cache), row)
+            for record in (dict(item(101), price=800), dict(item(101), url=item(104)["url"])):
+                other = a.adapt(record, TIME)
+                self.assertEqual(a.enrich_floor(other, record, lambda _: "", cache), other)
+            record = dict(item(101), url=item(104)["url"])
+            other = a.adapt(record, TIME)
+            self.assertEqual(a.enrich_floor(other, record, self.fail, cache), other)
 
     def test_bad_cache_does_not_discard_successful_detail(self):
         from tempfile import TemporaryDirectory

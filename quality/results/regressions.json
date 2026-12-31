@@ -9,6 +9,11 @@
     "before": {"duplicate_FP": 5, "duplicate_TP": 1, "function_FP": 7, "function_TP": 6, "level_FP": 6, "level_TN": 1, "level_TP": 2, "rate_FP": 5, "rate_TN": 1, "rate_TP": 6, "state_FP": 10, "state_TP": 9, "term_FP": 6, "term_TN": 1, "term_TP": 2},
     "revision": "924665b0302e29ea034f99ee70ed795de513ff4c"
   },
+  "cache": {
+    "after": {"no_write_TN": 2, "no_write_TP": 4, "readable_TP": 3, "stale_TN": 7, "stale_TP": 1},
+    "before": {"no_write_FN": 4, "no_write_TN": 2, "readable_TP": 3, "stale_FP": 5, "stale_TN": 2, "stale_TP": 1},
+    "revision": "d9bda14cbb1a2cc40221ff2ff4d13afca195f0dc"
+  },
   "common": {
     "after": {
       "address": {"TN": 10, "TP": 3},
@@ -48,6 +53,36 @@
   "new_fields_only": {
     "commercial": {"TN": 15, "TP": 2}
   },
+  "portals": {
+    "after": {"address_floor_TN": 6, "address_floor_TP": 2, "address_map_TN": 10, "address_map_TP": 1, "bg_map_TN": 10, "bg_map_TP": 1, "bgcard_floor_TN": 6, "bgcard_floor_TP": 2, "bgdetail_floor_TN": 6, "bgdetail_floor_TP": 2, "home_floor_TN": 6, "home_floor_TP": 2, "imot_floor_TN": 6, "imot_floor_TP": 2, "imoti_floor_TN": 6, "imoti_floor_TP": 2},
+    "before": {
+      "address_floor_FP": 3,
+      "address_floor_TN": 3,
+      "address_floor_TP": 2,
+      "address_map_FP": 5,
+      "address_map_TN": 5,
+      "address_map_TP": 1,
+      "bg_map_FP": 4,
+      "bg_map_TN": 6,
+      "bg_map_TP": 1,
+      "bgcard_floor_FP": 5,
+      "bgcard_floor_TN": 1,
+      "bgcard_floor_TP": 2,
+      "bgdetail_floor_FP": 3,
+      "bgdetail_floor_TN": 3,
+      "bgdetail_floor_TP": 2,
+      "home_floor_FP": 5,
+      "home_floor_TN": 1,
+      "home_floor_TP": 2,
+      "imot_floor_FP": 5,
+      "imot_floor_TN": 1,
+      "imot_floor_TP": 2,
+      "imoti_floor_FP": 5,
+      "imoti_floor_TN": 1,
+      "imoti_floor_TP": 2
+    },
+    "revision": "18a19346cd815094c224c2566b600d00a7ba5afa"
+  },
   "reviewer": {
     "abstentions": [
       ["paragraph-floor", "located-ground", "FN"],
@@ -77,6 +112,42 @@
     },
     "fixture": "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa",
     "source": {"commercial_detail.py": "5edd1509639b9747922bf15b8ee82b848d9e9ec95bf8434b33163bb5c3ee7213", "listing_fields.py": "53f01ccf2f7449d311fb3c03c5b8e610dad85cde2105578156ab7df1a0738a13", "location_evidence.py": "0be4c2a38c9b7664a8421fecd0088ad2eee402cb16af26b82c9e894960450d35"}
+  },
+  "secondary": {
+    "after": {"address_floor_TN": 6, "address_floor_TP": 3, "address_pin_TN": 6, "address_pin_TP": 3, "address_scope_TN": 6, "address_scope_TP": 1, "bg_floor_TN": 6, "bg_floor_TP": 3, "bg_identity_TN": 2, "bg_identity_TP": 1, "bg_level_TN": 2, "bg_level_TP": 1, "bg_pin_TN": 6, "bg_pin_TP": 3, "bg_scope_TN": 8, "bg_scope_TP": 4, "bg_vat_TN": 6, "bg_vat_TP": 3, "home_floor_TN": 6, "home_floor_TP": 3, "imot_floor_TN": 6, "imot_floor_TP": 3, "imoti_floor_TN": 6, "imoti_floor_TP": 3},
+    "before": {
+      "address_floor_FP": 4,
+      "address_floor_TN": 2,
+      "address_floor_TP": 3,
+      "address_pin_FP": 4,
+      "address_pin_TN": 2,
+      "address_pin_TP": 3,
+      "address_scope_FP": 4,
+      "address_scope_TN": 2,
+      "address_scope_TP": 1,
+      "bg_floor_FP": 6,
+      "bg_floor_TP": 3,
+      "bg_identity_FP": 2,
+      "bg_identity_TP": 1,
+      "bg_level_FP": 2,
+      "bg_level_TP": 1,
+      "bg_pin_FP": 4,
+      "bg_pin_TN": 2,
+      "bg_pin_TP": 3,
+      "bg_scope_FP": 6,
+      "bg_scope_TN": 2,
+      "bg_scope_TP": 4,
+      "bg_vat_FP": 4,
+      "bg_vat_TN": 2,
+      "bg_vat_TP": 3,
+      "home_floor_FP": 6,
+      "home_floor_TP": 3,
+      "imot_floor_FP": 6,
+      "imot_floor_TP": 3,
+      "imoti_floor_FP": 6,
+      "imoti_floor_TP": 3
+    },
+    "revision": "18a19346cd815094c224c2566b600d00a7ba5afa"
   },
   "terms": {
     "after": {"floor_TN": 5, "floor_TP": 2, "identity_TN": 25, "identity_TP": 5, "street_TN": 6, "street_TP": 3, "vat_TN": 9, "vat_TP": 6},

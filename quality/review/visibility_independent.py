@@ -163,4 +163,3 @@ if __name__ == "__main__":
     for label, count in detail.items():
         totals[label.rsplit("_", 1)[1]] += count
     print(json.dumps({"revision": args.revision, "totals": totals, "cases": detail}, sort_keys=True))
-

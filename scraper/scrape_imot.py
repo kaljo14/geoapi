@@ -15,7 +15,7 @@ import httpx
 import recovery
 from lxml import html
 import scrape_address as common
-from commercial_detail import identity as commercial_identity
+from commercial_detail import identity as commercial_identity, whole
 from listing_fields import floor_value, vat_value
 
 ROOT = "https://www.imot.bg"
@@ -87,7 +87,7 @@ def card(node, *, oblast=False):
     level = int(floor[1]) if floor else None
     if commercial_identity("https:" + a.get("href", "")):
         saved = level
-        level = commercial_floor(details)
+        level = commercial_floor(details) if whole(info) else None
         # A newly readable level may improve coverage but must never
         # make two previously distinct ads eligible for repost grouping.
         if level != saved:

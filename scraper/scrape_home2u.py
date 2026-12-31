@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import httpx
 from bs4 import BeautifulSoup
-from scrape_address import AGENT, Reader, card_photos, with_photos
+from scrape_address import AGENT, Reader, card_photos, with_photos, whole_field
 from listing_fields import floor_value
 
 BASE = "https://home2u.bg/en/"
@@ -42,10 +42,11 @@ def parse_cards(cards, kind, observed, *, sale=False, region="Sofia"):
         if sale and district == region:
             district, city = city, district
         price = re.fullmatch(r"€\s*([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)", text(card.select_one(".card-property__body-price strong")))
-        details = text(card.select_one(".card-property__body-details"))
+        detail_field = card.select_one(".card-property__body-details")
+        details = text(detail_field)
         area = re.search(r"Area ([0-9]+(?:\.\d+)?) m\s*2", details)
         levels = re.findall(r"\bFloor:?\s+(Ground Floor|.+?)(?=\s+(?:Area|Rooms?|Bedrooms?|Bathrooms?|Floor)\b|$)", details, re.I)
-        floor = floor_value(levels[0]) if len(levels) == 1 else None
+        floor = floor_value(levels[0]) if len(levels) == 1 and whole_field(detail_field) else None
         if re.search(r"\b(?:garage|storage|parking|basement|entrance|access|top|total)\s+floor\b", details, re.I):
             floor = None
         if city != region or not price or (not area and not sale):

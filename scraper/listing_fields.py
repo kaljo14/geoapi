@@ -3,6 +3,18 @@ import re
 import unicodedata
 
 
+_INVISIBLE = re.compile(
+    r"(?:^|;)\s*(?:display\s*:\s*none|(?:content-)?visibility\s*:\s*(?:hidden|collapse)|"
+    # Negative opacity is clamped to zero. Accept signed zero and exponents.
+    r"opacity\s*:\s*(?:\+?(?:0+(?:\.0*)?|\.0+)|-(?:\d+(?:\.\d*)?|\.\d+))"
+    r"(?:e[+-]?\d+)?%?)\s*(?:!\s*important\s*)?(?:;|$)", re.I)
+
+
+def hidden_style(style):
+    """Check declared inline visibility, without executing CSS or scripts."""
+    return bool(_INVISIBLE.search(re.sub(r"/\*.*?\*/", "", style, flags=re.S)))
+
+
 def clean(value):
     return " ".join(unicodedata.normalize("NFC", value).casefold().split())
 

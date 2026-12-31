@@ -25,6 +25,7 @@ DATES_FREEZE = "768734457ee7179faa7fc28f7ab47ca7d1f7d309"
 BINDING_FREEZE = "924665b0302e29ea034f99ee70ed795de513ff4c"
 VISIBILITY_FREEZE = "d2d8a7aefc671f7dac41573189ec5eacdd67a557"
 GRAPH_FREEZE = "b70cf05415f3a38d52c7d1d54a8e6edd2537ee5e"
+SECONDARY_FREEZE = "18a19346cd815094c224c2566b600d00a7ba5afa"
 GALLERY = {
     "availability": (AVAILABILITY_FREEZE, "availability_controls"),
     "terms": (TERMS_FREEZE, "terms_controls"),
@@ -33,6 +34,9 @@ GALLERY = {
     "visibility": (VISIBILITY_FREEZE, "visibility_controls"),
     "independent": (VISIBILITY_FREEZE, "visibility_independent"),
     "graph": (GRAPH_FREEZE, "graph_controls"),
+    "secondary": (SECONDARY_FREEZE, "secondary_controls"),
+    "portals": (SECONDARY_FREEZE, "collector_independent"),
+    "cache": (BASE, "cache_controls"),
 }
 SEAL = "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa"
 CHECKPOINT = {
@@ -161,8 +165,13 @@ def context_cases(frozen=False):
 def gallery_cases(family, frozen=False):
     with tempfile.TemporaryDirectory() as old:
         if frozen:
-            for name in ("recovery", "scrape_address", "listing_fields", "commercial_detail",
-                         "location_evidence", "gallery"):
+            modules = ("recovery", "scrape_address", "listing_fields", "commercial_detail",
+                       "location_evidence", "gallery")
+            if family in ("secondary", "portals"):
+                modules += ("scrape_bgproperties", "scrape_home2u", "scrape_imoti", "scrape_imot")
+            elif family == "cache":
+                modules = ("recovery", "scrape_address")
+            for name in modules:
                 path = f"scraper/{name}.py"
                 revision = GALLERY[family][0]
                 data = subprocess.check_output(["git", "show", f"{revision}:{path}"], cwd=ROOT)

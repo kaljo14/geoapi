@@ -87,6 +87,21 @@ class BulgarianPropertiesTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             bg.collect(pages.__getitem__, TIME)
 
+    def test_map_and_level_must_be_unambiguous(self):
+        url = bg.ROOT + path(101)
+        body = site()[url]
+        for markup in (body.replace("&z=", "&q=42.70,23.32&z="),
+                       body.replace("data-src=", 'src="https://www.google.com/maps?q=42.70,23.32" data-src='),
+                       body.replace("<iframe", '<iframe style="opacity:0"'), body.replace("iframe", "a")):
+            row = {"url": url}
+            bg.enrich(row, markup)
+            self.assertIsNone(row.get("lat"))
+            self.assertIsNone(row.get("lng"))
+        row = {"url": url, "floor": 2}
+        bg.enrich(row, body + '<div class="characteristic"><span class="label">Floor</span>'
+                  '<span class="value">2</span> – 3</div>')
+        self.assertIsNone(row["floor"])
+
     def test_require_independent_coverage_with_missing_footer(self):
         pages = site()
         expected = bg.collect(pages.__getitem__, TIME)

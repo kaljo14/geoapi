@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from listing_fields import clean, floor_value, storeys, vat_value
+from listing_fields import clean, floor_value, hidden_style, storeys, vat_value
 
 RULE = "imot-commercial-v1"
 KINDS = {
@@ -102,17 +102,12 @@ def commercial_kind(title, code, slug):
 
 _UNRELATED = re.compile(
     r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|invisible|old[-_]?price|previous", re.I)
-_INVISIBLE = re.compile(
-    r"(?:^|;)\s*(?:display\s*:\s*none|(?:content-)?visibility\s*:\s*(?:hidden|collapse)|"
-    # Negative opacity is clamped to zero. Accept signed zero and exponents.
-    r"opacity\s*:\s*(?:\+?(?:0+(?:\.0*)?|\.0+)|-(?:\d+(?:\.\d*)?|\.\d+))"
-    r"(?:e[+-]?\d+)?%?)\s*(?:!\s*important\s*)?(?:;|$)", re.I)
 
 
 def _hidden(node):
     return (node.tag in ("template", "script", "noscript", "style")
             or node.get("hidden") is not None or node.get("aria-hidden", "").strip().lower() == "true"
-            or _INVISIBLE.search(re.sub(r"/\*.*?\*/", "", node.get("style", ""), flags=re.S)))
+            or hidden_style(node.get("style", "")))
 
 
 def _visible(node):

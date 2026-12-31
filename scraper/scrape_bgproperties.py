@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 import re
 import sys
-from urllib.parse import urljoin
+from urllib.parse import parse_qsl, urljoin, urlsplit
 
 import httpx
 from bs4 import NavigableString
@@ -35,8 +35,8 @@ def decimal(value):
 
 def check_page(html, url):
     soup = document(html)
-    canonical = soup.select_one('link[rel="canonical"]')
-    if not canonical or urljoin(ROOT, canonical["href"]) != url:
+    canonical = soup.select('link[rel~="canonical"]')
+    if len(canonical) != 1 or urljoin(ROOT, canonical[0].get("href", "")) != url:
         raise ValueError("unexpected canonical page")
     return soup
 
@@ -95,7 +95,8 @@ def parse_rent(card, observed, *, sale=False, settlement=None):
     if not location and not settlement:
         raise ValueError("unexpected location")
     kind = label(text(card.select_one(".type")).removeprefix("Type of property: "))
-    size = text(card.select_one(".size"))
+    size_field = card.select_one(".size")
+    size = text(size_field)
     area = re.search(r"Area:\s*(" + NUMBER + r")(?:\s*[-–]\s*(" + NUMBER + r"))?\s*m\s*[2²]", size)
     if not area and (not sale or size):
         raise ValueError("unknown area")
@@ -108,7 +109,7 @@ def parse_rent(card, observed, *, sale=False, settlement=None):
     if upper and Decimal(upper) <= Decimal(lower):
         raise ValueError("invalid area range")
     floor = None
-    if area:
+    if area and whole_field(size_field):
         # A basement storage room or a second floor label is not a level.
         remainder = size[area.end():].strip(" ,|")
         level = re.fullmatch(r"(?:floor:\s*)?(.+)", remainder, re.I)
@@ -144,7 +145,7 @@ def parse_rent(card, observed, *, sale=False, settlement=None):
 
 def enrich(row, html):
     soup = check_page(html, row["url"])
-    if not soup.h1:
+    if len(soup.select("h1")) != 1 or not primary_field(soup.h1):
         raise ValueError("unrecognized detail")
     with_photos(row, bg_gallery(soup))
     # Detail characteristics are separate from suggested listings and nearby cards.
@@ -152,14 +153,24 @@ def enrich(row, html):
     for c in soup.select(".characteristic"):
         if primary_field(c) and c.select_one(".label") and text(c.select_one(".label")).lower() == "floor":
             values = c.select(".value")
-            levels.append(text(values[0]) if len(values) == 1 and whole_field(values[0]) else "")
+            # A second floor can be loose text just outside the value.
+            label_node = c.select_one(".label")
+            full = len(values) == 1 and whole_field(c) and text(c) == text(label_node) + " " + text(values[0])
+            levels.append(text(values[0]) if full else "")
     if levels:
         detail = floor_value(levels[0]) if len(levels) == 1 else None
         row["floor"] = detail if row.get("floor") in (None, detail) else None
-    selector = '[data-src^="https://www.google.com/maps?q="], iframe[src^="https://www.google.com/maps?q="]'
+    selector = 'iframe[data-src^="https://www.google.com/maps?"], iframe[src^="https://www.google.com/maps?"]'
     maps = [m for m in soup.select(selector) if primary_field(m)]
     if len(maps) == 1 and row.get("lat") is None and row.get("lng") is None:
-        pin = re.search(r"\?q=([\d.]+),([\d.]+)(?:&|$)", maps[0].get("data-src") or maps[0]["src"])
+        links = {maps[0].get(name) for name in ("src", "data-src")} - {None, "", "about:blank"}
+        if len(links) != 1:
+            return
+        url = urlsplit(links.pop())
+        query = parse_qsl(url.query, keep_blank_values=True)
+        if url.fragment or [k for k, _ in query if k not in ("z", "output", "hl", "t", "ie", "iwloc")] != ["q"]:
+            return
+        pin = re.fullmatch(r"([0-9.]+),([0-9.]+)", dict(query)["q"])
         if not pin:
             raise ValueError("invalid map")
         row["lat"], row["lng"] = coordinates(pin[1], pin[2])
