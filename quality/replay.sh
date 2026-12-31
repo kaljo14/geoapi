@@ -118,6 +118,18 @@ if [[ -n "${LEDGERS:-}" ]]; then
 fi
 "$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs4.jsonl" "$out/results" \
     --health "$out/health.jsonl" --timeline "$out/timeline.jsonl" ${args[@]+"${args[@]}"}
+# Compare independent last-seen checkpoints and known absences with
+# retained run arrays. Stream the full row fingerprints, never store them.
+for db in "${dbs[@]}"; do
+    case "$db" in
+        quality|early|prior)
+            printf '["backup","%s"]\n' "$db"
+            query_db "$db" < quality/membership.sql ;;
+    esac
+done | "$python" -B quality/membership.py "$out" ${ARCHIVE:+--archive "$ARCHIVE"} > "$out/results/membership.json"
+if cmp -s "$out/snapshots.sha256" quality/inputs/snapshots.sha256; then
+    "$python" -B quality/review/scan_ambiguity.py --container "$cid" > "$out/ambiguity.txt"
+fi
 query_db quality < quality/legacy.sql | "$python" -m json.tool --sort-keys --indent 2 > "$out/results/legacy.json"
 if [[ -f "$out/road-types.jsonl" ]]; then
     "$python" -B quality/roadcheck.py --report "$out" > "$out/results/road-types.json"

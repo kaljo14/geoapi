@@ -90,3 +90,15 @@ I rebuilt the sample from the frozen observations and checked every case code an
 My separate price, area and district comparison found the same 80 eligible cross-portal pairs. All were rentals. They shared 123 observations, with one ad in 14 pairs. Of the 80, 43 had equal terms, 36 were isolated, 34 passed the conflict checks and 13 had additional support. These comparisons cannot measure missed duplicates outside the sample.
 
 The forms and lookup contained no predictions. I reproduced every decision and the blank scores. I also tested invented answers in memory, including negative answers, zero floors and missing labels. The scores matched separate counts and all 36 malformed submissions were rejected. No independent property answers were supplied. Physical accuracy remains unknown.
+
+## Which ads were present in a scan
+
+I compared three local histories. The 22 December copy matched the later history on 28 completed source scans and all 55,802 observation records. No scan in the separate 19 December copy matched that history on both source and time.
+
+Direct and reused observations gave 55 complete scans. For the other 37, I recovered 110,885 memberships from direct records and saved last sightings, up from 55,691 direct records alone. I recovered both final scans on 22 December in full. I checked the exact time, source, last completed scan, active state, zero misses and current observation. The rental scan contained 16,991 ads, including 16,909 without a new observation. The sale scan contained 37,193, including 37,066 without a new observation.
+
+For one earlier sale scan, the saved missing streaks identified all 17 absent ads. This left exactly 37,038 on 19 December. Including that completion gave 147,863 confirmed memberships across the original 37 incomplete scans. These counts cover all property types. Reusing an observation cannot establish that the advertised facts were unchanged.
+
+I reconstructed one more sale scan on 23 December by assuming withdrawal after at least three consecutive misses spanning at least 24 hours, measured by observation times. Six later withdrawals then rule out six potential members. That leaves 37,277 ads, including 2,604 commercial ads. Of the 798 ads without a direct record, 92 were commercial.
+
+I generated two hypothetical histories in memory. Both matched all 92 scan totals, direct records, 55 retained sets, lifecycle transitions and the saved states in both matching snapshots. They differed in every one of the remaining 33 scans. Their summed commercial counts differed by 173. This demonstrates ambiguity under those constraints. Neither history was checked against original page contents or run digests.

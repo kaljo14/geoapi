@@ -68,8 +68,20 @@ th:first-child,td:first-child{text-align:left;padding-left:0;font-weight:600}
 .support h2{margin-bottom:10px}
 .support p{color:var(--mid);margin-top:8px}
 .support p strong{color:var(--ink)}
+.scans{margin-bottom:18px}
+.scans label{display:block;margin:20px 0 7px;color:var(--mid);font-size:.92rem;font-weight:600}
+.scans .source{border-top:0}
+.scans .source th{letter-spacing:0;font-size:.73rem}
+.scans .source td{font-variant-numeric:tabular-nums}
+.scans .source td:nth-child(3){font-weight:620;color:var(--accent)}
+.scans .source td:last-child{color:var(--warn)}
+.scans .stage{margin-bottom:10px}
 footer{padding:6px 0 25px;line-height:1.55}
 .noscript{padding:16px;background:#fff2cf}
+@media(max-width:980px){
+ .scans .metrics{grid-template-columns:100%}
+ .scans .metrics>.cell:first-child{border-right:0;border-bottom:1px solid var(--line)}
+}
 @media(max-width:730px){
  .choices,.metrics,.findings{grid-template-columns:100%}
  .cell,.support,.points{padding:17px}
@@ -165,6 +177,29 @@ footer{padding:6px 0 25px;line-height:1.55}
 <p>The private queues cover <strong>@@CASES@@ offers and @@LEADS@@ possible pairs</strong>. Recheck identity, date and source before acting. The replay has made no production changes and sent no inquiries.</p>
 </section>
 </div>
+<section class="sheet scans">
+<div class="metrics">
+<div class="cell">
+<span class="minor">Scan history · December 2026</span>
+<h2>Which ads were present?</h2>
+<p class="note">Of @@RUNS@@ completed Imot scans, @@ORIGINAL@@ had a complete list of observations. Comparing earlier snapshots and recorded absences takes that to <strong>@@RECONCILED@@</strong>. Explore the @@GAPS@@ original gaps below.</p>
+<label for="scan">Scan time and market</label>
+<div class="stage">
+<button id="earlier" aria-label="Earlier scan">←</button>
+<select id="scan">@@SCANS@@</select>
+<button id="later" aria-label="Later scan">→</button>
+</div>
+<p id="proof" aria-live="polite"></p>
+<p class="note" id="manifest"></p>
+</div>
+<div class="cell source">
+<h2>Commercial counts for this scan</h2>
+<table aria-label="Historical counts by evidence"><thead><tr><th>Offers</th><th>Events</th><th>Snapshots</th><th>If rule held</th></tr></thead>
+<tbody id="ranges"></tbody></table>
+<p class="note">Events and totals set the initial range. Snapshots add last-seen and absence records. The last column also assumes withdrawal after at least three consecutive misses spanning 24 hours. A single number there can still depend on that rule.</p>
+<p class="note">These are source rows before grouping. VAT counts include explicit inclusion or exclusion. Streets are URL clues. No later detail is used to fill historical fields.</p>
+</div></div>
+</section>
 </main>
 <footer>These are fixed-sample experiments, with no extrapolation to the remaining ads. See quality/REPORT.md for the full methods and source attribution. Reference checks use АГКК, Софияплан, © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL) and Overture Maps Foundation data. Generated locally from anonymous counts.</footer>
 <script>
@@ -203,7 +238,7 @@ function show() {
   byId('next').disabled=i===series.length-1
   chart('floors',base,row,count(row.ground)+' ground floor · '+count(row.n-row.floors)+' without a usable level')
   chart('treatments',base,row,count(row.binary_vat)+' included or excluded · '+count(row.not_charged)+' explicitly not charged · '+count(row.n-row.treatments)+' unknown')
-  byId('pins').textContent=count(row.pins)+' saved approximate points · '+count(row.visible)+' pass map checks · '+count(row.all_three)+' offers with a level, VAT treatment and saved point · No new locations assigned'
+  byId('pins').textContent=count(row.pins)+' saved approximate points · '+count(row.visible)+' pass map checks · '+count(row.all_three)+(row.all_three===1?' offer':' offers')+' with a level, VAT treatment and saved point · No new locations assigned'
   byId('reference').textContent=count(row.matched_floor.n)+' of '+count(row.n)+' offers in this selection matched the detailed source check. Results below use only those matched offers.'
   for(const key of ['matched_floor','matched_vat']) {
     const score=row[key]
@@ -219,5 +254,34 @@ stage.addEventListener('change',show)
 for (const button of scopes) button.addEventListener('click',()=>{active=button;show()})
 for (const [id,delta] of [['previous',-1],['next',1]]) byId(id).addEventListener('click',()=>{stage.selectedIndex+=delta;show()})
 show()
+const bounds=@@BOUNDS@@
+const scan=byId('scan')
+function showScan() {
+  const [direct,total,proof,items]=bounds[scan.selectedIndex]
+  byId('earlier').disabled=scan.selectedIndex===0
+  byId('later').disabled=scan.selectedIndex===bounds.length-1
+  byId('manifest').textContent=count(direct)+' of '+count(total)+' ads across all property types had a new observation. An unchanged ad may reuse an earlier observation.'
+  byId('proof').textContent=[
+    'Several sets of ads fit the evidence. Keep the range.',
+    'Recovered from matching last-seen records in an earlier backup.',
+    'Recovered by accounting for every absent ad in this scan.',
+    'Only the withdrawal rule closes this gap. It stays out of the recovered sets.'
+  ][proof]
+  byId('proof').classList.toggle('warning',proof===0||proof===3)
+  const rows=byId('ranges')
+  rows.replaceChildren()
+  items.forEach((levels,i)=>{
+    const row=rows.insertRow()
+    row.insertCell().textContent=['Commercial','Shops','With level','With VAT','With street'][i]
+    levels.forEach(([low,high],j)=>{
+      const cell=row.insertCell()
+      cell.dataset.title=['Events','Snapshots','If rule held'][j]
+      cell.textContent=low===high?count(low):count(low)+'–'+count(high)
+    })
+  })
+}
+scan.addEventListener('change',showScan)
+for(const [id,delta] of [['earlier',-1],['later',1]]) byId(id).addEventListener('click',()=>{scan.selectedIndex+=delta;showScan()})
+showScan()
 </script>
 </body></html>

@@ -1,5 +1,6 @@
 """Build a self-contained HTML reader from aggregate counts, without network I/O."""
 import argparse
+from datetime import datetime
 from html import escape
 import json
 from pathlib import Path
@@ -35,6 +36,44 @@ def count(n):
 
 def display(n):
     return f"{count(n):,}"
+
+
+def scan_controls(report):
+    """Only numeric bounds and formatted UTC scan times can reach the reader."""
+    rows = []
+    total = 0
+    labels = {"imot": "Rentals", "imot_sale": "Sales"}
+    methods = ["direct", "clocks", "policy"]
+    for source, series in report["sources"].items():
+        total += count(series["scans"])
+        for r in series["history"]:
+            time = datetime.fromisoformat(r["observed"])
+            if time.utcoffset().total_seconds() or time.year != 2026 or time.month != 12:
+                raise ValueError("unexpected historical period")
+            proof = [None, "checkpoint", "clocks", "policy"].index(r["complete_by"])
+            n = count(r["manifest"])
+            values = []
+            for field in ("commercial", "shops", "floor", "vat", "street"):
+                low, high = 0, n
+                ranges = []
+                for step in methods:
+                    a, b = map(count, r["bounds"][step][field])
+                    if not low <= a <= b <= high:
+                        raise ValueError("inconsistent observation intervals")
+                    ranges.append([a, b])
+                    low, high = a, b
+                values.append(ranges)
+            rows.append((time, labels[source], [count(r["direct"]), n, proof, values]))
+    rows.sort()
+    options = "".join(f'<option value="{i}">{t:%d Dec · %H:%M} UTC · {label}</option>'
+                      for i, (t, label, _) in enumerate(rows))
+    data = [v for _, _, v in rows]
+    additional = sum(v[2] in (1, 2) for v in data)
+    if len(report["reconstructed_scans"]) != additional:
+        raise ValueError("unverified scan totals")
+    return {"SCANS": options, "BOUNDS": json.dumps(data, separators=(",", ":")),
+            "RUNS": display(total), "ORIGINAL": display(total - len(rows)), "GAPS": display(len(rows)),
+            "RECONCILED": display(total - len(rows) + additional)}
 
 
 def compact(data):
@@ -92,6 +131,7 @@ def build(root):
     if data["matched"][0]["n"] != pages["matched"] or api["all"]["matches"] != pages["matched"]:
         raise ValueError("worker disagrees with claims")
     words = {
+        **scan_controls(load("membership")),
         "ATTEMPTS": display(attempts), "MATCHED": display(pages["matched"]),
         "REFUSED": display(attempts - pages["matched"]), "TOTAL": display(data["inventory"][0]["n"]),
         "SHOP": display(data["pilot"][0]["n"]), "POINTS": display(data["pilot"][0]["pins"]),

@@ -29,7 +29,7 @@ def health(path):
     return {"scope": head, "city": result}, eligible
 
 
-def timeline(path, sound, latest, details):
+def timeline(path, sound, latest, details, *, recovered=None):
     """Actual ungrouped observation membership, with no inference about old text.
 
     The exact observation ID is stricter than same URL/same ID. A later
@@ -40,6 +40,12 @@ def timeline(path, sound, latest, details):
     with Path(path).open(encoding="utf-8") as file:
         for line in file:
             source, external, obs, kind, _, _, floor, vat, clue, clocks = json.loads(line)
+            if recovered is not None:
+                # Use only the independently reconstructed run sets. Direct
+                # observations also occur in the raw timeline, so never add
+                # these arrays to its clocks.
+                clocks = [stamp for (name, stamp), members in recovered.items()
+                          if source == name and obs in members]
             target = source, external
             present = current.get(target) == obs
             paired = details.get(target) if present else None
