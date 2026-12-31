@@ -174,6 +174,14 @@ def compute(tables):
             ("inventory", rows))}
     if "paired" in tables:
         result["paired"] = {rev: samples(list(expand(table))) for rev, table in tables["paired"].items()}
+    if "combined" in tables:
+        rows = list(expand(tables["combined"]))
+        result["combined"] = {name: samples(group) for name, group in (
+            ("inventory", rows), ("attempted", [r for r in rows if r["outcome"] != "not_checked"]),
+            ("matched", [r for r in rows if r["outcome"] == "matched"]),
+            ("pilot", [r for r in rows if r["group"] == "pilot"]),
+            ("rent", [r for r in rows if r["market"] == "rent"]),
+            ("sale", [r for r in rows if r["market"] == "sale"]))}
     return result
 
 

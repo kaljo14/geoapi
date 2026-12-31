@@ -19,6 +19,7 @@ AVAILABILITY_FREEZE = "886fbd3f4b659c1d5a02903017a50a951c4dc103"
 TERMS_FREEZE = "499aa4be5c809bf8e54bc0384961fa92af9069d0"
 TRANSFER_FREEZE = "3d2d75447817ddc5744f76e376d41e4c4ad194bc"
 BUILDING_FREEZE = "58ce1ca48b15143540582946ce6d2b3e30301da7"
+SERVICE_FREEZE = "e57ce5f1b5679dd30fb1cbfd30470f2bdcf64b50"
 SEAL = "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa"
 # These remain false negatives in the original reviewer's scoring.
 # The two sentences are valid in isolation, but the enclosing listing

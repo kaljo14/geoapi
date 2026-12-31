@@ -105,11 +105,15 @@ if __name__ == "__main__":
     cli.add_argument("run", type=Path, help="private output of replay.sh")
     cli.add_argument("--ledgers", type=Path)
     cli.add_argument("--osm", type=Path)
+    cli.add_argument("--archive", type=Path)
     args = cli.parse_args()
     os.umask(0o077)
     rows = read(args.run / "quality.v2.jsonl")
     history = [read(p) for p in (args.run / "prior.v2.jsonl", args.run / "early.v2.jsonl") if p.exists()]
     path = args.osm or args.run / "geo-osm.jsonl"
     checks = latest_checks(rows, args.ledgers) if args.ledgers else {}
+    if args.archive and args.ledgers:
+        from combined import checked
+        checks = checked(rows, args.ledgers, args.archive)
     print(render(queues(rows, history, checks, Roads(path) if path.exists() else None, args.run,
                         Directory.load(path) if path.exists() else None)), end="")

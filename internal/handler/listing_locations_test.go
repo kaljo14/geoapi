@@ -114,12 +114,18 @@ func TestListingLocationReview(t *testing.T) {
 			`null`, `true`, `"unknown"`, `{"contact":"hidden"}`, `{"storeys":-1}`, `{"storeys":"7"}`,
 			`{"gas":1}`, `{"gas":null}`, `{"year":2999}`, `{"year":1799}`, `{"tec":"unknown"}`,
 			`{"construction":"brick","extra":false}`, `{"storeys":2.5}`, `{"year":2020.5}`,
+			`{"construction":"brick","commissioning":[2005,1995]}`, `{"commissioning":[2005,2010]}`,
+			`{"construction":"brick","commissioning":[2000,1998,2020]}`, `{"commissioning":"[2000, 2005]"}`,
+			`{"construction":"brick","commissioning":[1995,2005],"year":2003}`,
+			`{"construction":"brick","commissioning":[2005,2099]}`,
 		} {
 			store("6", 6, withFeatures(invalid))
 			check("SELECT NOT (detail ? 'attributes') FROM current_commercial_evidence WHERE external_id='6'")
 		}
 		check(`SELECT NOT commercial_attributes_valid('{"storeys":2}', '{"status":"structured","value":3}')
  AND NOT commercial_attributes_valid('{"storeys":5}', '{"status":"text","value":3}')`)
+		store("6", 6, withFeatures(`{"commissioning":[1995,2005],"construction":"epk"}`))
+		check("SELECT detail#>'{attributes,commissioning}'='[1995,2005]'::jsonb FROM current_commercial_evidence")
 		const supported = `{"gas":false,"tec":"local","year":1995,"construction":"brick","storeys":5}`
 		store("6", 6, withFeatures(supported))
 		check("SELECT detail->'attributes'='" + supported + "'::jsonb FROM current_commercial_evidence WHERE external_id='6'")

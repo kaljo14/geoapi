@@ -101,6 +101,16 @@ class CommercialDetailTests(unittest.TestCase):
             self.assertNotIn("attributes", parse(None, extra_fields=unsafe)["commercial"])
         self.assertNotIn("year", parse(None, extra_fields=pair.replace("1995", "2999"))["commercial"]["attributes"])
 
+    def test_commissioning_is_a_separate_claim(self):
+        template = "<div>Строителство:<strong>ЕПК</strong>, <strong>Въведен в експлоатация {} г.</strong></div>"
+        for dates, expected in (("1998 - 2002", [1998, 2002]), ("2006", [2006, 2006])):
+            info = parse(None, extra_fields=template.format(dates))["commercial"]["attributes"]
+            self.assertEqual(info, {"construction": "epk", "commissioning": expected})
+        for dates in ("2002 - 1998", "1700", "2900", "2900-2999", "2006 или 2014", "през 2010"):
+            result = parse(None, extra_fields=template.format(dates))["commercial"]
+            self.assertNotIn("commissioning", result.get("attributes", {}))
+            self.assertNotIn("year", result.get("attributes", {}))
+
     def test_identity_gates(self):
         for changes in ({"sku": "other"}, {"district": "град Пловдив, Център"}, {"key": "other"},
                         {"heading": "Дава под наем ОФИС"}, {"heading": "Продава МАГАЗИН"},

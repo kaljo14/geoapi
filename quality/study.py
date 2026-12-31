@@ -11,7 +11,7 @@ from cohorts import assignment, date_streets, digest, final_validation, follow_u
 from geography import summary as map_check
 from history import health, timeline
 from identity import benchmark as hidden_ids
-from links import benchmark as link_check
+from links import benchmark as link_check, temporal
 from metrics import BINARY, VAT, compress, compute, fields, render
 from streets import benchmark as street_support
 
@@ -245,12 +245,14 @@ def latest_checks(rows, directory):
     return checks
 
 
-def latest_table(rows, roads, checks):
+def latest_table(rows, roads, checks, *, by_market=False):
     cases = []
     for ad in rows:
         item = checks.get(key(ad))
         record = anonymize(ad, roads, item)
         record["group"] = "pilot" if shop(ad) else "outside_pilot"
+        if by_market:
+            record["market"] = ad["market"]
         if not item:
             record["outcome"] = "not_checked"
         cases.append(record)
@@ -288,9 +290,12 @@ if __name__ == "__main__":
     cli.add_argument("out", type=Path)
     cli.add_argument("--prior", type=Path)
     cli.add_argument("--early", type=Path)
+    cli.add_argument("--origin", type=Path)
+    cli.add_argument("--mirror", type=Path)
     cli.add_argument("--ledgers", type=Path)
     cli.add_argument("--osm", type=Path)
     cli.add_argument("--places", type=Path)
+    cli.add_argument("--archive", type=Path)
     cli.add_argument("--health", type=Path)
     cli.add_argument("--timeline", type=Path)
     args = cli.parse_args()
@@ -303,10 +308,18 @@ if __name__ == "__main__":
         if path := getattr(args, name):
             snapshots[name] = read(path)
     save(args.out, "inventory", {k: inventory(v, roads) for k, v in snapshots.items()})
+    if args.origin or args.mirror:
+        if not (args.origin and args.mirror):
+            cli.error("--origin and --mirror must be paired")
+        seed = read(args.origin)
+        if seed != read(args.mirror):
+            raise ValueError("the two early copies are not identical inventories")
+        save(args.out, "origin", {"inventory": inventory(seed, roads), "mirror_identical": True,
+                                   "against_latest": temporal(seed, rows)})
     if args.osm:
         save(args.out, "geography", map_check(args.osm, rows))
         save(args.out, "streets", street_support(args.osm, args.references, snapshots))
-    details = {}
+    details, combined_checks = {}, None
     if args.ledgers:
         validation_path = args.ledgers / "validation.jsonl"
         tables, study_data = study(rows, roads, *(read(args.ledgers / (name + ".jsonl"))
@@ -320,6 +333,16 @@ if __name__ == "__main__":
             study_data["attempted_sha256"] = digest(details.values())
             if (args.ledgers / "final.jsonl").exists():
                 tables["paired"], study_data["paired"] = paired_final(rows, roads, args.ledgers, details)
+            if args.archive and (args.ledgers / "new-sales.jsonl").exists():
+                from combined import checked
+                combined_checks = checked(rows, args.ledgers, args.archive)
+                tables["combined"] = latest_table(rows, roads, combined_checks, by_market=True)
+                study_data["combined_opportunities"] = opportunities(list(combined_checks.values()))
+                study_data["combined_sha256"] = digest(combined_checks.values())
+                study_data["measured_attributes"] = Counter(
+                    k for item in combined_checks.values() if item["result"] == "matched" for k in item.get("attributes", {}))
+                save(args.out, "combined_links", link_check(
+                    [snapshots[k] for k in ("prior", "early") if k in snapshots], rows, combined_checks))
         save(args.out, "observations", tables)
         save(args.out, "outcomes", compute(tables))
         save(args.out, "study", study_data)
@@ -330,4 +353,4 @@ if __name__ == "__main__":
         totals, complete = health(args.health)
         save(args.out, "health", totals)
         if args.timeline:
-            save(args.out, "timeline", timeline(args.timeline, complete, rows, details))
+            save(args.out, "timeline", timeline(args.timeline, complete, rows, combined_checks or details))

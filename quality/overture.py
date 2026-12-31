@@ -19,6 +19,7 @@ import tempfile
 from address import from_fields, norm
 
 RELEASE = "2026-12-16.0"
+SNAPSHOT = "a844a17379c0c8ad25442153bf6a3800a7a866008a268fc9a83861a54bc4e51d"
 RECT = (23.14, 42.54, 23.61, 42.86)
 BASE = "https://stac.overturemaps.org/" + RELEASE + "/"
 FILES = "https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/" + RELEASE + "/"
@@ -169,15 +170,25 @@ def extract(target):
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 
-def spatial(path):
-    """Test strict point containment without passing geometry to the matcher."""
-    with path.open(encoding="utf-8") as file:
-        summary = json.loads(next(file))
-        if summary["release"] != RELEASE or tuple(summary["bbox"]) != RECT:
-            raise ValueError("wrong reference")
-        records = [json.loads(line) for line in file]
+def validated(path):
+    # Pin both the metadata that can leave the private directory and
+    # every byte used in the psql COPY stream. Never echo arbitrary data.
+    raw = path.read_bytes()
+    if sha256(raw).hexdigest() != SNAPSHOT:
+        raise ValueError("unrecognised Places extract")
+    header, *lines = raw.splitlines()
+    summary = json.loads(header)
+    if summary["release"] != RELEASE or tuple(summary["bbox"]) != RECT:
+        raise ValueError("wrong reference")
+    records = [json.loads(line) for line in lines]
     if len(records) != summary["unique_tests"] or not records:
         raise ValueError("incomplete point reference")
+    return summary, records
+
+
+def spatial(path):
+    """Test strict point containment without passing geometry to the matcher."""
+    _, records = validated(path)
     print("""BEGIN;
 CREATE TEMP TABLE points (n int, road text, house text, x double precision, y double precision) ON COMMIT DROP;
 COPY points FROM STDIN WITH (FORMAT CSV);""")
@@ -197,8 +208,11 @@ if __name__ == "__main__":
     group = cli.add_mutually_exclusive_group(required=True)
     group.add_argument("--download", type=Path, help="opt in to a fixed public reference download")
     group.add_argument("--sql", type=Path, help="offline reference into temporary PostGIS tables")
+    group.add_argument("--summary", type=Path, help="verified aggregate metadata only")
     args = cli.parse_args()
     if args.download:
         extract(args.download)
+    elif args.summary:
+        print(json.dumps(validated(args.summary)[0], sort_keys=True, indent=2))
     else:
         spatial(args.sql)

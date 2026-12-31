@@ -3,8 +3,8 @@
 # No production connection, host port, portal request or persistent database.
 set -euo pipefail
 umask 077
-if [[ $# != 2 && $# != 4 ]]; then
-    echo 'Usage: quality/replay.sh NEW_PRIVATE_DIRECTORY LATEST_DUMP [EARLY_DUMP PRIOR_DUMP]' >&2
+if [[ $# != 2 && $# != 4 && $# != 6 ]]; then
+    echo 'Usage: quality/replay.sh NEW_PRIVATE_DIRECTORY LATEST_DUMP [EARLY_DUMP PRIOR_DUMP [ORIGIN_DUMP MIRROR_DUMP]]' >&2
     exit 2
 fi
 python=${PYTHON:-python3}
@@ -17,7 +17,8 @@ if [[ ! -f quality/snapshot.sql || "$out/" == "$repo/"* ]]; then
 fi
 mkdir -m 700 "$out"
 dbs=(quality)
-if [[ $# == 4 ]]; then dbs+=(early prior); fi
+if [[ $# -ge 4 ]]; then dbs+=(early prior); fi
+if [[ $# == 6 ]]; then dbs+=(origin mirror); fi
 mounts=()
 args=()
 shift
@@ -60,8 +61,8 @@ for db in "${dbs[@]}"; do
     docker exec "$cid" pg_restore -l "/$db.dump" > "$out/$db.toc"
     awk -v db="$db" '
         /MATERIALIZED VIEW DATA/ { next }
-        /TABLE DATA/ && !/public (ingestion_runs|sources|offers|offer_events|offer_observations|scan_reused_observations|cadastre_[a-z_]+|sofiaplan_neighborhoods|sofiaplan_census_addresses|schema_migrations|listing_location_[a-z_]+|rental_reviews|adres_locations|address_baseline|bgproperties_baseline|bgproperties_locations|offer_galleries) / { next }
-        /TABLE DATA/ && db!="quality" && /public (cadastre_buildings|cadastre_units|sofiaplan_census_addresses|rental_reviews) / { next }
+        /TABLE DATA/ && !/public (ingestion_runs|sources|offers|offer_events|offer_observations|scan_reused_observations|cadastre_[a-z_]+|sofiaplan_neighborhoods|sofiaplan_census_addresses|schema_migrations|listing_location_[a-z_]+|rental_reviews|adres_locations|address_baseline|bgproperties_baseline|bgproperties_locations|offer_galleries|retail_listings) / { next }
+        /TABLE DATA/ && db!="quality" && /public (cadastre_buildings|cadastre_units|sofiaplan_census_addresses|rental_reviews|retail_listings) / { next }
         {print}' "$out/$db.toc" > "$out/$db.needed"
     docker cp "$out/$db.needed" "$cid:/$db.needed"
     docker exec "$cid" pg_restore --exit-on-error --no-owner --no-acl -U postgres -d "$db" \
@@ -102,17 +103,23 @@ if [[ -n "${LEDGERS:-}" ]]; then
         "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS" |
             query_db quality > "$out/worker-latest.jsonl"
     fi
+    if [[ -n "${ARCHIVE:-}" && -s "$LEDGERS/new-sales.jsonl" ]]; then
+        args+=(--archive "$ARCHIVE")
+        "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS" "$ARCHIVE" |
+            query_db quality > "$out/worker-combined.jsonl"
+    fi
 fi
 "$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs4.jsonl" "$out/results" \
     --health "$out/health.jsonl" --timeline "$out/timeline.jsonl" ${args[@]+"${args[@]}"}
+query_db quality < quality/legacy.sql | "$python" -m json.tool --sort-keys --indent 2 > "$out/results/legacy.json"
+query_db quality < quality/units.sql | "$python" -B quality/units.py > "$out/results/units.json"
 if [[ -n "${PLACES:-}" ]]; then
-    "$python" -c 'import json,sys; print(json.dumps(json.loads(open(sys.argv[1]).readline()),sort_keys=True,indent=2))' \
-       "$PLACES" > "$out/results/places.json"
+    "$python" -B quality/overture.py --summary "$PLACES" > "$out/results/places.json"
 fi
 if [[ -n "${ARCHIVE:-}" ]]; then
     audit=("$python" -B quality/archives.py "$ARCHIVE" "$out/quality.v2.jsonl")
     "${audit[@]}" --sql | query_db quality > "$out/archives.jsonl"
-    if [[ -s "${LEDGERS:-$out}/follow-up.jsonl" ]]; then audit+=(--ledgers "$LEDGERS"); fi
+    if [[ -n "${LEDGERS:-}" && -s "$LEDGERS/follow-up.jsonl" ]]; then audit+=(--ledgers "$LEDGERS"); fi
     "${audit[@]}" --street-results "$out/archives.jsonl" > "$out/results/archives.json"
 fi
 if [[ -n "${FRONTEND:-}" ]]; then
@@ -121,7 +128,10 @@ fi
 if [[ -n "${LEDGERS:-}" ]]; then
     "$python" -B quality/followup.py "$out" "$LEDGERS" > "$out/results/followup.json"
     if [[ -s "$LEDGERS/follow-up.jsonl" ]]; then
-        "$python" -B quality/triage.py "$out" --ledgers "$LEDGERS" > "$out/results/triage.json"
+        "$python" -B quality/attributes.py "$out/quality.v2.jsonl" "$LEDGERS" > "$out/results/attributes.json"
+        triage=("$python" -B quality/triage.py "$out" --ledgers "$LEDGERS")
+        if [[ -s "$out/worker-combined.jsonl" ]]; then triage+=(--archive "$ARCHIVE"); fi
+        "${triage[@]}" > "$out/results/triage.json"
     fi
 fi
 echo "Aggregates are in $out/results. Keep the parent directory private." >&2

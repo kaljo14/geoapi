@@ -32,9 +32,15 @@ def payload(ad, item):
                  rule=item["rule"], floor=item["floor"], vat=item["vat"])
     if "header" in item:
         terms["street_label"] = item["header"]
+    if "attributes" in item:
+        terms["attributes"] = item["attributes"]
     # The ledger retains categories only. No identifier or location is replayed.
     signal = dict(rule="imot-property-v3", category=item["page_location"], commercial=terms)
     wanted = {k: expected(ad, item[k], k) for k in ("floor", "vat")}
+    if "attributes" in terms:
+        wanted["attributes"] = dict(terms["attributes"])
+        if wanted["floor"]["status"] == "conflict":
+            wanted["attributes"].pop("storeys", None)
     return [*key(ad), ad["obs_id"], ad["url"], item["checked_at"], item["group"],
             json.dumps(signal), json.dumps(wanted), item["ref"].get("street")]
 
@@ -92,6 +98,7 @@ CREATE VIEW compared AS
  SELECT q.cohort,q.wanted,e.detail,q.ref,o.location IS NOT NULL AS pin,
    e.detail IS NOT NULL AND e.observation_id=q.obs_id
     AND e.detail->'floor'=q.wanted->'floor' AND e.detail->'vat'=q.wanted->'vat'
+    AND e.detail->'attributes' IS NOT DISTINCT FROM q.wanted->'attributes'
     AND e.detail->'review_only'='true'::jsonb AND e.detail->>'source'='imot_detail'
     AND NOT (e.detail ?| ARRAY['address','building','point','price','area','district']) AS matches
  FROM checks q JOIN offers o USING(source,external_id)
@@ -101,6 +108,7 @@ SELECT json_build_object('sample',coalesce(cohort,'all'),'expected',count(*),
  'visible',count(detail),'matches',count(*) FILTER(WHERE matches),'pins',count(*) FILTER(WHERE pin),
  'displayed_header',count(detail->>'street_label'),
  'numeric_header',count(detail->>'street_dataset'),
+ 'attribute_rows',count(detail->'attributes'),
  'wrong_header',count(*) FILTER(WHERE detail ? 'street_label' AND detail->>'street_label' IS DISTINCT FROM ref),
  'floor_structured',count(*) FILTER(WHERE detail#>>'{floor,status}'='structured'),
  'floor_text',count(*) FILTER(WHERE detail#>>'{floor,status}'='text'),
@@ -144,6 +152,10 @@ if __name__ == "__main__":
     elif path.name == "identity.jsonl":
         groups = identity_audit(rows, path.parent)
     if path.is_dir():
-        emit(rows, latest_checks(rows, path), with_api=True)
+        if len(sys.argv) == 4:
+            from combined import checked
+            emit(rows, checked(rows, path, Path(sys.argv[3])), with_api=True)
+        else:
+            emit(rows, latest_checks(rows, path), with_api=True)
     else:
         emit(rows, bind(rows, read(path), groups=groups, require_panel=True))

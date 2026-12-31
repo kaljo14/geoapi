@@ -339,7 +339,11 @@ class OtherUses:
         k, extra = parse(address, titles=True)
         if not k or extra:
             return Result("invalid")
-        votes = [store.lookup(k) for role, store in self.uses.items() if role != sector]
+        return self.corroborate(candidate, k, excluded=sector)
+
+    def corroborate(self, candidate, k, *, excluded=None):
+        """Only for external checks, unless the entire target use is excluded."""
+        votes = [store.lookup(k) for role, store in self.uses.items() if role != excluded]
         checked = _votes(candidate, votes, ())
         if checked.building and not any(v.building == checked.building for v in votes):
             return Result("uncorroborated")
@@ -347,10 +351,10 @@ class OtherUses:
 
 
 def add_places(probes, places):
-    """Two separate denominators. Do not select one convenient point.
+    """Keep distinct points and literal spelling groups for diagnostic use.
 
-    An address has a single comparison label only when *all* its distinct
-    places fall inside the same single building. No anchor provides a vote.
+    A spelling has a label only when all its distinct points fall inside
+    the same single building. Canonical groups are checked separately.
     """
     grouped = defaultdict(list)
     with Path(places).open(encoding="utf-8") as file:
@@ -365,6 +369,19 @@ def add_places(probes, places):
         probes.append(("place_unique", road, house, None, old, unanimous))
 
 
+def consensus(values):
+    """One vote per canonical address. An abstention blocks unanimity."""
+    split, reference, first = values[0]
+    if any(group != split for group, _, _ in values):
+        raise ValueError("address spellings crossed the holdout split")
+    anchor = reference if all(label == reference for _, label, _ in values) else None
+    choices = {
+        stage: item if all(result[stage] == item for _, _, result in values) else Result("variants")
+        for stage, item in first.items()
+    }
+    return split, anchor, choices
+
+
 def evaluate(path, osm=None, places=None):
     probes = []
     reg = Registry.load(path, probes, osm)
@@ -375,6 +392,27 @@ def evaluate(path, osm=None, places=None):
     counts = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
     distinct = defaultdict(set)
     screens = OtherUses(probes)
+    variants = defaultdict(list)
+
+    def tally_results(group, split, anchor, results):
+        original = results["legacy"]
+        for stage, candidate in results.items():
+            for partition in (split, "all"):
+                tally = counts[group][partition][stage]
+                tally["addresses"] += 1
+                tally[candidate.status] += 1
+                if anchor:
+                    tally["anchors"] += 1
+                    if candidate.building:
+                        tally["agree" if candidate.building == anchor else "disagree"] += 1
+                        distinct[group, partition, stage].add((candidate.building, anchor))
+                        if not original.building:
+                            tally["new_agree" if candidate.building == anchor else "new_disagree"] += 1
+                    elif original.building:
+                        tally["held_agree" if original.building == anchor else "held_disagree"] += 1
+                elif candidate.building:
+                    tally["unverified"] += 1
+
     for group, road, number, suffix, old, contained in probes:
         key = from_fields(road, _letter(number), suffix)
         broad = from_fields(road, _letter(number), suffix, titles=True)
@@ -399,23 +437,13 @@ def evaluate(path, osm=None, places=None):
         if group.endswith("_missing_type"):
             results["type_recovery"] = results["legacy"]
             results["legacy"] = Result("none")
-        original = results["legacy"]
-        for stage, candidate in results.items():
-            for partition in (split, "all"):
-                tally = counts[group][partition][stage]
-                tally["addresses"] += 1
-                tally[candidate.status] += 1
-                if anchor:
-                    tally["anchors"] += 1
-                    if candidate.building:
-                        tally["agree" if candidate.building == anchor else "disagree"] += 1
-                        distinct[group, partition, stage].add((candidate.building, anchor))
-                        if not original.building:
-                            tally["new_agree" if candidate.building == anchor else "new_disagree"] += 1
-                    elif original.building:
-                        tally["held_agree" if original.building == anchor else "held_disagree"] += 1
-                elif candidate.building:
-                    tally["unverified"] += 1
+        if group in ("place", "place_unique"):
+            results["commercial_support"] = screens.corroborate(candidate, broad)
+            if group == "place_unique":
+                variants[broad].append((split, anchor, results))
+        tally_results(group, split, anchor, results)
+    for values in variants.values():
+        tally_results("place_canonical", *consensus(values))
     # Retail, office and service units often share one building. Summing
     # per-sector distinct counts would exaggerate the evidence.
     for aggregate, members in (("commercial", SECTORS), ("retail_office", SECTORS[:2]),

@@ -20,7 +20,7 @@ import httpx
 from lxml import etree
 
 from cohorts import assignment, date_streets, final_validation, follow_up, identity_audit, key, read, validation
-from controls import AVAILABILITY_FREEZE, TERMS_FREEZE, BUILDING_FREEZE
+from controls import AVAILABILITY_FREEZE, TERMS_FREEZE, BUILDING_FREEZE, SERVICE_FREEZE
 from cues import mentions, screen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
@@ -78,6 +78,10 @@ def reference(body, *, numbered=False):
                 if (len(parts) == 2 and parts[1] in ("г.", "г") and re.fullmatch(r"[12][0-9]{3}", parts[0])
                         and 1800 <= int(parts[0]) <= datetime.now(timezone.utc).year):
                     attrs["year"] = int(parts[0])
+                if tail.strip().startswith("въведен в експлоатация ") and tail.endswith((" г.", " г")):
+                    times = re.findall(r"\b[12][0-9]{3}\b", tail)
+                    if len(times) in (1, 2):
+                        attrs["commissioning"] = [int(times[0]), int(times[-1])]
                 if choice:
                     attrs["construction"] = choice
                 elif value:
@@ -193,7 +197,7 @@ def paired(body, row, readers):
 
 
 def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validation_cards=None, follow=None, audit=None,
-        final=None, readers=None, archive=None, buildings=None):
+        final=None, readers=None, archive=None, buildings=None, new_sales=None):
     panels = date_streets(rows) if dates else assignment(rows)
     if validation_cards:
         panels = validation(rows, read(validation_cards))
@@ -209,6 +213,9 @@ def run(rows, ledger, limit, *, resume=False, revisit=None, dates=False, validat
     if buildings:
         from attributes import building_checks
         panels = building_checks(rows, buildings)
+    if new_sales:
+        import attributes
+        panels = attributes.new_sales(rows, new_sales)
     selected = [(name, r) for name, items in panels.items() for r in items]
     if revisit:
         first = {key(r): r for r in read(revisit)}
@@ -263,12 +270,17 @@ if __name__ == "__main__":
     mode.add_argument("--archive-validation", type=Path, nargs=2, metavar=("RELEASE", "LEDGERS"),
                       help="unseen Imot shops with stable terms in the historical research release")
     mode.add_argument("--building-validation", type=Path, help="bounded comparison of structured formats")
+    mode.add_argument("--new-sales", type=Path, help="20 previously unvisited sales to compare construction labels")
     cli.add_argument("--live", action="store_true", required=True, help="only after confirming permission")
     cli.add_argument("--limit", type=int, default=10)
     args = cli.parse_args()
     if not 1 <= args.limit <= 300:
         cli.error("limit must be 1..300")
-    if args.building_validation:
+    if args.new_sales:
+        with frozen_readers((SERVICE_FREEZE,)) as readers:
+            run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, new_sales=args.new_sales,
+                readers=readers)
+    elif args.building_validation:
         with frozen_readers((BUILDING_FREEZE,)) as readers:
             run(read(args.snapshot), args.ledger, args.limit, resume=args.resume, buildings=args.building_validation,
                 readers=readers)

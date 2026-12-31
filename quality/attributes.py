@@ -1,11 +1,12 @@
 """Reproduce the additional field checks without retaining DOM or ad copy."""
 from collections import Counter
+import hashlib
 from pathlib import Path
 import re
 import sys
 
 from cohorts import digest, key, read
-from controls import BUILDING_FREEZE
+from controls import BUILDING_FREEZE, SERVICE_FREEZE
 from metrics import render, score
 from study import bind, latest_checks
 
@@ -13,6 +14,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scraper"))
 from listing_fields import storeys
 
 FIELDS = ("storeys", "year", "construction", "gas", "tec")
+
+
+def new_sales(rows, directory):
+    """Reserve 20 unvisited sale pages for the combined construction format."""
+    excluded = {key(r) for name in ("confirmed", "dates", "validation", "cards", "card-check", "identity",
+                                     "final", "follow-up", "archive-unseen", "building-fields")
+                for r in read(directory / (name + ".jsonl"))}
+    available = sorted(
+        (r for r in rows if r["source"] == "imot_sale" and key(r) not in excluded
+         and not r["missing"] and r["price"] and r["area"] and not r["price_from"] and not r["max_area"]),
+        key=lambda r: hashlib.sha256(("building-v1/" + "/".join(key(r))).encode()).digest())
+    sample = []
+    kinds = ("Office", "Shop", "Заведение", "Склад")
+    for kind in (*kinds, "other"):
+        sample.extend([r for r in available if (r["kind"] if r["kind"] in kinds else "other") == kind][:4])
+    return {"new_sale_formats": sample}
 
 
 def building_checks(rows, directory):
@@ -49,13 +66,20 @@ def report(rows, directory):
     results = {"label_comparison": old_levels(checked)}
     if not (directory / "building-fields.jsonl").exists():
         return results
-    records = bind(rows, read(directory / "building-fields.jsonl"), groups=building_checks(rows, directory),
-                   require_panel=True)
-    revision = BUILDING_FREEZE[:7]
+    tests = [("format_check", "building-fields", BUILDING_FREEZE, building_checks, FIELDS)]
+    if (directory / "new-sales.jsonl").exists():
+        tests.append(("new_sales", "new-sales", SERVICE_FREEZE, new_sales, (*FIELDS, "commissioning")))
+    for name, file, base, groups, fields in tests:
+        records = bind(rows, read(directory / (file + ".jsonl")), groups=groups(rows, directory), require_panel=True)
+        results[name] = paired_comparison(records, base[:7], fields)
+    return results
+
+
+def paired_comparison(records, revision, fields):
     paired = [r for r in records.values() if r["result"] == "matched"
               and r["frozen"][revision]["result"] == "matched"]
     comparison = {}
-    for field in FIELDS:
+    for field in fields:
         reference = [r["ref"].get("attributes", {}).get(field) for r in paired]
         comparison[field] = {
             "saved": score((None, v) for v in reference),
@@ -63,7 +87,7 @@ def report(rows, directory):
                             for r, v in zip(paired, reference)),
             "after": score((r.get("attributes", {}).get(field), v) for r, v in zip(paired, reference)),
         }
-    results["format_check"] = {
+    return {
         "sha256": digest(records.values()), "attempted": len(records), "paired": len(paired),
         "outcomes": Counter(r["result"] for r in records.values()),
         "visible": Counter(field for r in paired for field in r["ref"].get("visible", [])),
@@ -71,7 +95,6 @@ def report(rows, directory):
                       for f in ("floor", "vat", "header", "page_location")},
         "comparison": comparison,
     }
-    return results
 
 
 if __name__ == "__main__":

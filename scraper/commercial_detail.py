@@ -393,6 +393,7 @@ BUILDING_LABELS = {"строителство", "година на строите
 def building_fields(values, level, *, current_year=None):
     """Only explicit labels. No assumptions about utilities in service or completion."""
     attributes = {}
+    current_year = current_year or datetime.now(timezone.utc).year
     if level.get("status") == "structured" and (total := storeys(_one(values.get("етаж", [])))):
         attributes["storeys"] = total
     gas = clean(_one(values.get("газ", [])) or "")
@@ -408,11 +409,19 @@ def building_fields(values, level, *, current_year=None):
         material = pair[1]
         if material in MATERIALS:
             years.append(pair[2])
+    elif dated := re.fullmatch(
+            r"([а-я ]{2,24}), *въведен в експлоатация ([12][0-9]{3})(?: *[-–] *([12][0-9]{3}))? г\.?", material):
+        # A commissioning interval is not a completion date, permission
+        # to operate a business, or a request to choose a representative year.
+        material = dated[1]
+        start, end = int(dated[2]), int(dated[3] or dated[2])
+        if material in MATERIALS and not years and 1800 <= start <= end <= current_year:
+            attributes["commissioning"] = [start, end]
     if material in MATERIALS:
         attributes["construction"] = MATERIALS[material]
     year = clean(_one(years) or "")
     m = re.fullmatch(r"([12][0-9]{3})(?: г\.?)?", year)
-    if m and 1800 <= int(m[1]) <= (current_year or datetime.now(timezone.utc).year):
+    if m and 1800 <= int(m[1]) <= current_year:
         attributes["year"] = int(m[1])
     return attributes
 

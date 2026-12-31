@@ -84,11 +84,15 @@ def card(node, *, oblast=False):
         decares = re.search(r"(?:^|, )(\d+(?:[.,]\d+)?) дка\b", details[:85])
         if decares:
             area = str(Decimal(decares[1].replace(",", ".")) * 1000)
+    floor = re.search(r', (-?\d{1,2})-[а-я]+ ет\.', details[:85])
+    level = int(floor[1]) if floor else None
     if commercial_identity("https:" + a.get("href", "")):
+        saved = level
         level = commercial_floor(details)
-    else:
-        floor = re.search(r', (-?\d{1,2})-[а-я]+ ет\.', details[:85])
-        level = int(floor[1]) if floor else None
+        # A newly readable level may improve coverage but must never
+        # make two previously distinct ads eligible for repost grouping.
+        if level != saved:
+            signature = None
     photos = node.xpath('.//img[@class="pic" or ancestor::div[@class="photo"]]/@src | .//div[@class="photo"]//img/@data-src')
     return dict(code=node.get('id')[3:], url=a.get('href'), title=a.text.strip(),
                 district=text(a.find('location')), price=text(price), area=area,

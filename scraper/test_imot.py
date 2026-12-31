@@ -264,6 +264,24 @@ class CityCommercialTest(unittest.TestCase):
         self.assertEqual(header["total"], 2)
         self.assertTrue(all(x["floor"] == 0 and not x.get("reposts") for x in ads))
 
+    def test_long_street_does_not_enable_a_new_repost_merge(self):
+        from lxml import html
+        ad = rental(3)
+
+        def listing(street):
+            extra = " ".join(f"дума{n}" for n in range(20))
+            return imot.card(html.fromstring(f"""
+            <div class="item" id="ida{ad['code']}">
+              <a class="title" href="{ad['url']}">{ad['title']}<location>{ad['district']}</location></a>
+              <div class="price">990 €</div>
+              <div class="info">100 кв.м, ул. {street}, 2-ри ет. от 4, {extra}</div>
+            </div>"""))
+
+        self.assertIsNotNone(listing("Тест")["signature"])
+        long_label = listing("А" * 65)
+        self.assertEqual(long_label["floor"], 2)
+        self.assertIsNone(long_label["signature"])
+
     def test_exact_vat_price_suffix(self):
         for suffix, expected in (("Цената е с включено ДДС", "included"),
                                  ("Не се начислява ДДС", "unknown"), ("Цената е без ДДС", "excluded")):

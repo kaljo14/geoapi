@@ -63,7 +63,7 @@ if __name__ == "__main__":
     private = Path(sys.argv[1])
     ledgers = Path(sys.argv[2])
     report = {"worker": {}}
-    for stem in ("confirmed", "validation", "follow-up", "latest", "final", "identity"):
+    for stem in ("confirmed", "validation", "follow-up", "latest", "final", "identity", "combined"):
         path = private / ("worker-" + stem + ".jsonl")
         if path.exists():
             report["worker"][stem] = [json.loads(line) for line in path.read_text().splitlines()]

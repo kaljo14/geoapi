@@ -19,11 +19,16 @@ $$;
 CREATE FUNCTION commercial_attributes_valid(fields jsonb, level jsonb) RETURNS boolean
 LANGUAGE sql IMMUTABLE STRICT AS $$
  SELECT CASE WHEN jsonb_typeof(fields)<>'object' THEN false ELSE coalesce(fields <> '{}'::jsonb AND
-   fields - ARRAY['storeys','gas','tec','construction','year']='{}'::jsonb AND
+   fields - ARRAY['storeys','gas','tec','construction','year','commissioning']='{}'::jsonb AND
    (NOT fields ? 'gas' OR jsonb_typeof(fields->'gas')='boolean') AND
    (NOT fields ? 'tec' OR fields->>'tec' IN ('yes','no','local')) AND
    (NOT fields ? 'construction' OR fields->>'construction' IN ('brick','panel','epk','pk','timber','metal')) AND
    (NOT fields ? 'year' OR jsonb_typeof(fields->'year')='number' AND fields->>'year' ~ '^(18|19|20)[0-9]{2}$') AND
+   (NOT fields ? 'commissioning' OR (
+      fields ? 'construction' AND NOT fields ? 'year'
+      AND fields->>'commissioning' ~ '^\[(18|19|20)[0-9]{2}, (18|19|20)[0-9]{2}\]$'
+      AND jsonb_typeof(fields->'commissioning')='array'
+      AND fields#>>'{commissioning,0}'<=fields#>>'{commissioning,1}')) AND
    (NOT fields ? 'storeys' OR CASE WHEN jsonb_typeof(fields->'storeys')='number'
       AND fields->>'storeys' ~ '^[1-9][0-9]?$' AND level->>'status'='structured'
       AND commercial_field_valid(level,'floor')
@@ -103,7 +108,8 @@ ALTER TABLE listing_location_evidence
     AND commercial_field_valid(commercial->'vat','vat')
     AND (NOT commercial ? 'attributes'
          OR commercial_attributes_valid(commercial->'attributes',commercial->'floor') AND
-            coalesce(commercial#>>'{attributes,year}','0000')<=to_char(commercial_checked_at AT TIME ZONE 'UTC','YYYY'))
+            coalesce(commercial#>>'{attributes,year}',commercial#>>'{attributes,commissioning,1}','0000')
+                <=to_char(commercial_checked_at AT TIME ZONE 'UTC','YYYY'))
     AND commercial_street_valid(commercial)
  ), false));
 
