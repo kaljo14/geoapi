@@ -167,7 +167,7 @@ def _unique_keys(pairs):
     return item
 
 
-def structured(doc, *, strict=False):
+def _scripts(doc, *, strict=False):
     for node in doc.xpath("//script[@type]"):
         if node.get("type").partition(";")[0].strip().lower() != "application/ld+json":
             continue
@@ -179,12 +179,21 @@ def structured(doc, *, strict=False):
             if strict:
                 raise ValueError("invalid or ambiguous structured data") from None
             continue
-        for data in root if isinstance(root, list) else [root]:
-            if isinstance(data, dict):
-                yield data
-                graph = data.get("@graph")
-                if isinstance(graph, list):
-                    yield from (x for x in graph if isinstance(x, dict))
+        yield root
+
+
+def _primary_objects(root):
+    for data in root if isinstance(root, list) else [root]:
+        if isinstance(data, dict):
+            yield data
+            graph = data.get("@graph")
+            if isinstance(graph, list):
+                yield from (x for x in graph if isinstance(x, dict))
+
+
+def structured(doc):
+    for root in _scripts(doc):
+        yield from _primary_objects(root)
 
 
 def offer_is_current(offer, *, now=None):
@@ -232,20 +241,50 @@ def bound_offer(data, url, code):
             and item.get("url", url) == url and item.get("@type") == "Product")
 
 
+_OFFER_TYPE = re.compile(r"(?:https?://schema[.]org/|schema:)?(?:Aggregate)?Offer")
+
+
+def _matching_offers(root, url, code):
+    """Unusual shapes and nested offers can veto but never supply terms.
+
+    Walk local JSON only. No expansion of external contexts or links. A
+    differently identified offer in a recommendation list is not a match.
+    """
+    def matches(obj):
+        return isinstance(obj, dict) and (
+            obj.get("sku") == code or obj.get("url") == url or obj.get("@id") == url)
+
+    primary = {id(o) for o in _primary_objects(root)}
+    stack = [(root, False, False)]
+    while stack:
+        node, in_offers, parent_matches = stack.pop()
+        if isinstance(node, list):
+            stack.extend((child, in_offers, parent_matches) for child in node)
+            continue
+        if not isinstance(node, dict):
+            continue
+        kind = node.get("@type")
+        types = kind if isinstance(kind, list) else [kind]
+        is_offer = in_offers or any(isinstance(t, str) and _OFFER_TYPE.fullmatch(t) for t in types)
+        if is_offer and (parent_matches or matches(node) or matches(node.get("itemOffered"))
+                         or node.get("url") is None):
+            if id(node) not in primary or kind != "Offer":
+                raise ValueError("ambiguous secondary offer")
+            yield node
+        for key, child in node.items():
+            if isinstance(child, (dict, list)) and key != "@context":
+                stack.append((child, key == "offers", key == "offers" and matches(node)))
+
+
 def linked_offer(doc, url, code, *, optional=False):
     """Absence can allow a text-only proposal. Malformed or ambiguous data cannot."""
     found = []
     try:
-        for data in structured(doc, strict=True):
-            if data.get("@type") != "Offer":
-                continue
-            item = data.get("itemOffered")
-            if data.get("url") not in (url, None) and not (
-                    isinstance(item, dict) and (item.get("sku") == code or item.get("url") == url)):
-                continue
-            if data.get("url") != url or not bound_offer(data, url, code):
-                return None
-            found.append(data)
+        for root in _scripts(doc, strict=True):
+            for data in _matching_offers(root, url, code):
+                if data.get("url") != url or not bound_offer(data, url, code):
+                    return None
+                found.append(data)
     except ValueError:
         return None
     if optional and not found:
@@ -320,11 +359,12 @@ _LIMITED = re.compile(
     r"(?:^|[.!;]) *(?:гараж(?:ът|а)?\b|офисът ни\b|(?:продаваме|отдаваме|предлагаме) и\b)|"
     r"\b(?:второ|друго|първо) помещение\b")
 _LISTING = r"(?:обявата|офертата|тази (?:обява|оферта))"
-_STATUS = (r"(?:^|[.!;\n])\s*(?:статус(?: на (?:имота|обекта|обявата|офертата))?\s*:\s*)?"
+_STATUS = (r"(?:^|[.!;\n])\s*(?:статус(?: на (?:имота|обекта|обявата|офертата))?\s*[:–—-]\s*)?"
            r"(?:вече\s+)?")
 _WITHDRAWAL = re.compile(
     r"\b" + _LISTING + r"\s+(?:вече\s+)?(?:е\s+(?:вече\s+)?)?(?:временно\s+)?"
-    r"(?:деактивирана|закрита|спряна|преустановена|изтрита|премахната)\b|"
+    r"(?:деактивирана|закрита|спряна|преустановена|изтрита|премахната|отменена)\b|"
+    r"\b" + _LISTING + r"\s+(?:вече\s+)?не е валидна\b|"
     r"\b(?:" + _LISTING + "|" + _SUBJECT + ")"
     r"\s+(?:вече\s+)?(?:(?:не\s+е|не\s+са)\s+(?:актуал|налич|свобод|актив)|"
     r"(?:е\s+(?:вече\s+)?)?(?:неактуал|неактив|свален|изтек[лъ]|заличен|архивиран|"

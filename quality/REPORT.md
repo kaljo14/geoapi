@@ -117,10 +117,13 @@ The final pilot state splits cleanly. Of the 204 floors, 19 remain saved without
 | Availability and price | 16 repeats and 40 new | Revisions evaluated on the same live response in the 40 | 38/40 matched. All three readers gave the same decisions. 9 → 32/32 floors and 16 → 38/38 VAT |
 | Archive-selected new cases | 53 | 37 rentals, 16 sales, unchanged terms | 53 matched. 9 → 40/40 level, 31 → 50/51 VAT |
 | Building fields | 29 repeats, 20 new sales, 25 repeats | Paired visibility, mixed-script labels and construction formats | See below. Rechecks replace earlier versions even on failure |
+| Transaction and page layout | 40 repeats | Same 20 rental and 20 sale observations as the price check, no replacements | 38 comparable bodies, two unavailable. No changed results on the 38 |
 
 The first 390 unique attempts use the main, date and validation sets with overlaps removed. New sets of 40, 53 and 20 raise this to 503. Repeated pages do not inflate the denominator. The first 153 confirmations predate later visibility and text-range hardening. Additional forms were inspected to diagnose format losses. Paired checks and synthetic controls cover later revisions, including tenancy language, **without pretending every archived page was rerun on the last code**. Raw source HTML, gallery content, contact fields and free-text descriptions were not retained. The reproducible offline material is normalized evidence, independent reference fields, synthetic fixtures and pinned reader revisions. Rechecking live pages later changes the experiment.
 
 See [anonymous cells](results/observations.json), [field stages](results/outcomes.json), [study selection](results/study.json), [worker replay](results/followup.json) and [attribute tests](results/attributes.json).
+
+On the later layout check, readers `924665b` and `d2d8a7a` ran on each of the 38 available responses in memory. Both agreed with 32 floor labels, 38 VAT treatments, 13 headings, 20 construction types, 14 commissioning intervals, 32 storey counts, 15 gas and 23 heating labels. Neither read a construction year. There were no mismatches or extra claims on these fields. The two unavailable pages supplied no reading. The retained codes cannot establish how the **subsequent** visibility and nested-offer guards would have behaved on those same pages.
 
 ## Bulgarian, structured fields and identity
 
@@ -128,6 +131,8 @@ The Imot reader binds the canonical URL, offer identity, transaction, property k
 
 * `Партер от 5` separates the unit's ground floor from five building storeys. Basement, mezzanine, an entrance on another level and multi-level space require different handling. Whole label matching and context guards suppress stray numbers, repeated values for different units, ranges, future plans and negations. A newly readable level cannot create an Imot repost merge.
 * `Цената е с ДДС`, `без ДДС` and `Не се начислява ДДС` express different claims. Separate maintenance charges, historical rent, a tenant's lease in an investment sale and adjacent offers cannot determine the subject price. A second conflicting panel is a reason to abstain. A provisional statement carries its text status to the client.
+* A stated [business function](https://schema.org/businessFunction) must agree with the transaction on the page. Absence contributes no evidence. Only a single matching primary [Offer](https://schema.org/Offer) with the expected product and price can supply terms. A duplicate key, inactive script, competing offer for the same item, or contradictory status can also veto a location proposal. Alternative type spellings, lists and nested product offers can block an assertion but never establish it. An unidentified secondary offer may also cause an abstention.
+* The title and visible text can veto a claim even if part of the description is hidden. Partial descriptions never supply new values. The reader checks explicit Bulgarian status language and distinguishes an already let rental from a sale with a tenant. It only sees local markup and supported inline styles. External CSS, rendered script state, arbitrary JSON-LD aliases and paraphrases outside the grammar remain untested.
 * The 29 paired format checks recovered 20/20 heating labels from mixed-script ТЕЦ and two explicit years. Construction went from 0 to 2/15, gas stayed at 15/15 and storeys at 26/26. On 20 previously unseen sales the additional grammar recovered 9/16 construction labels and 9/10 commissioning intervals, with the ten storey, six heating and one gas readings unchanged. On the final 25 targeted repeats, material went from 7 to 20/20, commissioning stayed at 7/8 and five unclassified constructions stayed unknown. Planned delivery is never a completed construction year.
 * On 73 distinct checks with an attribute comparison, 62 provide **143 separate supported fields**. Storeys 50/50, construction 31/31, heating 26/26, gas 18/18, explicit year 2/2 and commissioning 16/17. Zero mismatches or unsupported outputs in those comparisons. A separate offline replay of short floor labels suggests 385/386 readable building-storey totals versus none saved. Only 50 were actually in the evaluated detail payloads. Do not count the other 335 as active evidence.
 
@@ -347,8 +352,14 @@ Each column below uses the same labelled cases before and after the respective c
 | Availability and streets, 886fbd3 | 32 | 7 / 15 / 10 / 0 | 7 / 0 / 25 / 0 |
 | Price and terms, 499aa4b | 61 | 16 / 23 / 22 / 0 | 16 / 0 / 45 / 0 |
 | Transfer and tenancy, 3d2d754 | 16 | 3 / 5 / 5 / 3 | 6 / 0 / 10 / 0 |
+| Transaction, duplicates and page layout, 924665b | 68 | 26 / 39 / 3 / 0 | 26 / 0 / 42 / 0 |
+| Visibility, identity and conflicts, d2d8a7a | 66 | 21 / 42 / 3 / 0 | 21 / 0 / 45 / 0 |
+| [Independent visibility checks](review/visibility_independent.py), d2d8a7a | 45 | 8 / 27 / 10 / 0 | 8 / 0 / 37 / 0 |
+| Nested offers and statuses, b70cf05 | 50 | 19 / 24 / 6 / 1 | 19 / 0 / 30 / 1 |
 
-Only the initial independent challenge was blind on first submission. It became regression coverage after disclosure. The two remaining positive fixtures concern levels attributed to differently named premises in a shop ad. Keeping them withheld avoids silently assigning another space's level. The independent replays also covered the 503 IDs, 90 unit comparisons, 16,877 external point comparisons, database guards and frontend rendering. See [reviewer's independent snapshot SQL](review/reproduce.sql) and [availability SQL](review/availability.sql).
+The initial independent challenge was sealed before disclosure and subsequently became regression coverage. Its two withheld positives concern levels attributed to differently named premises in a shop ad. Keeping them withheld avoids silently assigning another space's level. The nested-offer suite has a separate miss in both versions. Mention of a previous meeting triggers the historical-context guard even when the fixture's building is valid. The price and floor survive. A meeting point is unsafe evidence of the property location, so the benchmark retains that cost. The four latest suites overlap. In particular, the first duplicate-key cases scored terms only and the subsequent suites checked location as well. See the [independent supplement](review/independent-supplement.md).
+
+The independent replays also covered the 503 IDs, 90 unit comparisons, 16,877 external point comparisons, database guards and frontend rendering. See [reviewer's independent snapshot SQL](review/reproduce.sql) and [availability SQL](review/availability.sql).
 
 ## Remaining work, in decision order
 

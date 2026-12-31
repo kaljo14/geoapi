@@ -76,7 +76,7 @@ export PYTHON="$PWD/../venv/bin/python"
 out=../private/new-full
 PLACES=../private/places-v1.jsonl \
 ARCHIVE=../../property-history/private/release-v1 \
-LEDGERS=../private/ledgers-v2 \
+LEDGERS=../private/ledgers-v3 \
 PBF=../../business-selection/checks/input/Sofia.osm.pbf \
 FRONTEND=../my-map \
 quality/replay.sh "$out" \
@@ -88,7 +88,7 @@ quality/replay.sh "$out" \
 "$PYTHON" -B quality/check.py "$out"
 ```
 
-The final glob must expand to exactly one path. See [snapshot hashes](inputs/snapshots.sha256) for role order and [reference digests](inputs/references.sha256) for the exact release files. The full comparator verifies both input manifests, all 14 copied check ledgers, [31 derived files](inputs/derived.sha256), all 27 JSON outputs and both private queues. The five optional reference files are fingerprinted at start and finish. An intentionally reduced run will differ. Score checks use bytes to catch denominator, field, formatting or ordering changes without printing sensitive contents. The network-isolated restore image in the reference run was `postgis/postgis:18-3.6` at digest `sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4`.
+The final glob must expand to exactly one path. See [snapshot hashes](inputs/snapshots.sha256) for role order and [reference digests](inputs/references.sha256) for the exact release files. The full comparator verifies both input manifests, all 15 copied check ledgers, [31 derived files](inputs/derived.sha256), all 27 JSON outputs and both private queues. The five optional reference files are fingerprinted at start and finish. An intentionally reduced run will differ. Score checks use bytes to catch denominator, field, formatting or ordering changes without printing sensitive contents. The network-isolated restore image in the reference run was `postgis/postgis:18-3.6` at digest `sha256:4a43e3c3e5d55b9208240fc71db543b79c638766280c625a425bd0a2390989c4`.
 
 * `LEDGERS` is a private directory of coded sample observations, including the frozen controls, revisits, cards and grammatical tags. [Expected counts and hashes](inputs/inputs.json). The script copies only named files to `checks/`, checks for concurrent changes and validates membership, observation, scope and age. It does not retrieve old pages.
 * `ARCHIVE` must be the private research `lonctus.history.v1` release with a manifest and verified capture and observation tables. The combined 503-attempt study requires both this and the complete ledgers. The archival join excludes the source application's own copies.

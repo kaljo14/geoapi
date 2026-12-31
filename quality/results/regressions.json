@@ -35,6 +35,16 @@
     "before": {"FP": 29, "TN": 17, "TP": 16},
     "revision": "23e7e87de6ea7c7ed4957d7509f86468bc5fb18d"
   },
+  "graph": {
+    "after": {"meeting_FN": 1, "status_TN": 8, "status_TP": 4, "structure_TN": 15, "structure_TP": 8, "type_TN": 7, "type_TP": 7},
+    "before": {"meeting_FN": 1, "status_FP": 6, "status_TN": 2, "status_TP": 4, "structure_FP": 11, "structure_TN": 4, "structure_TP": 8, "type_FP": 7, "type_TP": 7},
+    "revision": "b70cf05415f3a38d52c7d1d54a8e6edd2537ee5e"
+  },
+  "independent": {
+    "after": {"json_TN": 7, "json_TP": 2, "mixed_floor_TN": 3, "mixed_road_TN": 3, "mixed_state_TN": 3, "mixed_vat_TN": 3, "status_TN": 7, "status_TP": 3, "style_TN": 6, "style_TP": 2, "title_TN": 5, "title_TP": 1},
+    "before": {"json_FP": 5, "json_TN": 2, "json_TP": 2, "mixed_floor_FP": 2, "mixed_floor_TN": 1, "mixed_road_FP": 2, "mixed_road_TN": 1, "mixed_state_TN": 3, "mixed_vat_FP": 2, "mixed_vat_TN": 1, "status_FP": 6, "status_TN": 1, "status_TP": 3, "style_FP": 6, "style_TP": 2, "title_FP": 4, "title_TN": 1, "title_TP": 1},
+    "revision": "d2d8a7aefc671f7dac41573189ec5eacdd67a557"
+  },
   "new_fields_only": {
     "commercial": {"TN": 15, "TP": 2}
   },

@@ -228,6 +228,25 @@ class CommercialDetailTests(unittest.TestCase):
         html = panel(body="Статус: продадено.").replace('class="text"', 'class="active text"')
         self.assertEqual(photos("imot", URL, html, locations=True)["location"]["category"], "unavailable")
 
+    def test_secondary_jsonld_offer_shapes_can_only_veto(self):
+        complete = panel(body="Сграда с идентификатор 68134.999999.99999.999.")
+        unavailable = {"@type": "Offer", "url": URL, "availability": "SoldOut"}
+
+        def append(obj):
+            html = complete + '<script type="application/ld+json">' + json.dumps(obj) + "</script>"
+            return photos("imot", URL, html, locations=True)["location"]
+
+        for obj in (unavailable, {"@graph": unavailable}, {"@type": "Product", "offers": [unavailable]},
+                    unavailable | {"@type": ["Offer"]}, unavailable | {"@type": "https://schema.org/Offer"},
+                    {"@type": "Product", "sku": KEY, "offers": {"availability": "SoldOut"}}):
+            result = append(obj)
+            self.assertEqual(result["category"], "unavailable")
+            self.assertNotIn("commercial", result)
+            self.assertNotIn("building", result)
+        other = append({"mainEntity": unavailable | {"url": "https://example.test/other"}})
+        self.assertIn("commercial", other)
+        self.assertEqual(other["category"], "building")
+
     def test_header_is_a_street_label_only(self):
         for field, suffix, accepted in [
                 ("ул. Тестова", "ul-testova", True),
