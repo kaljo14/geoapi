@@ -82,6 +82,8 @@
           "after": {"api_mapped": 44, "api_unplaced": 4826, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 44, "unplaced": 4826},
           "before": {"api_mapped": 48, "api_unplaced": 4822, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 44, "unplaced": 4822},
           "delayed": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
           "ready": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
           "saved": 48,
           "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 44, "offers": 4870, "pilot_mapped": 5, "pilot_unplaced": 207, "polygon_error": false, "polygon_false": 0, "polygon_members": 44, "unplaced": 4826}
@@ -103,6 +105,8 @@
           "after": {"api_mapped": 40, "api_unplaced": 4767, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 40, "unplaced": 4767},
           "before": {"api_mapped": 43, "api_unplaced": 4764, "false_mapped": 3, "false_unplaced": 0, "lost": 3, "mapped": 40, "unplaced": 4764},
           "delayed": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
           "ready": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
           "saved": 43,
           "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 40, "offers": 4807, "pilot_mapped": 4, "pilot_unplaced": 201, "polygon_error": false, "polygon_false": 0, "polygon_members": 40, "unplaced": 4767}
@@ -123,6 +127,8 @@
           "after": {"api_mapped": 42, "api_unplaced": 4667, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 42, "unplaced": 4667},
           "before": {"api_mapped": 46, "api_unplaced": 4663, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 42, "unplaced": 4663},
           "delayed": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
           "ready": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
           "saved": 46,
           "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 42, "offers": 4709, "pilot_mapped": 5, "pilot_unplaced": 199, "polygon_error": false, "polygon_false": 0, "polygon_members": 42, "unplaced": 4667}
@@ -156,6 +162,8 @@
           "after": {"api_mapped": 44, "api_unplaced": 4826, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 44, "unplaced": 4826},
           "before": {"api_mapped": 48, "api_unplaced": 4822, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 44, "unplaced": 4822},
           "delayed": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
           "ready": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
           "saved": 48,
           "sql": {"altered": 0, "false_mapped": 4, "false_unplaced": 0, "mapped": 48, "offers": 4870, "pilot_mapped": 6, "pilot_unplaced": 206, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 4822}
@@ -177,6 +185,8 @@
           "after": {"api_mapped": 40, "api_unplaced": 4767, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 40, "unplaced": 4767},
           "before": {"api_mapped": 43, "api_unplaced": 4764, "false_mapped": 3, "false_unplaced": 0, "lost": 3, "mapped": 40, "unplaced": 4764},
           "delayed": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
           "ready": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
           "saved": 43,
           "sql": {"altered": 0, "false_mapped": 3, "false_unplaced": 0, "mapped": 43, "offers": 4807, "pilot_mapped": 5, "pilot_unplaced": 200, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 4764}
@@ -197,6 +207,8 @@
           "after": {"api_mapped": 42, "api_unplaced": 4667, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 42, "unplaced": 4667},
           "before": {"api_mapped": 46, "api_unplaced": 4663, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 42, "unplaced": 4663},
           "delayed": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
           "ready": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
           "saved": 46,
           "sql": {"altered": 0, "false_mapped": 4, "false_unplaced": 0, "mapped": 46, "offers": 4709, "pilot_mapped": 6, "pilot_unplaced": 198, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 4663}
@@ -217,6 +229,80 @@
         "slope": {"cases": 1536, "correct_negative": 397, "false_positive": 287, "missed": 0, "server_vs_rational": 0, "true_positive": 852},
         "spanning": {"cases": 360, "correct_negative": 29, "false_positive": 25, "missed": 133, "server_vs_rational": 41, "true_positive": 173},
         "vertex": {"cases": 1024, "correct_negative": 0, "false_positive": 0, "missed": 512, "server_vs_rational": 0, "true_positive": 512}
+      }
+    },
+    "wait": {
+      "boundary": {"cases": 30, "correct_negative": 21, "false_positive": 0, "missed": 0, "true_positive": 9},
+      "controls": {"allowed": 6597, "blocked": 13779, "cases": 20376, "different_reasons": 0, "missed": 0, "overblocked": 0},
+      "early": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4870,
+          "after": {"api_mapped": 44, "api_unplaced": 4826, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 44, "unplaced": 4826},
+          "before": {"api_mapped": 48, "api_unplaced": 4822, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 44, "unplaced": 4822},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "saved": 48
+        },
+        "sale": {
+          "active": 2612,
+          "after": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "before": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "saved": 0
+        }
+      },
+      "inclusive": {"cases": 4360, "correct_negative": 791, "false_positive": 387, "missed": 28, "true_positive": 3154},
+      "prior": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4807,
+          "after": {"api_mapped": 40, "api_unplaced": 4767, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 40, "unplaced": 4767},
+          "before": {"api_mapped": 43, "api_unplaced": 4764, "false_mapped": 3, "false_unplaced": 0, "lost": 3, "mapped": 40, "unplaced": 4764},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "saved": 43
+        },
+        "sale": {
+          "active": 2584,
+          "after": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "before": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "saved": 0
+        }
+      },
+      "quality": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4709,
+          "after": {"api_mapped": 42, "api_unplaced": 4667, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 42, "unplaced": 4667},
+          "before": {"api_mapped": 46, "api_unplaced": 4663, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 42, "unplaced": 4663},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "saved": 46
+        },
+        "sale": {
+          "active": 2574,
+          "after": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "before": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "saved": 0
+        }
+      },
+      "slopes": {
+        "city": {"cases": 360, "correct_negative": 104, "false_positive": 0, "missed": 0, "server_vs_rational": 1, "true_positive": 256},
+        "near_horizontal": {"cases": 360, "correct_negative": 123, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 237},
+        "near_vertical": {"cases": 360, "correct_negative": 114, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 246},
+        "negative": {"cases": 360, "correct_negative": 99, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 261},
+        "slope": {"cases": 1536, "correct_negative": 684, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 852},
+        "spanning": {"cases": 360, "correct_negative": 54, "false_positive": 0, "missed": 0, "server_vs_rational": 41, "true_positive": 306},
+        "vertex": {"cases": 1024, "correct_negative": 0, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 1024}
       }
     }
   },

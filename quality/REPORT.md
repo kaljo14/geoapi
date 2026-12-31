@@ -212,7 +212,26 @@ The earlier API counted every saved point as mapped. The app declined some of th
 
 The display validator supplies the reference label for eligibility. Across 137 saved rental observations including repeats, the API had 126 supported inclusions, 11 false inclusions and zero missed eligible points. The new API kept all 126 supported, blocked the 11 and moved none. The 30 Dec holds cover two shops, an office and a workshop, all from Address. All sales are unplaced at all three dates. Citywide review fields and asking prices are unchanged by this screen. The 20,376 synthetic area-policy probes include ring vertices, holes, ambiguous districts, suburbs, spelling and non-breaking spaces. Both implementations now agree on all 6,597 allowed and 13,779 held results and the exact reasons.
 
-When the basemap was ready both layers rendered all 126 eligible observations, with zero coordinate or grouping errors. The delayed case in the table deliberately returns listings before style readiness. The current layer waits for readiness, restores a lost style and unregisters listeners when detached. A separate local Chrome check covers both load orders. These tests establish behavior in controlled orderings. They do not measure how often a user encountered the race.
+When the map was ready all three versions rendered all 126 eligible observations, with zero coordinate or grouping errors. The delayed case in the table returns listings before style readiness and then allows all tiles to arrive. We also withheld unrelated tiles through the measurement. The counts below refer to the same 137 saved observations in each trial.
+
+| At measurement | Original | Wait for all tiles, `414fa1f` | Allow a usable style | Extra, misplaced or wrongly grouped |
+|---|---:|---:|---:|---:|
+| Style and tiles ready | 126 | 126 | 126 | 0 |
+| First response before style, then full load | 0 | 126 | 126 | 0 |
+| Style already present, district tiles pending | 0 | 0 | 126 | 0 |
+| Style arrives later, district tiles pending | 0 | 0 | 126 | 0 |
+
+All trials used one viewport response. The layer can now register markers when the style is available even if unrelated tiles are still pending. It restores a lost style and unregisters listeners on detachment. With a held district tile, the intermediate version timed out after 15 seconds in Chrome. The current guest view displayed the single test listing before that tile arrived and still showed it afterwards. Reversing the response order also passed. These tests do not measure how often a user encounters the race. [Map measurements](results/maps.json)
+
+The reviewer also found that a count label waiting for a font could prevent circles on the same source tile from appearing. We separated the label data from the clickable point data. In [local Chrome with the real map layer](map-glyphs.mjs) we withheld the font response for two seconds after its first request. The input was identical in each run, with one response per date and no identifying ad keys. Five groups of two and 116 single offers account for the 121 markers representing 126 eligible observations across the dates.
+
+| Measured while font pending | 19 Dec | 22 Dec | 30 Dec | Total shown before → after | Wrong grouping, extra or moved |
+|---|---:|---:|---:|---:|---:|
+| Wide view, zoom 10 | 0 → 40 | 0 → 44 | 0 → 42 | 0 → 126 | 0 |
+| Closer view, zoom 13 | 36 → 40 | 37 → 44 | 35 → 42 | 108 → 126 | 0 |
+| After response, either zoom | 40 → 40 | 44 → 44 | 42 → 42 | 126 → 126 | 0 |
+
+This compares `62edfa0` with the separate source on the same unclustered offer data. At low zoom the live API may group its own grid cells. This test deliberately holds the offers fixed. It checks MapLibre circle features, geometry and group sizes against the screened records. It does not measure text legibility, initial basemap failure, traffic to the live service or physical location accuracy. The separate source includes only geometry, total count and the aggregate flag. No label can supply a missing point. [Browser measurements](inputs/optional-map.json) · [Independent forced refresh tests](review/independent-supplement.md#delayed-map-resources)
 
 In nine warm local SQL measurements, median mapped-count time changed from 6.27 to 6.34 ms for rentals and 30.56 to 30.59 ms for sales. Collecting the points for the screen took an additional median 1.58 and 13.51 ms respectively. The screen selects raw and approved points separately, then checks them in Go on the same read snapshot. These SQL timings exclude client evaluation and network overhead. They are hardware-specific. See the optional timing run in the [reproduction guide](README.md).
 

@@ -138,3 +138,11 @@ The 26 additional comparisons used only six earlier Address ads against 26 disti
 I checked saved covers, arrays and galleries with matching listing URLs, without fetching images. Across all three inventories I found no shared cross-portal URL, lowercase path, filename or filename stem, even when comparing different snapshots. Keeping only digits from stems produced nine shared keys across 101 rental pairs in the latest inventory. Three pairs agreed on district after applying aliases, 40 on kind, none on area and one on price. Pooling dates added five pairs. None of the 106 agreed within five percent on both area and price.
 
 Within each source I required each ad to have exactly one possible counterpart in both directions. Literal references recovered 6,791 of 7,137 shared ads from the early copy and 6,636 of 6,991 from the prior copy. All had different observation times. Yet 68,839 of 69,015 latest references contained the ad identifier in the path. Excluding such references left just 11 and 10 literal matches respectively. Removing true edges before testing uniqueness exposed the same wrong digits-only pair in both comparisons. Repeated references can help trace an ad within one portal. They do not verify image content, a shared unit or a physical location.
+
+## Delayed map resources
+
+In a local Chrome test using the installed MapLibre and the commercial layer, I tried both orders of style availability and listing response. With unrelated vector tiles held back, `414fa1f` showed no circles. `62edfa0` showed the single offer and the grouped pair when font data could arrive. Holding back the font request hid the pair, even after tiles finished.
+
+Separating count labels from marker data restored both circles with font data delayed, on shared and separate local origins. All 12 forced refreshes showed the latest eligible circles and group sizes. A hidden offer stayed off the map. Closing, detaching or disposing before the style arrived prevented a late render. Replacing the style restored both circles without duplicating application listeners.
+
+These checks used synthetic listings. They measured rendered circles and count data. They did not test the readability of font labels, initial base map availability or the accuracy of physical locations.

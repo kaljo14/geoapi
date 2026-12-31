@@ -17,6 +17,7 @@ import api
 
 FRONTEND_BASE = "f54d1b448420ea3bf5e186c4000c13044e0042dd"
 FRONTEND_TERMS = "16b3545a61c1be4291962cba77b80a57d65dca58"
+FRONTEND_WAIT = "414fa1f68fecd3965083dbf8cb7ba6694c32e569"
 
 
 @contextmanager
@@ -101,9 +102,10 @@ def validate_pins(private, frontend, base):
                        "expected": [next(decisions) for _ in controls],
                        "snapshots": {db: [next(decisions) for _ in sample] for db, sample in cases.items()}})
     script = Path(__file__).with_name("map-timing.mjs")
-    results = {stage: json.loads(subprocess.check_output(
-        ["node", str(script), str(private), str(directory)], input=data, text=True))
-        for stage, directory in (("before", base), ("after", frontend))}
+    with original(frontend, FRONTEND_WAIT) as middle:
+        results = {stage: json.loads(subprocess.check_output(
+            ["node", str(script), str(private), str(directory)], input=data, text=True))
+            for stage, directory in (("before", base), ("wait", middle), ("after", frontend))}
     for stage, group in results.items():
         if group["controls"]["different_reasons"]:
             raise ValueError(f'boundary policy mismatch in {stage}: {group["controls"]}')
@@ -120,9 +122,10 @@ def validate_pins(private, frontend, base):
                 if item["after"]["lost"] or item["after"]["mapped"] != item["before"]["mapped"]:
                     raise ValueError("inconsistent mapped and unplaced partition")
                 if item["saved"]:
-                    for event in ("ready", "delayed"):
+                    for event in ("ready", "delayed", "pending_tiles", "late_style_pending_tiles"):
                         draw = item[event]
-                        if draw["incorrect"] or (draw["missing"] and (event == "ready" or stage == "after")):
+                        supported = event == "ready" or stage == "after" or (stage == "wait" and event == "delayed")
+                        if draw["incorrect"] or draw["calls"] != 1 or (draw["missing"] and supported):
                             raise ValueError("unexpected marker result in " + db)
     for db in cases:
         path = private / (db + ".pins.json")

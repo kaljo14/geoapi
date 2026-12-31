@@ -1,0 +1,302 @@
+{
+  "before": {
+    "10": {
+      "prior": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 0,
+          "shown": 0,
+          "missing": 40,
+          "grouped_offers_shown": 0,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 39,
+          "shown": 40,
+          "missing": 0,
+          "grouped_offers_shown": 2,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "early": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 0,
+          "shown": 0,
+          "missing": 44,
+          "grouped_offers_shown": 0,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 42,
+          "shown": 44,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "quality": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 0,
+          "shown": 0,
+          "missing": 42,
+          "grouped_offers_shown": 0,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 40,
+          "shown": 42,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      }
+    },
+    "13": {
+      "prior": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 36,
+          "shown": 36,
+          "missing": 4,
+          "grouped_offers_shown": 0,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 39,
+          "shown": 40,
+          "missing": 0,
+          "grouped_offers_shown": 2,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "early": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 37,
+          "shown": 37,
+          "missing": 7,
+          "grouped_offers_shown": 0,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 42,
+          "shown": 44,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "quality": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 35,
+          "shown": 35,
+          "missing": 7,
+          "grouped_offers_shown": 0,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 40,
+          "shown": 42,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      }
+    }
+  },
+  "after": {
+    "10": {
+      "prior": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 39,
+          "shown": 40,
+          "missing": 0,
+          "grouped_offers_shown": 2,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 39,
+          "shown": 40,
+          "missing": 0,
+          "grouped_offers_shown": 2,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "early": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 42,
+          "shown": 44,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 42,
+          "shown": 44,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "quality": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 40,
+          "shown": 42,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 40,
+          "shown": 42,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      }
+    },
+    "13": {
+      "prior": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 39,
+          "shown": 40,
+          "missing": 0,
+          "grouped_offers_shown": 2,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 40,
+          "eligible_markers": 39,
+          "markers": 39,
+          "shown": 40,
+          "missing": 0,
+          "grouped_offers_shown": 2,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "early": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 42,
+          "shown": 44,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 44,
+          "eligible_markers": 42,
+          "markers": 42,
+          "shown": 44,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      },
+      "quality": {
+        "pending": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 40,
+          "shown": 42,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        },
+        "settled": {
+          "calls": 1,
+          "eligible_offers": 42,
+          "eligible_markers": 40,
+          "markers": 40,
+          "shown": 42,
+          "missing": 0,
+          "grouped_offers_shown": 4,
+          "wrong": 0,
+          "misplaced": 0
+        }
+      }
+    }
+  }
+}

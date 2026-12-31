@@ -19,8 +19,9 @@ const { default: http } = await import(load('src/api/httpClient.ts'))
 const { aliases, snapshots, controls, expected, edges } = JSON.parse(readFileSync(0, 'utf8'))
 const point = o => o.lng + ',' + o.lat
 
-async function render(offers, delayed) {
-  let ready = !delayed, calls = 0, collection
+async function render(offers, phase) {
+  let ready = phase === 'ready', style = phase === 'pending_tiles' || ready, calls = 0
+  const sources = new Map()
   const events = new Map()
   http.get = http.post = async () => {
     calls++
@@ -34,21 +35,39 @@ async function render(offers, delayed) {
     },
     off(event, fn) { events.get(event)?.delete(fn) },
     addLayer() {}, getLayer() {}, isStyleLoaded: () => ready,
-    addSource(_, src) { collection = src.data },
-    getSource: () => collection && {setData: data => { collection = data }},
+    getStyle: () => style ? { layers: [] } : undefined,
+    addSource(id, src) {
+      if (sources.has(id)) throw Error('Repeated source')
+      sources.set(id, {data: src.data, setData(data) { this.data = data }})
+    },
+    getSource: id => sources.get(id),
     getZoom: () => 17,
     getBounds: () => ({ getWest: () => 22, getEast: () => 25, getSouth: () => 42, getNorth: () => 43.5 }),
   }
   const layer = useAdresLocationsLayer()
   await layer.toggleAdresLocations(map)
   if (layer.failed.value || !layer.hasSnapshot.value || calls !== 1) throw Error('Unusable viewport')
-  ready = true
-  for (const event of ['load','idle']) for (const f of [...(events.get(event) ?? [])]) f()
+  style = true
+  const pending = phase === 'pending_tiles' || phase === 'late_style_pending_tiles'
+  ready = !pending
+  const arrived = pending ? (phase === 'pending_tiles' ? [] : ['style.load']) : ['load', 'idle']
+  for (const event of arrived) for (const f of [...(events.get(event) ?? [])]) f()
   const wanted = new Map()
   for (const o of offers.map(o => checkPortalPin(o))) {
     if (o.lat != null) wanted.set(point(o), (wanted.get(point(o)) ?? 0) + 1)
   }
-  const drawn = collection?.features ?? []
+  const drawn = sources.get('adres-locations')?.data.features ?? []
+  const labels = sources.get('adres-location-counts')?.data.features
+  if (labels) {
+    const groups = new Map([...wanted].filter(([,n]) => n > 1))
+    for (const {geometry, properties} of labels) {
+      const key = geometry.coordinates.join(',')
+      if (Object.keys(properties).sort().join() !== 'aggregate,count' || properties.aggregate ||
+          groups.get(key) !== properties.count) throw Error('Unbound property group label')
+      groups.delete(key)
+    }
+    if (groups.size) throw Error('Missing property group label')
+  }
   let shown = 0, incorrect = 0
   for (const f of drawn) {
     const where = f.geometry.coordinates.join(',')
@@ -146,9 +165,9 @@ for (const [db, decisions] of Object.entries(snapshots)) {
     const raw = selected.filter(c => c.offer.lat != null).map(c => c.offer)
     rows[market] = {active:selected.length, saved:raw.length, before:filters(selected, false), after:filters(selected, true)}
     if (raw.length) {
-      // Both versions receive identical coordinates and the same events.
-      rows[market].ready = await render(raw, false)
-      rows[market].delayed = await render(raw, true)
+      // Each version receives identical coordinates and the same events.
+      for (const phase of ['ready', 'delayed', 'pending_tiles', 'late_style_pending_tiles'])
+        rows[market][phase] = await render(raw, phase)
     }
   }
   summary[db] = rows
