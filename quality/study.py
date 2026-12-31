@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 
 from address import evaluate, road_slug
-from cohorts import assignment, date_streets, digest, key, panels, read, shop, validation
+from cohorts import assignment, date_streets, digest, follow_up, key, panels, read, shop, validation
 from geography import summary as map_check
 from history import health, timeline
 from links import benchmark as link_check
@@ -77,7 +77,8 @@ def inventory(rows, roads):
 
 def check_field(record, field):
     status = record.get("status")
-    if status not in STATUSES or (status in ("structured", "text")) != ("value" in record):
+    if (set(record) - {"status", "value"} or status not in STATUSES
+            or (status in ("structured", "text")) != ("value" in record)):
         raise ValueError("invalid status or missing value")
     if "value" in record:
         v = record["value"]
@@ -87,24 +88,29 @@ def check_field(record, field):
             raise ValueError("invalid treatment")
 
 
-def bind(rows, ledger, *, dates=False, require_panel=False, validation_cards=None):
+def bind(rows, ledger, *, dates=False, require_panel=False, validation_cards=None, groups=None):
     """Fail on substitutions, duplicates, changed observations, stale checks or scope."""
-    expected = date_streets(rows) if dates else assignment(rows)
+    expected = groups if groups is not None else (date_streets(rows) if dates else assignment(rows))
     if validation_cards is not None:
         expected = validation(rows, validation_cards)
     selected = [(g, r) for g, items in expected.items() for r in items]
     records = {key(x): x for x in ledger}
-    if (len(selected) != len(records) or len(ledger) != len(records)
+    if (not selected or len(selected) != len(records) or len(ledger) != len(records)
             or set(records) != {key(r) for _, r in selected}):
         raise ValueError("cohort mismatch")
     for group, r in selected:
         a = records[key(r)]
+        if a["result"] not in ("matched", "unavailable", "different_url", "different_terms", "different_area",
+                               "different_type_or_district", "unbound"):
+            raise ValueError("unrecognised outcome")
         age = datetime.fromisoformat(a["checked_at"]) - datetime.fromisoformat(r["last_seen"])
         if (group != a["group"] or r["obs_id"] != a["obs_id"] or r["missing"]
                 or not timedelta(0) <= age <= timedelta(days=7)):
             raise ValueError("unmatched or stale observation")
         if a["result"] == "matched":
-            if (a["rule"] != "imot-commercial-v1" or r["currency"] != "EUR" or r["price_from"]
+            if (a["rule"] != "imot-commercial-v1" or r["source"] not in ("imot", "imot_sale")
+                    or (r["market"] == "rent") != (r["source"] == "imot")
+                    or r["currency"] != "EUR" or r["price_from"]
                     or r["max_area"] or not r["price"] or not r["area"] or r["transaction"] != r["market"]
                     or r["period"] != ("month" if r["market"] == "rent" else "total")):
                 raise ValueError("invalid matched detail")
@@ -112,7 +118,7 @@ def bind(rows, ledger, *, dates=False, require_panel=False, validation_cards=Non
                 check_field(a[f], f)
                 if require_panel:
                     check_field(a["panel"][f], f)
-        elif any(k in a for k in ("floor", "vat", "panel", "cues")):
+        elif any(k in a for k in ("floor", "vat", "panel", "cues", "header")):
             raise ValueError("attempted use of unmatched detail")
     return records
 
@@ -220,6 +226,35 @@ def save(directory, name, data):
     (directory / (name + ".json")).write_text(render(data), encoding="utf-8")
 
 
+def latest_checks(rows, directory):
+    """Keep the most recent attempt per source and ID, even on failure."""
+    checks = {}
+    for stem, groups in (
+        ("confirmed", assignment(rows)),
+        ("dates", date_streets(rows)),
+        ("validation", validation(rows, read(directory / "card-check.jsonl"))),
+        ("follow-up", follow_up(rows, directory)),
+    ):
+        records = bind(rows, read(directory / (stem + ".jsonl")), groups=groups, require_panel=True)
+        for k, item in records.items():
+            if k in checks and datetime.fromisoformat(item["checked_at"]) <= datetime.fromisoformat(checks[k]["checked_at"]):
+                raise ValueError("ambiguous check order")
+            checks[k] = item
+    return checks
+
+
+def latest_table(rows, roads, checks):
+    cases = []
+    for ad in rows:
+        item = checks.get(key(ad))
+        record = anonymize(ad, roads, item)
+        record["group"] = "pilot" if shop(ad) else "outside_pilot"
+        if not item:
+            record["outcome"] = "not_checked"
+        cases.append(record)
+    return compress(cases)
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("snapshot", type=Path)
@@ -249,10 +284,15 @@ if __name__ == "__main__":
         tables, study_data = study(rows, roads, *(read(args.ledgers / (name + ".jsonl"))
                                                for name in ("confirmed", "pages", "dates", "card-check")),
                                     holdout=read(validation_path) if validation_path.exists() else None)
+        details = bind(rows, read(args.ledgers / "confirmed.jsonl"), require_panel=True)
+        if (args.ledgers / "follow-up.jsonl").exists():
+            details = latest_checks(rows, args.ledgers)
+            tables["latest"] = latest_table(rows, roads, details)
+            study_data["latest_opportunities"] = opportunities(list(details.values()))
+            study_data["attempted_sha256"] = digest(details.values())
         save(args.out, "observations", tables)
         save(args.out, "outcomes", compute(tables))
         save(args.out, "study", study_data)
-        details = bind(rows, read(args.ledgers / "confirmed.jsonl"), require_panel=True)
     save(args.out, "links", link_check([snapshots[k] for k in ("prior", "early") if k in snapshots], rows, details))
     if args.health:
         totals, complete = health(args.health)

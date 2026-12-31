@@ -18,6 +18,16 @@ WITH page AS (
      AND commercial_field_valid(c->'floor','floor') AND commercial_field_valid(c->'vat','vat')
    THEN jsonb_build_object('rule',c->>'rule','floor',c->'floor','vat',c->'vat') END AS note
  FROM page
+), labelled AS (
+ SELECT checked.*,CASE WHEN note IS NOT NULL AND jsonb_typeof(c->'street_label')='string'
+                          AND length(c->>'street_label')<=72
+                          AND commercial_header_matches(c->>'street_label',canonical_url) THEN
+   CASE WHEN lower(c->>'street_label') ~ '^ул[.] [1-9][0-9]{0,2}$'
+     THEN jsonb_build_object('street_label',c->>'street_label','street_dataset',
+         commercial_street_dataset(c->>'district',substring(c->>'street_label' FROM 5)))
+     ELSE jsonb_build_object('street_label',c->>'street_label') END
+   END AS street
+ FROM checked
 )
 INSERT INTO listing_location_evidence AS e
    (source,external_id,observation_id,evidence,commercial_observation_id,commercial_checked_at,commercial)
@@ -29,8 +39,9 @@ INSERT INTO listing_location_evidence AS e
       AND (facts->>'category' IN ('building','address','point') OR facts ?| ARRAY['building','address','point'])
     THEN '{"rule":"imot-property-v3","category":"unavailable"}'::jsonb ELSE facts END,
    CASE WHEN note IS NOT NULL THEN current_observation END,
-   CASE WHEN note IS NOT NULL THEN now() END, note
- FROM checked
+   CASE WHEN note IS NOT NULL THEN now() END,
+   note || CASE WHEN commercial_street_valid(street) THEN street ELSE '{}'::jsonb END
+ FROM labelled
  ON CONFLICT(source,external_id) DO UPDATE SET observation_id=excluded.observation_id,
    evidence=excluded.evidence,commercial=excluded.commercial,checked_at=now(),
    commercial_observation_id=excluded.commercial_observation_id,commercial_checked_at=excluded.commercial_checked_at

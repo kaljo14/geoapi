@@ -14,6 +14,62 @@ LANGUAGE sql IMMUTABLE AS $$
     ELSE false END
 $$;
 
+-- A slug such as ul-328 alone could be a house number. For a numbered
+-- street explicitly named on the property page, require two *different*
+-- registered house numbers on that road in one unambiguous district.
+-- Called at collection time only. Never return an address or geometry.
+CREATE FUNCTION commercial_street_dataset(district text, num text) RETURNS text
+LANGUAGE sql STABLE STRICT AS $$
+ WITH district_shapes AS MATERIALIZED (
+   SELECT geom FROM sofiaplan_neighborhoods
+   WHERE location_district(properties->>'kvname')=location_district(district)
+ ), buildings AS (
+   -- Tokenization would also turn a single street called "325-1" into
+   -- 'ул 325 1'. Require the literal separator before counting a house.
+   SELECT b.dataset_id,regexp_match(lower(b.address),
+     '(?:^|, *)ул[.] +(?:"([1-9][0-9]{0,2})"|([1-9][0-9]{0,2})) *№ *([1-9][0-9]{0,3})[а-я]? *$') AS parts
+   FROM cadastre_current c JOIN cadastre_buildings b USING(dataset_id)
+   JOIN district_shapes n ON ST_Covers(n.geom,b.geom)
+   WHERE (SELECT count(*) FROM district_shapes)=1 AND num ~ '^[1-9][0-9]{0,2}$'
+     AND b.building_id LIKE '68134.%'
+     AND b.purpose NOT IN ('Гараж','Постройка на допълващото застрояване','Сграда за енергопроизводство')
+     AND to_tsvector('simple',cadastre_words(b.address)) @@ plainto_tsquery('simple','ул '||num)
+ )
+ SELECT dataset_id FROM buildings
+ WHERE coalesce(parts[1],parts[2])=num
+ GROUP BY dataset_id HAVING count(DISTINCT parts[3])>=2
+$$;
+
+CREATE FUNCTION commercial_street_valid(note jsonb) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT AS $$
+ SELECT CASE WHEN NOT (note ? 'street_label') THEN NOT (note ? 'street_dataset')
+  WHEN jsonb_typeof(note->'street_label')<>'string' THEN false
+  WHEN lower(note->>'street_label') ~ '^ул[.] [1-9][0-9]{0,2}$'
+    THEN jsonb_typeof(note->'street_dataset')='string' AND length(note->>'street_dataset')>0
+  ELSE NOT (note ? 'street_dataset') AND
+    (lower(note->>'street_label') ~ '^(ул|бул|пл)[.] [а-я][а-я .-]{1,61}( i{1,3}| iv)?$'
+     OR lower(note->>'street_label') IN ('ул. 8-ми декември','ул. 6-ти септември','ул. 11-ти август'))
+ END
+$$;
+
+-- Only forward transliteration of the complete supplied label. Do not
+-- turn a Latin URL back into a guessed Bulgarian street.
+CREATE FUNCTION commercial_header_matches(label text, url text) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT AS $$
+ WITH spelling AS (
+   SELECT trim(both '-' FROM regexp_replace(string_agg(
+      CASE ch WHEN 'ж' THEN 'zh' WHEN 'ц' THEN 'ts' WHEN 'ч' THEN 'ch' WHEN 'ш' THEN 'sh'
+        WHEN 'щ' THEN 'sht' WHEN 'ю' THEN 'yu' WHEN 'я' THEN 'ya'
+        ELSE translate(ch,'абвгдезийклмнопрстуфхъь','abvgdeziyklmnoprstufhay') END,
+      '' ORDER BY pos),'[^a-z0-9]+','-','g')) AS slug
+   FROM string_to_table(lower(label),NULL) WITH ORDINALITY AS letters(ch,pos)
+ )
+ SELECT right(url,length(slug)+1)='-'||slug
+    AND slug ~ '^(ul|bul|pl)-[a-z0-9]+(-[a-z0-9]+)*$'
+    AND slug !~ '^(ul|bul|pl)-(.+-)?(ul|bul|pl|bl|blok|vh|vhod|etazh|nomer|ofis|do|sreshtu|ili)(-|$)'
+ FROM spelling
+$$;
+
 -- Older gallery workers update evidence, observation_id and checked_at
 -- alone. Retain the actual commercial check's identity and clock so an
 -- old writer cannot silently carry annotations to a later check.
@@ -24,10 +80,11 @@ ALTER TABLE listing_location_evidence
  CHECK (commercial IS NULL OR coalesce((
     commercial_observation_id IS NOT NULL AND commercial_checked_at IS NOT NULL AND
     jsonb_typeof(commercial)='object' AND commercial ?& ARRAY['rule','floor','vat']
-    AND commercial - ARRAY['rule','floor','vat'] = '{}'::jsonb
+    AND commercial - ARRAY['rule','floor','vat','street_label','street_dataset'] = '{}'::jsonb
     AND commercial->>'rule'='imot-commercial-v1'
     AND commercial_field_valid(commercial->'floor','floor')
     AND commercial_field_valid(commercial->'vat','vat')
+    AND commercial_street_valid(commercial)
  ), false));
 
 -- Source values always win. On disagreement expose only a conflict flag.
@@ -43,7 +100,10 @@ CREATE VIEW current_commercial_evidence AS
      'vat', CASE WHEN b.fields->>'vat' IN ('included','excluded') AND e.commercial->'vat' ? 'value'
                     AND b.fields->'vat' IS DISTINCT FROM e.commercial->'vat'->'value'
                    THEN '{"status":"conflict"}'::jsonb ELSE e.commercial->'vat' END
-   ) AS detail
+   ) || CASE WHEN e.commercial ? 'street_label' AND
+      (NOT e.commercial ? 'street_dataset' OR
+       e.commercial->>'street_dataset'=(SELECT dataset_id FROM cadastre_current))
+     THEN e.commercial - ARRAY['floor','vat','rule'] ELSE '{}'::jsonb END AS detail
  FROM offers o JOIN offer_observations b ON b.id=o.current_observation
  JOIN listing_location_evidence e ON
     (e.source,e.external_id,e.observation_id)=(o.source,o.external_id,o.current_observation)

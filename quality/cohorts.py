@@ -64,6 +64,29 @@ def validation(rows, cards):
     return samples
 
 
+def follow_up(rows, directory):
+    """Recheck only outcomes affected by prose or new header handling."""
+    earlier = {}
+    headers = []
+    selected = set()
+    for path in ("confirmed", "dates", "validation"):
+        for item in read(Path(directory) / (path + ".jsonl")):
+            if item["result"] != "matched":
+                continue
+            k = key(item)
+            earlier[k] = item
+            if (item["cues"] or item["group"] == "numbered_streets"
+                    or any(item[field]["status"] in ("text", "conflict") for field in ("floor", "vat"))):
+                selected.add(k)
+            if item["ref"].get("street") and item["group"] != "numbered_streets":
+                headers.append(k)
+    selected.update(sorted(headers, key=lambda k: hashlib.sha256(("/".join(k)).encode()).digest())[:15])
+    ads = {key(r): r for r in rows}
+    if any(earlier[k]["obs_id"] != ads[k]["obs_id"] or ads[k]["missing"] for k in selected):
+        raise ValueError("unmatched follow-up")
+    return {"follow_up": [ads[k] for k in sorted(selected)]}
+
+
 def assignment(rows):
     """Fixed order. No selection by parser success, and no reserve substitutions."""
     def sort_key(r):

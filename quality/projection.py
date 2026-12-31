@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import sys
 
-from cohorts import key, read
+from cohorts import follow_up, key, read, validation
 from metrics import BINARY
 from study import bind
 
@@ -30,15 +30,17 @@ def payload(ad, item):
         raise ValueError("unmatched page")
     terms = dict(kind=ad["raw_kind"], district=ad["district"], price=ad["price"], area=ad["area"],
                  rule=item["rule"], floor=item["floor"], vat=item["vat"])
+    if "header" in item:
+        terms["street_label"] = item["header"]
     # The ledger retains categories only. No identifier or location is replayed.
     signal = dict(rule="imot-property-v3", category=item["page_location"], commercial=terms)
     wanted = {k: expected(ad, item[k], k) for k in ("floor", "vat")}
     return [*key(ad), ad["obs_id"], ad["url"], item["checked_at"], item["group"],
-            json.dumps(signal), json.dumps(wanted)]
+            json.dumps(signal), json.dumps(wanted), item["ref"].get("street")]
 
 
-def emit(rows, ledger):
-    bound = bind(rows, ledger, require_panel=True)
+def emit(rows, ledger, groups=None):
+    bound = bind(rows, ledger, require_panel=True, groups=groups)
     data = [payload(r, a) for r in rows if (a := bound.get(key(r))) and a["result"] == "matched"]
     if not data:
         raise ValueError("no matched detail to test")
@@ -55,7 +57,7 @@ CREATE SCHEMA quality_simulation;
 SET LOCAL search_path=quality_simulation,public;
 CREATE TABLE checks (
  source text,external_id text,obs_id bigint,url text,observed timestamptz,cohort text,
- signal jsonb,wanted jsonb,PRIMARY KEY(source,external_id)
+ signal jsonb,wanted jsonb,ref text,PRIMARY KEY(source,external_id)
 );
 COPY checks FROM STDIN WITH (FORMAT csv);
 """.strip())
@@ -81,7 +83,7 @@ UPDATE listing_location_evidence e SET
  commercial_checked_at=q.observed+(now()-(SELECT max(observed) FROM checks))
 FROM checks q WHERE (e.source,e.external_id)=(q.source,q.external_id);
 CREATE VIEW compared AS
- SELECT q.cohort,q.wanted,e.detail,o.location IS NOT NULL AS pin,
+ SELECT q.cohort,q.wanted,e.detail,q.ref,o.location IS NOT NULL AS pin,
    e.detail IS NOT NULL AND e.observation_id=q.obs_id
     AND e.detail->'floor'=q.wanted->'floor' AND e.detail->'vat'=q.wanted->'vat'
     AND e.detail->'review_only'='true'::jsonb AND e.detail->>'source'='imot_detail'
@@ -90,6 +92,9 @@ CREATE VIEW compared AS
  LEFT JOIN current_commercial_evidence e USING(source,external_id);
 SELECT json_build_object('sample',coalesce(cohort,'all'),'expected',count(*),
  'visible',count(detail),'matches',count(*) FILTER(WHERE matches),'pins',count(*) FILTER(WHERE pin),
+ 'displayed_header',count(detail->>'street_label'),
+ 'numeric_header',count(detail->>'street_dataset'),
+ 'wrong_header',count(*) FILTER(WHERE detail ? 'street_label' AND detail->>'street_label' IS DISTINCT FROM ref),
  'floor_structured',count(*) FILTER(WHERE detail#>>'{floor,status}'='structured'),
  'floor_text',count(*) FILTER(WHERE detail#>>'{floor,status}'='text'),
  'floor_conflict',count(*) FILTER(WHERE detail#>>'{floor,status}'='conflict'),
@@ -97,7 +102,8 @@ SELECT json_build_object('sample',coalesce(cohort,'all'),'expected',count(*),
  'vat_conflict',count(*) FILTER(WHERE detail#>>'{vat,status}'='conflict'))
 FROM compared GROUP BY GROUPING SETS ((cohort),()) ORDER BY cohort;
 DO $$ BEGIN
- IF (SELECT count(*) FROM compared WHERE matches AND NOT pin)<>(SELECT count(*) FROM checks) THEN
+ IF (SELECT count(*) FROM compared WHERE matches AND NOT pin)<>(SELECT count(*) FROM checks)
+    OR EXISTS(SELECT FROM compared WHERE detail ? 'street_label' AND detail->>'street_label' IS DISTINCT FROM ref) THEN
    RAISE EXCEPTION 'unexpected worker projection';
  END IF;
 END $$;
@@ -111,4 +117,11 @@ DROP VIEW compared;
 
 
 if __name__ == "__main__":
-    emit(read(sys.argv[1]), read(sys.argv[2]))
+    rows = read(sys.argv[1])
+    path = Path(sys.argv[2])
+    groups = None
+    if path.name == "follow-up.jsonl":
+        groups = follow_up(rows, path.parent)
+    elif path.name == "validation.jsonl":
+        groups = validation(rows, read(path.parent / "card-check.jsonl"))
+    emit(rows, read(path), groups)

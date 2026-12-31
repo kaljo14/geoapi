@@ -64,7 +64,7 @@ def from_fields(road, number, suffix=None, *, titles=False):
 def parse(raw, *, titles=False):
     """Return (key, qualified). A block/entrance is never discarded for uniqueness."""
     if raw and (m := CANONICAL.fullmatch(norm(raw))):
-        return from_fields(m["road"], m["house"], titles=titles), bool(m["extra"])
+        return from_fields(m["road"], _letter(m["house"]), titles=titles), bool(m["extra"])
     return None, False
 
 
@@ -106,8 +106,7 @@ def _registry(raw):
     before, after = raw.split("№")
     road = before.rsplit(",", 1)[-1]
     number, sep, _ = after.partition(",")
-    number = re.sub(r"^([1-9][0-9]{0,3}) *- *([а-яА-Я])$", r"\1\2", number.strip())
-    return from_fields(road, number, titles=True), bool(sep)
+    return from_fields(road, _letter(number), titles=True), bool(sep)
 
 
 def _votes(candidate, competitors, auxiliary, *, filter_use=False):
@@ -126,6 +125,13 @@ def _letter(number):
     return re.sub(r"^([1-9][0-9]{0,3}) *- *([а-яА-Я])$", r"\1\2", (number or "").strip())
 
 
+def fold(road):
+    """Split by canonical road without consulting a house number or outcome."""
+    parsed = street(road, titles=True) if road else None
+    name = " ".join(parsed) if parsed else norm(road or "")
+    return "holdout" if hashlib.sha256(name.encode()).digest()[0] < 64 else "development"
+
+
 class Registry:
     """Candidate-only index. Probe labels and target geometry are not stored."""
 
@@ -133,6 +139,8 @@ class Registry:
         self.raw, self.exact, self.expanded = Index(), Index(), Index()
         self.apartments = Index()
         self.outlines = Index()
+        self.typed_outlines = Index()
+        self.map_loaded = False
         self.roads = defaultdict(set)
         self.types = defaultdict(set)
         self.seen, self.auxiliary = set(), set()
@@ -191,6 +199,7 @@ class Registry:
         return instance
 
     def add_osm(self, path, probes):
+        self.map_loaded = True
         with Path(path).open(encoding="utf-8") as file:
             for line in file:
                 item, *data = json.loads(line)
@@ -205,6 +214,8 @@ class Registry:
                     k = from_fields(corrected, _letter(number), titles=True)
                     for anchor in contained:
                         self.outlines.add(k, anchor)
+                        if typed:
+                            self.typed_outlines.add(k, anchor)
                 if probes is not None:
                     group = "osm_" + kind + ("_typed" if typed else "_missing_type")
                     probes.append((group, corrected, number, None, alternate or old, contained))
@@ -233,6 +244,10 @@ class Registry:
             results["outline_veto"] = _votes(veto, [outline], self.auxiliary)
             results["outline_required"] = self.require_outline(veto, outline)
             results["both_required"] = self.require_outline(corroborated, outline)
+            # Do not let a guessed street type provide positive evidence.
+            # Conflicting inferred support still vetoes a typed match.
+            results["typed_required"] = self.require_outline(
+                results["both_required"], self.typed_outlines.lookup(broad))
         return results
 
     @staticmethod
@@ -247,9 +262,9 @@ class Registry:
         if extra or key is None:
             return Result("qualified" if extra else "invalid")
         broad, _ = parse(address, titles=True)
-        supported = bool(self.outlines.by_key)
+        supported = self.map_loaded or bool(self.outlines.by_key)
         candidates = self.candidates(key, broad, " ".join(key), use_osm=supported)
-        candidate = candidates["both_required" if supported else "corroborated"]
+        candidate = candidates["typed_required" if supported else "corroborated"]
         if building_id and candidate.building != building_id:
             return Result("conflict")
         return candidate
@@ -257,11 +272,10 @@ class Registry:
     def osm_keys(self, road, number, fallback):
         # OSM commonly omits the type. This experiment permits a missing
         # type only when the entire known name has exactly one street type.
-        # It is never applied to a commercial ad.
-        key = from_fields(road, _letter(number), titles=True)
-        if key or ROAD.fullmatch(norm(road)):
+        # Compare it separately. It cannot provide positive support on its own.
+        if ROAD.fullmatch(norm(road)):
             return road, None
-        tentative = from_fields("ул. " + road, _letter(number), titles=True)
+        tentative = street("ул. " + road, titles=True)
         options = self.types.get(tentative[1], ()) if tentative else ()
         if len(options) == 1:
             prefix = next(iter(options))
@@ -275,36 +289,46 @@ def evaluate(path, osm=None):
     if not probes:
         raise ValueError("missing benchmark probes")
     counts = defaultdict(lambda: defaultdict(lambda: defaultdict(Counter)))
+    distinct = defaultdict(set)
     for group, road, number, suffix, old, contained in probes:
-        key = from_fields(road, number, suffix)
+        key = from_fields(road, _letter(number), suffix)
         broad = from_fields(road, _letter(number), suffix, titles=True)
         # Keep whole road names together including expanded title variants.
-        name = " ".join(broad[:2]) if broad else norm(road or "")
-        split = "holdout" if hashlib.sha256(name.encode()).digest()[0] < 64 else "development"
+        split = fold(road)
         if contained and any(b not in reg.seen for b in contained):
             raise ValueError("spatial reference from a different dataset")
         anchor = contained[0] if contained and len(contained) == 1 else None
         # Never grade an OSM probe using any OSM-derived spatial anchor.
         results = reg.candidates(key, broad, old, use_osm=bool(osm) and not group.startswith("osm_"))
+        if not group.startswith("osm_"):
+            # Measure the exact, stricter public entry point as well as
+            # component strategies on trusted separate street/number fields.
+            candidate = reg.review(f"{road} №{number}") if broad else Result("invalid")
+            results["cli"] = candidate
         if group.endswith("_missing_type"):
             results["type_recovery"] = results["legacy"]
             results["legacy"] = Result("none")
         original = results["legacy"]
         for stage, candidate in results.items():
-            for fold in (split, "all"):
-                tally = counts[group][fold][stage]
+            for partition in (split, "all"):
+                tally = counts[group][partition][stage]
                 tally["addresses"] += 1
                 tally[candidate.status] += 1
                 if anchor:
                     tally["anchors"] += 1
                     if candidate.building:
                         tally["agree" if candidate.building == anchor else "disagree"] += 1
+                        distinct[group, partition, stage].add((candidate.building, anchor))
                         if not original.building:
                             tally["new_agree" if candidate.building == anchor else "new_disagree"] += 1
                     elif original.building:
                         tally["held_agree" if original.building == anchor else "held_disagree"] += 1
                 elif candidate.building:
                     tally["unverified"] += 1
+    for (group, partition, stage), values in distinct.items():
+        counts[group][partition][stage].update(
+            distinct_agree=sum(left == right for left, right in values),
+            distinct_disagree=sum(left != right for left, right in values))
     return ({"dataset": reg.dataset, "buildings": len(reg.seen), "results": counts}, reg.roads)
 
 

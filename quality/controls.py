@@ -14,6 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "d9bda14cbb1a2cc40221ff2ff4d13afca195f0dc"
+FREEZE = "23e7e87de6ea7c7ed4957d7509f86468bc5fb18d"
 SEAL = "879bca2d12fd3c310f2ec1141e180c2d47d049dd69bbe988b86e83823ee66caa"
 
 
@@ -72,10 +73,43 @@ def baseline():
         return run(old, current=False)
 
 
+def context_cases(frozen=False):
+    """Same qualifiers at the holdout freeze and after hardening."""
+    from review import context
+
+    tally = Counter()
+    errors = []
+
+    def check(name, got, want):
+        if want is None:
+            answer = "TN" if got is None else "FP"
+        elif got is None:
+            answer = "FN"
+        else:
+            answer = "TP" if got == want and type(got) is type(want) else "wrong"
+        tally[answer] += 1
+        if answer not in ("TP", "TN"):
+            errors.append(name)
+
+    with tempfile.TemporaryDirectory() as old:
+        if frozen:
+            for path in ("scraper/listing_fields.py", "scraper/commercial_detail.py", "quality/cues.py"):
+                data = subprocess.check_output(["git", "show", f"{FREEZE}:{path}"], cwd=ROOT)
+                (Path(old) / Path(path).name).write_bytes(data)
+            sys.path.insert(0, old)
+        else:
+            sys.path.insert(0, str(ROOT / "scraper"))
+        context.exercise(check)
+    return {"context": tally, "failures": errors}
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] not in ([], ["--baseline"]):
-        raise SystemExit("use --baseline or no arguments")
-    result = baseline() if sys.argv[1:] else run(ROOT / "scraper")
+    if sys.argv[1:] not in ([], ["--baseline"], ["--context-freeze"], ["--context"]):
+        raise SystemExit("use --baseline, --context-freeze, --context or no arguments")
+    if sys.argv[1:] in (["--context-freeze"], ["--context"]):
+        result = context_cases(sys.argv[1] == "--context-freeze")
+    else:
+        result = baseline() if sys.argv[1:] else run(ROOT / "scraper")
     print(json.dumps(result, indent=2, sort_keys=True))
-    if not sys.argv[1:] and (result["failures"] or result["sealed_failures"]):
+    if sys.argv[1:] in ([], ["--context"]) and (result["failures"] or result.get("sealed_failures")):
         raise SystemExit("failed stress checks")

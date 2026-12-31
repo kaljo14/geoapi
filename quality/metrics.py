@@ -11,7 +11,8 @@ from pathlib import Path
 
 BINARY = {"included", "excluded"}
 VAT = BINARY | {"not_charged"}
-STAGES = ("saved", "panel_floor", "panel_binary", "panel_treatment", "conflict_guard", "with_text", "screened")
+STAGES = ("saved", "panel_floor", "panel_binary", "panel_treatment", "conflict_guard", "with_text", "screened",
+          "undisputed_structured")
 STREETS = ("shop_url", "commercial_letters", "commercial_dates", "dictionary_only")
 
 
@@ -53,8 +54,8 @@ def fields(record, stage):
         if field == "vat" and (step < 2 or (step == 2 and candidate not in BINARY)):
             candidate = None
         if step >= 4:
-            candidate = value if status == "structured" or (step >= 5 and status == "text") else None
-        if step == 6 and (status == "conflict" or (candidate is not None and saved not in (None, candidate))):
+            candidate = value if status == "structured" or (step in (5, 6) and status == "text") else None
+        if step >= 6 and (status == "conflict" or (value is not None and saved not in (None, value))):
             picked.append(None)
         else:
             picked.append(saved if saved is not None else candidate)
@@ -141,7 +142,7 @@ def compress(records):
 
 def expand(table):
     tag, *names = table["columns"]
-    if tag != "count" or len(set(names)) != len(names):
+    if tag != "count" or "count" in names or not names or len(set(names)) != len(names):
         raise ValueError("invalid frequency table")
     for n, *values in table["cells"]:
         if type(n) is not int or n < 1:
@@ -165,6 +166,12 @@ def compute(tables):
                                 for g in sorted({r["group"] for r in holdout})}
         result["unseen_matched"] = samples([r for r in holdout
                                            if r["group"] != "numbered_streets" and r["outcome"] == "matched"])
+    if "latest" in tables:
+        rows = list(expand(tables["latest"]))
+        result["latest"] = {name: samples(group) for name, group in (
+            ("pilot", [r for r in rows if r["group"] == "pilot"]),
+            ("attempted", [r for r in rows if r["outcome"] != "not_checked"]),
+            ("inventory", rows))}
     return result
 
 

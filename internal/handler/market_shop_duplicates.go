@@ -41,4 +41,16 @@ const marketShopDuplicates = `CASE WHEN p.category='Shop' AND p.lifecycle='activ
      AND alt.property_group IS NULL AND alt.vat=p.vat
      AND (p.floor IS NULL OR alt.floor IS NULL OR p.floor=alt.floor)
      AND (metres IS NULL OR metres<=100)
+     -- Detail evidence may veto an old suggestion but never create,
+     -- strengthen or fill one. An amount with VAT not charged and an
+     -- unknown treatment must not be presented as the same terms.
+     AND NOT EXISTS (
+       SELECT 1 FROM current_commercial_evidence hint
+       WHERE hint.source='imot' AND hint.external_id=CASE
+             WHEN p.source='imot' THEN p.external_id WHEN alt.source='imot' THEN alt.external_id END
+         AND (hint.detail#>>'{floor,status}'='conflict' OR hint.detail#>>'{vat,status}'='conflict'
+           OR (hint.detail#>>'{vat,status}'='structured' AND hint.detail#>>'{vat,value}'<>p.vat)
+           OR (hint.detail#>>'{floor,status}'='structured'
+               AND (hint.detail#>>'{floor,value}')::int<>coalesce(p.floor,alt.floor)))
+     )
  ),'[]'::jsonb) ELSE '[]'::jsonb END`

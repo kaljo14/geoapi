@@ -24,7 +24,7 @@ MENTIONS = {
     "status": r"\b(?:статут|предназначение)",
 }
 RISK = re.compile(
-    r"агенци|контакт|посредник|съсед|друг[иао]|пример|алтернатив|вариант|възможн|"
+    r"агенци|контакт|посредник|съсед|\bдруг|пример|алтернатив|вариант|възможн|"
     r"\b(?:без|не|ако|около|над|до|под|между|срещу|или|при|отсреща|ориентир|метро|близост)\b|"
     r"брокер|комисион|предиш|отделен|стара цен|оглед|паркомясто|втори|втора|няколко|допълнител|[?~≈]")
 NUMBER = r"([1-9][0-9]{0,3}(?:[.,][0-9]{1,2})?|0[.,][0-9]{1,2})"
@@ -63,9 +63,15 @@ def mentions(text):
 
 
 def screen(text, *, market, area):
-    if (not text or len(text) > 20000
-            or re.search(r"пример|предишн|съсед|вече не|не важи|вариант [0-9]", normal(text))
-            or re.search(r"\.\s*(?:до|ако|и |при|или|вместо|между|само|за втори)\b", normal(text))):
+    if not text or len(text) > 20000:
+        return {}
+    cleaned = normal(text)
+    # A full stop after a unit may be an abbreviation, not the end of
+    # the measurement. Check the continuation before splitting clauses.
+    if (re.search(r"пример|предишн|съсед|вече не|не важи|вариант [0-9]|стар[аи] (?:информаци|цена|оферт)|"
+                  r"\b(?:два|две|три|четири|няколко|[2-9]) (?:обекта|офиса|магазина|помещения|склада)", cleaned)
+            or re.search(r"[.!;]\s*(?:[-+×–—/]|[xх]\s*\d|приблизително|около|след реконструк|за втор|"
+                         r"(?:на|до|ако|и|при|или|вместо|между|само)\b)", cleaned)):
         return {}
     values = defaultdict(set)
     # Punctuation is part of Bulgarian abbreviations and decimal numbers.
@@ -96,7 +102,7 @@ def screen(text, *, market, area):
     result = {}
     for field, answers in values.items():
         pattern = r"\bмощност\b" if field == "power_kw" else MENTIONS[field]
-        if len(answers) != 1 or len(re.findall(pattern, normal(text))) != 1:
+        if len(answers) != 1 or len(re.findall(pattern, cleaned)) != 1:
             result[field] = {"status": "ambiguous"}
         else:
             result[field] = {"status": "review", "value": next(iter(answers))}

@@ -43,7 +43,8 @@ def eligible(r):
     return (not r["missing"] and not r["grouped"] and r["market"] == r["transaction"]
             and r["period"] == ("month" if r["market"] == "rent" else "total")
             and r["currency"] == "EUR" and not r["price_from"] and not r["max_area"]
-            and bool(district(r)) and bool(r["price"]) and bool(r["area"])
+            and district(r) not in ("", "sofia", "sofiya", "софия", "град софия", "гр. софия")
+            and bool(r["price"]) and bool(r["area"])
             and Decimal(r["price"]) > 0 and Decimal(r["area"]) > 0)
 
 
@@ -144,6 +145,7 @@ def pairs(rows, *, supplements=None, histories=()):
                     isolated = exact and sizes[scope, left] == 2
                     consistent = isolated and not e["conflicts"]
                     state_equal = consistent and e["vat_state_equal"]
+                    previous_hint = (isolated and a["vat"] == b["vat"] and not assess(a, b, {})["conflicts"])
                     supported = consistent and (e["known_floor_equal"] or e["known_vat_equal"] or e["nearby_pins"])
                     repeated = sum(all(stable(before.get(key(r)), r) for r in (a, b)) for before in dates)
                     scopes = [market, market + "_" + kind]
@@ -161,6 +163,9 @@ def pairs(rows, *, supplements=None, histories=()):
                             rates["isolated"] += isolated
                             rates["no_conflicts"] += consistent
                             rates["equal_vat_state"] += state_equal
+                            rates["veto_only"] += previous_hint and state_equal
+                            rates["veto_conflict"] += previous_hint and bool(e["conflicts"])
+                            rates["veto_vat_asymmetry"] += previous_hint and consistent and not state_equal
                             rates["additional_evidence"] += supported
                             rates["both_fields_agree"] += supported and e["known_floor_equal"] and e["known_vat_equal"]
                             rates["consistent_seen_before"] += bool(consistent and repeated)
@@ -169,6 +174,7 @@ def pairs(rows, *, supplements=None, histories=()):
                         leads.append({
                             "action": "manual_review", "rule": "same-commercial-terms-v1",
                             "market": market, "kind": kind, "extra_agreement": supported,
+                            "same_vat_before_and_after": previous_hint and state_equal,
                             "previous_same_terms": repeated, **e,
                             "observations": [{"source": r["source"], "id": r["id"], "observation_id": r["obs_id"],
                                               "last_seen": r["last_seen"],
@@ -190,16 +196,18 @@ def benchmark(history, latest, extra):
 
 
 if __name__ == "__main__":
-    from study import bind
+    from study import bind, latest_checks
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("snapshot", type=Path)
     cli.add_argument("--prior", type=Path, action="append", default=[])
-    cli.add_argument("--checked", type=Path, help="complete main sample, not the date sample")
+    group = cli.add_mutually_exclusive_group()
+    group.add_argument("--checked", type=Path, help="complete main sample, not the date sample")
+    group.add_argument("--ledgers", type=Path, help="complete audit, use latest attempt per listing")
     cli.add_argument("--private-output", type=Path, help="optional new, private JSONL of review pairs")
     args = cli.parse_args()
     rows = read(args.snapshot)
     history = [read(p) for p in args.prior]
-    detail = bind(rows, read(args.checked)) if args.checked else {}
+    detail = latest_checks(rows, args.ledgers) if args.ledgers else bind(rows, read(args.checked)) if args.checked else {}
     print(render(benchmark(history, rows, detail)), end="")
     if args.private_output:
         import os

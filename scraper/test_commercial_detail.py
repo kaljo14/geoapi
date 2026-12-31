@@ -89,6 +89,30 @@ class CommercialDetailTests(unittest.TestCase):
         info = parse("3-ти от 5", "Цената е без ДДС", key=key, url=url, heading="Продава ОФИС")
         self.assertEqual(info["commercial"]["floor"], {"status": "structured", "value": 3})
         self.assertEqual(info["commercial"]["vat"], {"status": "structured", "value": "excluded"})
+
+    def test_header_is_a_street_label_only(self):
+        for field, suffix, accepted in [
+                ("ул. Тестова", "ul-testova", True),
+                ("бул. Цар Борис III", "bul-tsar-boris-iii", True),
+                ("ул. 328", "ul-328", True),
+                ("ул. 6-ти септември", "ul-6-ti-septemvri", True),
+                ("ул. Липа", "ul-testova", False),
+                ("ул. Тестова", "ul-ne-ul-testova", False),
+                ("ул. 003", "ul-003", False),
+                ("ул. 1234", "ul-1234", False),
+                ("ул. Тестова 42", "ul-testova-42", False),
+                ("ул. Тестова №42", "ul-testova-42", False),
+                ("ул. Тестова до метро", "ul-testova-do-metro", False),
+                ("ул. Офис на агенцията", "ul-ofis-na-agentsiyata", False),
+                ("ул. <span hidden>Тестова</span>", "ul-testova", False),
+                ("ул. Тестова</div><div>бул. Втора", "ul-testova", False)]:
+            with self.subTest(field=field):
+                url = URL + "-" + suffix
+                page = panel(url=url).replace("ул. Тестова", field)
+                detail = photos("imot", url, page, locations=True)["location"]["commercial"]
+                self.assertEqual(detail.get("street_label"), field if accepted else None)
+
+    def test_duplicates(self):
         info = parse("2", "Цената е с ДДС", extra_fields="<div>Етаж: <strong>3</strong></div>",
                      extra_price="<div>Цената е без ДДС</div>")
         for f in ("floor", "vat"):

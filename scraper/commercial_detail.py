@@ -41,6 +41,32 @@ def district_agrees(url, header):
             and slugify(district) == re.split("-(?:ul|bul|pl|bl)-", tail, maxsplit=1)[0])
 
 
+_STREET_LABEL = re.compile(
+    r"(?:ул|бул|пл)\. [а-я][а-я .\-]{1,61}(?: i{1,3}| iv)?|"
+    r"ул\. (?:8-ми декември|6-ти септември|11-ти август|[1-9][0-9]{0,2})", re.I)
+_NOT_A_NAME = re.compile(
+    r"\b(?:ул|бул|пл|кв|бл|блок|офис|ет|етаж|вх|вход|ап|номер|до|срещу|между|без|или|зад|над|под|"
+    r"пред|ъгъл|района|адрес|посока|близо|сграда|комплекс|метра|партер|не)\b|"
+    r"\b(?:аген|брокер|телефон|метро|паркиран|контакт|посредник)", re.I)
+
+
+def street_label(header, url):
+    """Keep the original Bulgarian spelling only when the complete URL agrees.
+
+    A wholly numeric street still requires district-specific registry support
+    in the worker. Never interpret any number as a building or entrance.
+    """
+    field = _one(header.xpath("./div"))
+    if (field is None or len(header) != 1 or not whole(field) or (field.tail or "").strip()
+            or len(re.findall(r"-(?:ul|bul|pl|bl)-", url)) != 1):
+        return None
+    label = _text(field)
+    if (not _STREET_LABEL.fullmatch(label) or _NOT_A_NAME.search(label.split(" ", 1)[1])
+            or not url.endswith("-" + slugify(label))):
+        return None
+    return label
+
+
 def identity(url):
     m = URL.fullmatch(url)
     if m and (m[2] == "1") == (m[4] == "prodava"):
@@ -170,12 +196,17 @@ _SCOPE = re.compile(
 _QUALIFIER = re.compile(r"\?|\b(?:ако|или|но|освен|вместо|между|преди|също|до)\b|,\s*(?:\d|и\b|без\b)")
 _NON_CURRENT = re.compile(r"не важи|вече не|отменен|неактуал|не се предлага|пример(?:ен|на|но| за|:)|"
                           r"вариант [0-9]|предишн[аеои] (?:обяв|цен|услови)", re.I)
+_LIMITED = re.compile(
+    r"\bдруг(?:а|о|и|ият|ия)? (?:магазин|обект|офис|имот|помещение)|"
+    r"\b(?:два|две|три|четири|няколко|[2-9]) (?:магазина|обекта|офиса|имота|помещения)|"
+    r"\bстар[аи] (?:информаци|цен|оферт)|изтекл|не се (?:отдава|продава)|за пример\b|"
+    r"(?:^|[.!;]) *(?:(?:ако|само|освен|при условие|вместо)\b|за (?:парко|първ|втор))")
 
 
-def text_signals(text):
-    """Only explicit Bulgarian statements. Return separate, review-only signals."""
+def text_signals(text, *, warnings=False):
+    """Only complete assertions can supply values. Prefixes can veto a label."""
     levels, terms = set(), set()
-    if len(text) > 20000 or _NON_CURRENT.search(text):
+    if len(text) > 20000 or _NON_CURRENT.search(text) or (not warnings and _LIMITED.search(clean(text))):
         return levels, terms, True
     remaining = []
     prior_scope = False
@@ -187,7 +218,7 @@ def text_signals(text):
         if inherited or prior_scope or _QUALIFIER.search(s):
             remaining.append(s)
             continue
-        if m := _STATEMENT.match(s):
+        if m := (_STATEMENT.match(s) if warnings else _STATEMENT.fullmatch(s)):
             phrase = m["label"] or m["level"]
             word = phrase.split()[0]
             if word in _ORDINAL:
@@ -198,7 +229,7 @@ def text_signals(text):
                 levels.add(level)
             s = s[m.end():]
         remaining.append(s)
-        if m := _VAT.match(s):
+        if m := (_VAT.match(s) if warnings else _VAT.fullmatch(s)):
             terms.add("excluded" if m[1] == "без" else "included")
         if s in ("върху наема не се начислява ддс", "върху цената не се начислява ддс"):
             terms.add("not_charged")
@@ -274,7 +305,19 @@ def commercial_detail(doc, url, *, include_text=True):
     notes = [_text(n) for n in price.xpath("./*") if whole(n) and "ддс" in clean(_text(n))]
     if any("ддс" in clean(s) for s in price.xpath("./text()")):
         notes.append("")  # An unlabelled continuation can contradict a child.
-    levels, terms, multiple = text_signals(property_text(doc) if include_text else "")
-    return {"rule": RULE, "kind": kind, "district": loc[1], "area": size, "price": ask,
-            "floor": _resolve(values.get("етаж", []), floor_value, levels, ambiguous=multiple),
-            "vat": _resolve(notes, vat_value, terms)}
+    description = property_text(doc) if include_text else ""
+    levels, terms, multiple = text_signals(description)
+    if values.get("етаж") or notes:
+        # A partial or time-limited statement can contradict a label, but
+        # cannot become the sole source of a new level or VAT treatment.
+        warning_levels, warning_terms, _ = text_signals(description, warnings=True)
+        if values.get("етаж"):
+            levels = warning_levels
+        if notes:
+            terms = warning_terms
+    result = {"rule": RULE, "kind": kind, "district": loc[1], "area": size, "price": ask,
+              "floor": _resolve(values.get("етаж", []), floor_value, levels, ambiguous=multiple),
+              "vat": _resolve(notes, vat_value, terms)}
+    if label := street_label(header, url):
+        result["street_label"] = label
+    return result

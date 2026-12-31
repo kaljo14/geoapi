@@ -57,7 +57,7 @@ func TestListingLocationReview(t *testing.T) {
  PRIMARY KEY(source,external_id));
  CREATE TABLE offer_observations(id bigint PRIMARY KEY,canonical_url text,fields jsonb);
  CREATE TABLE cadastre_current(dataset_id text);
- CREATE TABLE cadastre_buildings(dataset_id text,building_id text,address text,geom geometry);
+ CREATE TABLE cadastre_buildings(dataset_id text,building_id text,address text,geom geometry,purpose text);
  CREATE TABLE sofiaplan_neighborhoods(properties jsonb,geom geometry);
  INSERT INTO sofiaplan_neighborhoods VALUES ('{"kvname":"ЖК. ЛОЗЕНЕЦ"}',ST_MakeEnvelope(23.30,42.66,23.36,42.70,4326));
  INSERT INTO cadastre_current VALUES ('dataset');
@@ -144,6 +144,53 @@ func TestListingLocationReview(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("SELECT count(*)=0 FROM listing_location_candidates WHERE external_id='6'")
+		// A repeated house number and a garage are insufficient to
+		// establish that a numeric name is a road in this district.
+		target.URL += "-ul-328"
+		exec(`UPDATE offer_observations SET canonical_url=canonical_url||'-ul-328' WHERE id=6;
+ INSERT INTO cadastre_buildings
+ SELECT dataset_id,'68134.1.2.'||i,'гр. София, ул. "328" №'||(CASE WHEN i=6 THEN 7 ELSE 5 END),
+ geom,CASE WHEN i=6 THEN 'Гараж' ELSE 'Търговска сграда' END
+ FROM cadastre_buildings CROSS JOIN generate_series(4,6)i;`)
+		withLabel := func(label string) {
+			t.Helper()
+			labelled := strings.Replace(payload, `"unknown":"discard"`, `"street_label":"`+label+`"`, 1)
+			if err := storeEvidence(ctx, pool, target, json.RawMessage(labelled)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		withLabel("ул. 328")
+		check("SELECT NOT (detail ? 'street_label') FROM current_commercial_evidence")
+		exec("UPDATE cadastre_buildings SET purpose='Търговска сграда' WHERE purpose='Гараж'")
+		for _, bad := range []string{"ул. 328-7", "ул. 328 №5А", "ул. 328 / 7", "ул. 328 №7-9"} {
+			_, err := pool.Exec(ctx, "UPDATE cadastre_buildings SET address=$1 WHERE building_id='68134.1.2.6'", bad)
+			if err != nil {
+				t.Fatal(err)
+			}
+			check("SELECT commercial_street_dataset('Лозенец','328') IS NULL")
+		}
+		exec("UPDATE cadastre_buildings SET address='ул. 328 №7' WHERE building_id='68134.1.2.6'")
+		withLabel("ул. 328")
+		check(`SELECT detail->>'street_label'='ул. 328' AND detail->>'street_dataset'='dataset' FROM current_commercial_evidence`)
+		exec("UPDATE cadastre_current SET dataset_id='other'")
+		check("SELECT NOT (detail ? 'street_label') FROM current_commercial_evidence")
+		exec(`UPDATE cadastre_current SET dataset_id='dataset';
+ INSERT INTO sofiaplan_neighborhoods SELECT '{"kvname":"КВ. ЛОЗЕНЕЦ"}',geom FROM sofiaplan_neighborhoods`)
+		withLabel("ул. 328")
+		check("SELECT NOT (detail ? 'street_label') FROM current_commercial_evidence")
+		exec("DELETE FROM sofiaplan_neighborhoods WHERE properties->>'kvname'='КВ. ЛОЗЕНЕЦ'")
+		for _, bad := range []string{"ул. 327", "ул. Грешна", "бул. 328", "ул. Тестова №2"} {
+			withLabel(bad)
+			check("SELECT NOT (detail ? 'street_label') FROM current_commercial_evidence")
+		}
+		exec("UPDATE offer_observations SET canonical_url=replace(canonical_url,'ul-328','bul-tsar-boris-iii') WHERE id=6")
+		target.URL = strings.Replace(target.URL, "ul-328", "bul-tsar-boris-iii", 1)
+		withLabel("бул. Цар Борис III")
+		check(`SELECT detail->>'street_label'='бул. Цар Борис III' AND NOT (detail ? 'street_dataset') FROM current_commercial_evidence`)
+		exec("DELETE FROM cadastre_buildings WHERE building_id<>'68134.1.2.3'")
+		check("SELECT count(location)=0 FROM located_offers")
+		store("6", 6, payload) // Earlier URL must no longer update this listing.
+		check("SELECT detail ? 'street_label' FROM current_commercial_evidence")
 		for _, target := range []galleryTarget{{"imot_sale", "7", "other", 7}, {"imot_sale", "7", "sale", 6},
 			{"imot_sale", "7", "sale", 7}} {
 			if err := storeEvidence(ctx, pool, target, json.RawMessage(payload)); err != nil {

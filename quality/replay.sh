@@ -88,12 +88,19 @@ if [[ -n "${PBF:-}" ]]; then
 fi
 if [[ -n "${LEDGERS:-}" ]]; then
     args+=(--ledgers "$LEDGERS")
-    "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS/confirmed.jsonl" |
-        query_db quality > "$out/worker-projection.jsonl"
+    for pass in confirmed validation follow-up; do
+        if [[ -s "$LEDGERS/$pass.jsonl" ]]; then
+            "$python" -B quality/projection.py "$out/quality.v2.jsonl" "$LEDGERS/$pass.jsonl" |
+                query_db quality > "$out/worker-$pass.jsonl"
+        fi
+    done
 fi
 "$python" -B quality/study.py "$out/quality.v2.jsonl" "$out/refs3.jsonl" "$out/results" \
     --health "$out/health.jsonl" --timeline "$out/timeline.jsonl" ${args[@]+"${args[@]}"}
 if [[ -n "${FRONTEND:-}" ]]; then
     "$python" -B quality/maps.py "$out" "$FRONTEND" ${FRONTEND_BASE:+"$FRONTEND_BASE"} > "$out/results/maps.json"
+fi
+if [[ -n "${LEDGERS:-}" ]]; then
+    "$python" -B quality/followup.py "$out" "$LEDGERS" > "$out/results/followup.json"
 fi
 echo "Aggregates are in $out/results. Keep the parent directory private." >&2
