@@ -1,0 +1,1399 @@
+{
+  "prefixes": {
+    "early": {"compatible": true, "identical_rows": 55802, "observations": 55802, "runs": 28, "same_integer_ids": 55802, "same_run_ids": 28},
+    "prior": {"compatible": false, "identical_rows": 0, "observations": 91154, "runs": 3, "same_integer_ids": 27460, "same_run_ids": 0}
+  },
+  "reconstructed_scans": [
+    {"commercial": 4742, "comparison_subset": 7, "floor": 2749, "floor_labels": 6, "floor_plus_panel_exact": 6, "floor_saved_exact": 3, "known_vat": 2826, "observed": "2026-12-22T13:00:11.590447+00:00", "shop_clue_subset": 230, "source": "imot", "still_current": 167, "street": 1767, "vat_labels": 6, "vat_plus_panel_exact": 6, "vat_saved_exact": 2},
+    {"commercial": 2580, "comparison_subset": 9, "floor": 726, "floor_labels": 9, "floor_plus_panel_exact": 9, "floor_saved_exact": 3, "known_vat": 666, "observed": "2026-12-19T17:20:09.839811+00:00", "shop_clue_subset": 0, "source": "imot_sale", "still_current": 90, "street": 729, "vat_labels": 8, "vat_plus_panel_exact": 8, "vat_saved_exact": 1},
+    {"commercial": 2595, "comparison_subset": 9, "floor": 732, "floor_labels": 9, "floor_plus_panel_exact": 9, "floor_saved_exact": 3, "known_vat": 673, "observed": "2026-12-22T14:20:11.281731+00:00", "shop_clue_subset": 0, "source": "imot_sale", "still_current": 90, "street": 734, "vat_labels": 8, "vat_plus_panel_exact": 8, "vat_saved_exact": 1}
+  ],
+  "sources": {
+    "imot": {
+      "history": [
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4761, 4762],
+              "floor": [2758, 2759],
+              "pilot": [194, 195],
+              "shops": [658, 659],
+              "street": [1782, 1783],
+              "vat": [2835, 2836]
+            },
+            "direct": {
+              "commercial": [4717, 4763],
+              "floor": [2713, 2759],
+              "pilot": [150, 196],
+              "shops": [614, 660],
+              "street": [1737, 1783],
+              "vat": [2790, 2836]
+            },
+            "policy": {
+              "commercial": [4761, 4762],
+              "floor": [2758, 2759],
+              "pilot": [194, 195],
+              "shops": [658, 659],
+              "street": [1782, 1783],
+              "vat": [2835, 2836]
+            }
+          },
+          "complete_by": null,
+          "direct": 175,
+          "manifest": 16972,
+          "observed": "2026-12-21T10:00:10.738191+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4771, 4772],
+              "floor": [2765, 2766],
+              "pilot": [195, 196],
+              "shops": [659, 660],
+              "street": [1782, 1783],
+              "vat": [2841, 2842]
+            },
+            "direct": {
+              "commercial": [4706, 4777],
+              "floor": [2698, 2769],
+              "pilot": [126, 197],
+              "shops": [590, 661],
+              "street": [1714, 1785],
+              "vat": [2774, 2845]
+            },
+            "policy": {
+              "commercial": [4771, 4772],
+              "floor": [2765, 2766],
+              "pilot": [195, 196],
+              "shops": [659, 660],
+              "street": [1782, 1783],
+              "vat": [2841, 2842]
+            }
+          },
+          "complete_by": null,
+          "direct": 147,
+          "manifest": 17065,
+          "observed": "2026-12-21T13:00:11.352152+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4732, 4736],
+              "floor": [2745, 2749],
+              "pilot": [192, 196],
+              "shops": [647, 651],
+              "street": [1762, 1766],
+              "vat": [2820, 2824]
+            },
+            "direct": {
+              "commercial": [4498, 4786],
+              "floor": [2483, 2771],
+              "pilot": [2, 199],
+              "shops": [374, 662],
+              "street": [1498, 1786],
+              "vat": [2561, 2849]
+            },
+            "policy": {
+              "commercial": [4732, 4736],
+              "floor": [2745, 2749],
+              "pilot": [192, 196],
+              "shops": [647, 651],
+              "street": [1762, 1766],
+              "vat": [2820, 2824]
+            }
+          },
+          "complete_by": null,
+          "direct": 159,
+          "manifest": 16959,
+          "observed": "2026-12-22T07:00:12.671831+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4733, 4735],
+              "floor": [2747, 2749],
+              "pilot": [194, 196],
+              "shops": [648, 650],
+              "street": [1763, 1765],
+              "vat": [2821, 2823]
+            },
+            "direct": {
+              "commercial": [4507, 4788],
+              "floor": [2492, 2773],
+              "pilot": [2, 199],
+              "shops": [381, 662],
+              "street": [1505, 1786],
+              "vat": [2570, 2851]
+            },
+            "policy": {
+              "commercial": [4733, 4735],
+              "floor": [2747, 2749],
+              "pilot": [194, 196],
+              "shops": [648, 650],
+              "street": [1763, 1765],
+              "vat": [2821, 2823]
+            }
+          },
+          "complete_by": null,
+          "direct": 71,
+          "manifest": 16962,
+          "observed": "2026-12-22T10:00:11.544788+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4742, 4742],
+              "floor": [2749, 2749],
+              "pilot": [197, 197],
+              "shops": [653, 653],
+              "street": [1767, 1767],
+              "vat": [2826, 2826]
+            },
+            "direct": {
+              "commercial": [4512, 4791],
+              "floor": [2491, 2770],
+              "pilot": [2, 200],
+              "shops": [386, 665],
+              "street": [1507, 1786],
+              "vat": [2572, 2851]
+            },
+            "policy": {
+              "commercial": [4742, 4742],
+              "floor": [2749, 2749],
+              "pilot": [197, 197],
+              "shops": [653, 653],
+              "street": [1767, 1767],
+              "vat": [2826, 2826]
+            }
+          },
+          "complete_by": "checkpoint",
+          "direct": 82,
+          "manifest": 16991,
+          "observed": "2026-12-22T13:00:11.590447+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4721, 4728],
+              "floor": [2745, 2752],
+              "pilot": [190, 197],
+              "shops": [639, 646],
+              "street": [1750, 1757],
+              "vat": [2819, 2826]
+            },
+            "direct": {
+              "commercial": [4552, 4780],
+              "floor": [2548, 2776],
+              "pilot": [3, 200],
+              "shops": [429, 657],
+              "street": [1547, 1775],
+              "vat": [2623, 2851]
+            },
+            "policy": {
+              "commercial": [4723, 4728],
+              "floor": [2747, 2752],
+              "pilot": [192, 197],
+              "shops": [641, 646],
+              "street": [1752, 1757],
+              "vat": [2821, 2826]
+            }
+          },
+          "complete_by": null,
+          "direct": 215,
+          "manifest": 16930,
+          "observed": "2026-12-23T11:30:07.51403+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4722, 4729],
+              "floor": [2745, 2752],
+              "pilot": [190, 197],
+              "shops": [640, 647],
+              "street": [1750, 1757],
+              "vat": [2821, 2828]
+            },
+            "direct": {
+              "commercial": [4546, 4783],
+              "floor": [2541, 2778],
+              "pilot": [0, 200],
+              "shops": [421, 658],
+              "street": [1539, 1776],
+              "vat": [2617, 2854]
+            },
+            "policy": {
+              "commercial": [4724, 4729],
+              "floor": [2747, 2752],
+              "pilot": [192, 197],
+              "shops": [642, 647],
+              "street": [1752, 1757],
+              "vat": [2823, 2828]
+            }
+          },
+          "complete_by": null,
+          "direct": 23,
+          "manifest": 16935,
+          "observed": "2026-12-23T13:00:10.612053+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [4686, 4698],
+              "floor": [2726, 2738],
+              "pilot": [194, 197],
+              "shops": [633, 645],
+              "street": [1739, 1751],
+              "vat": [2801, 2813]
+            },
+            "direct": {
+              "commercial": [4526, 4801],
+              "floor": [2658, 2788],
+              "pilot": [194, 200],
+              "shops": [630, 662],
+              "street": [1672, 1782],
+              "vat": [2737, 2860]
+            },
+            "policy": {
+              "commercial": [4688, 4698],
+              "floor": [2728, 2738],
+              "pilot": [194, 197],
+              "shops": [635, 645],
+              "street": [1741, 1751],
+              "vat": [2803, 2813]
+            }
+          },
+          "complete_by": null,
+          "direct": 16487,
+          "manifest": 16832,
+          "observed": "2026-12-24T07:00:11.654066+00:00"
+        }
+      ],
+      "incomplete_scans": {
+        "checkpoint": {"commercial_confirmed": 9429, "commercial_range_width_sum": 1426, "complete": 1, "confirmed": 34268, "expected": 135646, "scans": 8, "unknown_ids": 102912, "unknown_misses": 1534, "widest_commercial_range": 288},
+        "clocks": {"commercial_confirmed": 9529, "commercial_range_width_sum": 34, "complete": 1, "confirmed": 34731, "expected": 135646, "scans": 8, "unknown_ids": 100949, "unknown_misses": 34, "widest_commercial_range": 12},
+        "direct": {"commercial_confirmed": 4697, "commercial_range_width_sum": 1705, "complete": 0, "confirmed": 17359, "expected": 135646, "scans": 8, "unknown_ids": 120100, "unknown_misses": 1813, "widest_commercial_range": 288},
+        "policy": {"commercial_confirmed": 9529, "commercial_range_width_sum": 28, "complete": 1, "confirmed": 34731, "expected": 135646, "scans": 8, "unknown_ids": 100943, "unknown_misses": 28, "widest_commercial_range": 10}
+      },
+      "masked_scans": {
+        "checkpoint": {
+          "commercial_confirmed": 4921,
+          "commercial_coverage": 0.118086,
+          "commercial_expected": 41673,
+          "commercial_extras_if_all_used": 656,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 1,
+          "confirmed": 18517,
+          "correct_exclusions": 1234,
+          "coverage": 0.124165,
+          "expected": 149132,
+          "extras_if_all_used": 3187,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 8,
+          "interval_misses": 0,
+          "intervals": 54,
+          "precision": 1.0,
+          "scans": 9
+        },
+        "clocks": {
+          "commercial_confirmed": 5082,
+          "commercial_coverage": 0.121949,
+          "commercial_expected": 41673,
+          "commercial_extras_if_all_used": 20,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 1,
+          "confirmed": 19332,
+          "correct_exclusions": 4333,
+          "coverage": 0.12963,
+          "expected": 149132,
+          "extras_if_all_used": 88,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 8,
+          "interval_misses": 0,
+          "intervals": 54,
+          "precision": 1.0,
+          "scans": 9
+        },
+        "direct": {
+          "commercial_confirmed": 386,
+          "commercial_coverage": 0.009263,
+          "commercial_expected": 41673,
+          "commercial_extras_if_all_used": 702,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 0,
+          "confirmed": 2372,
+          "correct_exclusions": 1064,
+          "coverage": 0.015905,
+          "expected": 149132,
+          "extras_if_all_used": 3357,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 8,
+          "interval_misses": 0,
+          "intervals": 54,
+          "precision": 1.0,
+          "scans": 9
+        },
+        "policy": {
+          "commercial_confirmed": 5083,
+          "commercial_coverage": 0.121973,
+          "commercial_expected": 41673,
+          "commercial_extras_if_all_used": 14,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 1,
+          "confirmed": 19333,
+          "correct_exclusions": 4349,
+          "coverage": 0.129637,
+          "expected": 149132,
+          "extras_if_all_used": 72,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 8,
+          "interval_misses": 0,
+          "intervals": 54,
+          "precision": 1.0,
+          "scans": 9
+        }
+      },
+      "scans": 18
+    },
+    "imot_sale": {
+      "history": [
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2580, 2580],
+              "floor": [726, 726],
+              "pilot": [0, 0],
+              "shops": [895, 895],
+              "street": [729, 729],
+              "vat": [666, 666]
+            },
+            "direct": {
+              "commercial": [2565, 2582],
+              "floor": [711, 728],
+              "pilot": [0, 0],
+              "shops": [878, 895],
+              "street": [712, 729],
+              "vat": [649, 666]
+            },
+            "policy": {
+              "commercial": [2580, 2580],
+              "floor": [726, 726],
+              "pilot": [0, 0],
+              "shops": [895, 895],
+              "street": [729, 729],
+              "vat": [666, 666]
+            }
+          },
+          "complete_by": "clocks",
+          "direct": 20,
+          "manifest": 37038,
+          "observed": "2026-12-19T17:20:09.839811+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2571, 2582],
+              "floor": [715, 726],
+              "pilot": [0, 0],
+              "shops": [885, 896],
+              "street": [719, 730],
+              "vat": [655, 666]
+            },
+            "direct": {
+              "commercial": [2518, 2586],
+              "floor": [661, 729],
+              "pilot": [0, 0],
+              "shops": [829, 897],
+              "street": [663, 731],
+              "vat": [598, 666]
+            },
+            "policy": {
+              "commercial": [2578, 2581],
+              "floor": [723, 726],
+              "pilot": [0, 0],
+              "shops": [893, 896],
+              "street": [727, 730],
+              "vat": [662, 665]
+            }
+          },
+          "complete_by": null,
+          "direct": 75,
+          "manifest": 37043,
+          "observed": "2026-12-19T23:20:10.17302+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2571, 2582],
+              "floor": [715, 726],
+              "pilot": [0, 0],
+              "shops": [885, 896],
+              "street": [719, 730],
+              "vat": [655, 666]
+            },
+            "direct": {
+              "commercial": [2518, 2586],
+              "floor": [661, 729],
+              "pilot": [0, 0],
+              "shops": [829, 897],
+              "street": [663, 731],
+              "vat": [598, 666]
+            },
+            "policy": {
+              "commercial": [2578, 2581],
+              "floor": [723, 726],
+              "pilot": [0, 0],
+              "shops": [893, 896],
+              "street": [727, 730],
+              "vat": [662, 665]
+            }
+          },
+          "complete_by": null,
+          "direct": 2,
+          "manifest": 37043,
+          "observed": "2026-12-20T02:20:10.08611+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2572, 2582],
+              "floor": [716, 726],
+              "pilot": [0, 0],
+              "shops": [886, 896],
+              "street": [720, 730],
+              "vat": [656, 666]
+            },
+            "direct": {
+              "commercial": [2515, 2586],
+              "floor": [658, 729],
+              "pilot": [0, 0],
+              "shops": [826, 897],
+              "street": [660, 731],
+              "vat": [595, 666]
+            },
+            "policy": {
+              "commercial": [2579, 2581],
+              "floor": [724, 726],
+              "pilot": [0, 0],
+              "shops": [894, 896],
+              "street": [728, 730],
+              "vat": [663, 665]
+            }
+          },
+          "complete_by": null,
+          "direct": 1,
+          "manifest": 37041,
+          "observed": "2026-12-20T05:20:10.173409+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2575, 2585],
+              "floor": [718, 728],
+              "pilot": [0, 0],
+              "shops": [887, 897],
+              "street": [723, 733],
+              "vat": [657, 667]
+            },
+            "direct": {
+              "commercial": [2513, 2589],
+              "floor": [655, 731],
+              "pilot": [0, 0],
+              "shops": [822, 898],
+              "street": [658, 734],
+              "vat": [591, 667]
+            },
+            "policy": {
+              "commercial": [2582, 2584],
+              "floor": [726, 728],
+              "pilot": [0, 0],
+              "shops": [895, 897],
+              "street": [731, 733],
+              "vat": [664, 666]
+            }
+          },
+          "complete_by": null,
+          "direct": 14,
+          "manifest": 37045,
+          "observed": "2026-12-20T08:20:09.662652+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2573, 2582],
+              "floor": [719, 728],
+              "pilot": [0, 0],
+              "shops": [888, 897],
+              "street": [720, 729],
+              "vat": [658, 667]
+            },
+            "direct": {
+              "commercial": [2489, 2590],
+              "floor": [630, 731],
+              "pilot": [0, 0],
+              "shops": [798, 899],
+              "street": [633, 734],
+              "vat": [566, 667]
+            },
+            "policy": {
+              "commercial": [2580, 2581],
+              "floor": [727, 728],
+              "pilot": [0, 0],
+              "shops": [896, 897],
+              "street": [728, 729],
+              "vat": [665, 666]
+            }
+          },
+          "complete_by": null,
+          "direct": 38,
+          "manifest": 37045,
+          "observed": "2026-12-20T14:20:10.245333+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2576, 2585],
+              "floor": [718, 727],
+              "pilot": [0, 0],
+              "shops": [889, 898],
+              "street": [720, 729],
+              "vat": [659, 668]
+            },
+            "direct": {
+              "commercial": [2490, 2592],
+              "floor": [627, 729],
+              "pilot": [0, 0],
+              "shops": [798, 900],
+              "street": [632, 734],
+              "vat": [566, 668]
+            },
+            "policy": {
+              "commercial": [2583, 2584],
+              "floor": [726, 727],
+              "pilot": [0, 0],
+              "shops": [897, 898],
+              "street": [728, 729],
+              "vat": [666, 667]
+            }
+          },
+          "complete_by": null,
+          "direct": 31,
+          "manifest": 37056,
+          "observed": "2026-12-20T17:20:11.482996+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2575, 2585],
+              "floor": [717, 727],
+              "pilot": [0, 0],
+              "shops": [888, 898],
+              "street": [719, 729],
+              "vat": [658, 668]
+            },
+            "direct": {
+              "commercial": [2489, 2592],
+              "floor": [626, 729],
+              "pilot": [0, 0],
+              "shops": [797, 900],
+              "street": [631, 734],
+              "vat": [565, 668]
+            },
+            "policy": {
+              "commercial": [2582, 2584],
+              "floor": [725, 727],
+              "pilot": [0, 0],
+              "shops": [896, 898],
+              "street": [727, 729],
+              "vat": [665, 667]
+            }
+          },
+          "complete_by": null,
+          "direct": 52,
+          "manifest": 37099,
+          "observed": "2026-12-20T20:20:10.156757+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2574, 2585],
+              "floor": [716, 727],
+              "pilot": [0, 0],
+              "shops": [889, 900],
+              "street": [717, 728],
+              "vat": [657, 668]
+            },
+            "direct": {
+              "commercial": [2487, 2591],
+              "floor": [624, 728],
+              "pilot": [0, 0],
+              "shops": [797, 901],
+              "street": [629, 733],
+              "vat": [564, 668]
+            },
+            "policy": {
+              "commercial": [2575, 2585],
+              "floor": [717, 727],
+              "pilot": [0, 0],
+              "shops": [890, 900],
+              "street": [718, 728],
+              "vat": [658, 668]
+            }
+          },
+          "complete_by": null,
+          "direct": 18,
+          "manifest": 37059,
+          "observed": "2026-12-20T23:20:10.20145+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2575, 2585],
+              "floor": [717, 727],
+              "pilot": [0, 0],
+              "shops": [890, 900],
+              "street": [718, 728],
+              "vat": [658, 668]
+            },
+            "direct": {
+              "commercial": [2488, 2591],
+              "floor": [625, 728],
+              "pilot": [0, 0],
+              "shops": [798, 901],
+              "street": [630, 733],
+              "vat": [565, 668]
+            },
+            "policy": {
+              "commercial": [2576, 2585],
+              "floor": [718, 727],
+              "pilot": [0, 0],
+              "shops": [891, 900],
+              "street": [719, 728],
+              "vat": [659, 668]
+            }
+          },
+          "complete_by": null,
+          "direct": 0,
+          "manifest": 37060,
+          "observed": "2026-12-21T02:20:10.251903+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2572, 2580],
+              "floor": [719, 727],
+              "pilot": [0, 0],
+              "shops": [889, 897],
+              "street": [720, 728],
+              "vat": [657, 665]
+            },
+            "direct": {
+              "commercial": [2482, 2591],
+              "floor": [619, 728],
+              "pilot": [0, 0],
+              "shops": [792, 901],
+              "street": [624, 733],
+              "vat": [559, 668]
+            },
+            "policy": {
+              "commercial": [2573, 2580],
+              "floor": [720, 727],
+              "pilot": [0, 0],
+              "shops": [890, 897],
+              "street": [721, 728],
+              "vat": [658, 665]
+            }
+          },
+          "complete_by": null,
+          "direct": 9,
+          "manifest": 37061,
+          "observed": "2026-12-21T05:20:10.172691+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2589, 2591],
+              "floor": [726, 728],
+              "pilot": [0, 0],
+              "shops": [902, 904],
+              "street": [736, 738],
+              "vat": [669, 671]
+            },
+            "direct": {
+              "commercial": [2429, 2607],
+              "floor": [552, 730],
+              "pilot": [0, 0],
+              "shops": [730, 908],
+              "street": [565, 743],
+              "vat": [497, 675]
+            },
+            "policy": {
+              "commercial": [2590, 2591],
+              "floor": [727, 728],
+              "pilot": [0, 0],
+              "shops": [903, 904],
+              "street": [737, 738],
+              "vat": [670, 671]
+            }
+          },
+          "complete_by": null,
+          "direct": 279,
+          "manifest": 37147,
+          "observed": "2026-12-21T11:20:10.097528+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2587, 2589],
+              "floor": [727, 729],
+              "pilot": [0, 0],
+              "shops": [901, 903],
+              "street": [735, 737],
+              "vat": [670, 672]
+            },
+            "direct": {
+              "commercial": [2406, 2605],
+              "floor": [532, 731],
+              "pilot": [0, 0],
+              "shops": [709, 908],
+              "street": [540, 739],
+              "vat": [477, 676]
+            },
+            "policy": {
+              "commercial": [2588, 2589],
+              "floor": [728, 729],
+              "pilot": [0, 0],
+              "shops": [902, 903],
+              "street": [736, 737],
+              "vat": [671, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 186,
+          "manifest": 37216,
+          "observed": "2026-12-21T14:20:12.57834+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2589, 2591],
+              "floor": [727, 729],
+              "pilot": [0, 0],
+              "shops": [901, 903],
+              "street": [735, 737],
+              "vat": [671, 673]
+            },
+            "direct": {
+              "commercial": [2369, 2607],
+              "floor": [493, 731],
+              "pilot": [0, 0],
+              "shops": [670, 908],
+              "street": [501, 739],
+              "vat": [439, 677]
+            },
+            "policy": {
+              "commercial": [2590, 2591],
+              "floor": [728, 729],
+              "pilot": [0, 0],
+              "shops": [902, 903],
+              "street": [736, 737],
+              "vat": [672, 673]
+            }
+          },
+          "complete_by": null,
+          "direct": 65,
+          "manifest": 37215,
+          "observed": "2026-12-21T17:20:10.537195+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2591, 2594],
+              "floor": [727, 730],
+              "pilot": [0, 0],
+              "shops": [900, 903],
+              "street": [734, 737],
+              "vat": [670, 673]
+            },
+            "direct": {
+              "commercial": [2374, 2609],
+              "floor": [496, 731],
+              "pilot": [0, 0],
+              "shops": [673, 908],
+              "street": [504, 739],
+              "vat": [442, 677]
+            },
+            "policy": {
+              "commercial": [2592, 2594],
+              "floor": [728, 730],
+              "pilot": [0, 0],
+              "shops": [901, 903],
+              "street": [735, 737],
+              "vat": [671, 673]
+            }
+          },
+          "complete_by": null,
+          "direct": 63,
+          "manifest": 37251,
+          "observed": "2026-12-21T20:20:11.102374+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2575, 2590],
+              "floor": [716, 731],
+              "pilot": [0, 0],
+              "shops": [884, 899],
+              "street": [719, 734],
+              "vat": [657, 672]
+            },
+            "direct": {
+              "commercial": [2297, 2612],
+              "floor": [417, 732],
+              "pilot": [0, 0],
+              "shops": [594, 909],
+              "street": [423, 738],
+              "vat": [362, 677]
+            },
+            "policy": {
+              "commercial": [2575, 2590],
+              "floor": [716, 731],
+              "pilot": [0, 0],
+              "shops": [884, 899],
+              "street": [719, 734],
+              "vat": [657, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 22,
+          "manifest": 37148,
+          "observed": "2026-12-21T23:20:10.898786+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2575, 2590],
+              "floor": [716, 731],
+              "pilot": [0, 0],
+              "shops": [884, 899],
+              "street": [719, 734],
+              "vat": [657, 672]
+            },
+            "direct": {
+              "commercial": [2297, 2612],
+              "floor": [417, 732],
+              "pilot": [0, 0],
+              "shops": [594, 909],
+              "street": [423, 738],
+              "vat": [362, 677]
+            },
+            "policy": {
+              "commercial": [2575, 2590],
+              "floor": [716, 731],
+              "pilot": [0, 0],
+              "shops": [884, 899],
+              "street": [719, 734],
+              "vat": [657, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 0,
+          "manifest": 37148,
+          "observed": "2026-12-22T02:20:10.512189+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2580, 2591],
+              "floor": [720, 731],
+              "pilot": [0, 0],
+              "shops": [889, 900],
+              "street": [723, 734],
+              "vat": [660, 671]
+            },
+            "direct": {
+              "commercial": [2289, 2610],
+              "floor": [411, 732],
+              "pilot": [0, 0],
+              "shops": [587, 908],
+              "street": [417, 738],
+              "vat": [353, 674]
+            },
+            "policy": {
+              "commercial": [2580, 2591],
+              "floor": [720, 731],
+              "pilot": [0, 0],
+              "shops": [889, 900],
+              "street": [723, 734],
+              "vat": [660, 671]
+            }
+          },
+          "complete_by": null,
+          "direct": 16,
+          "manifest": 37147,
+          "observed": "2026-12-22T05:20:10.337916+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2587, 2593],
+              "floor": [725, 731],
+              "pilot": [0, 0],
+              "shops": [895, 901],
+              "street": [729, 735],
+              "vat": [666, 672]
+            },
+            "direct": {
+              "commercial": [2272, 2612],
+              "floor": [392, 732],
+              "pilot": [0, 0],
+              "shops": [569, 909],
+              "street": [399, 739],
+              "vat": [335, 675]
+            },
+            "policy": {
+              "commercial": [2587, 2593],
+              "floor": [725, 731],
+              "pilot": [0, 0],
+              "shops": [895, 901],
+              "street": [729, 735],
+              "vat": [666, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 51,
+          "manifest": 37157,
+          "observed": "2026-12-22T08:20:10.642837+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2592, 2594],
+              "floor": [730, 732],
+              "pilot": [0, 0],
+              "shops": [899, 901],
+              "street": [732, 734],
+              "vat": [671, 673]
+            },
+            "direct": {
+              "commercial": [2314, 2610],
+              "floor": [436, 732],
+              "pilot": [0, 0],
+              "shops": [614, 910],
+              "street": [442, 738],
+              "vat": [379, 675]
+            },
+            "policy": {
+              "commercial": [2592, 2594],
+              "floor": [730, 732],
+              "pilot": [0, 0],
+              "shops": [899, 901],
+              "street": [732, 734],
+              "vat": [671, 673]
+            }
+          },
+          "complete_by": null,
+          "direct": 143,
+          "manifest": 37188,
+          "observed": "2026-12-22T11:20:11.261126+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2595, 2595],
+              "floor": [732, 732],
+              "pilot": [0, 0],
+              "shops": [902, 902],
+              "street": [734, 734],
+              "vat": [673, 673]
+            },
+            "direct": {
+              "commercial": [2250, 2612],
+              "floor": [370, 732],
+              "pilot": [0, 0],
+              "shops": [550, 912],
+              "street": [377, 739],
+              "vat": [313, 675]
+            },
+            "policy": {
+              "commercial": [2595, 2595],
+              "floor": [732, 732],
+              "pilot": [0, 0],
+              "shops": [902, 902],
+              "street": [734, 734],
+              "vat": [673, 673]
+            }
+          },
+          "complete_by": "checkpoint",
+          "direct": 127,
+          "manifest": 37193,
+          "observed": "2026-12-22T14:20:11.281731+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2586, 2594],
+              "floor": [726, 734],
+              "pilot": [0, 0],
+              "shops": [895, 903],
+              "street": [726, 734],
+              "vat": [664, 672]
+            },
+            "direct": {
+              "commercial": [2299, 2609],
+              "floor": [428, 738],
+              "pilot": [0, 0],
+              "shops": [596, 906],
+              "street": [430, 740],
+              "vat": [365, 675]
+            },
+            "policy": {
+              "commercial": [2586, 2594],
+              "floor": [726, 734],
+              "pilot": [0, 0],
+              "shops": [895, 903],
+              "street": [726, 734],
+              "vat": [664, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 194,
+          "manifest": 37152,
+          "observed": "2026-12-23T08:20:09.258798+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2588, 2595],
+              "floor": [727, 734],
+              "pilot": [0, 0],
+              "shops": [896, 903],
+              "street": [727, 734],
+              "vat": [665, 672]
+            },
+            "direct": {
+              "commercial": [2292, 2610],
+              "floor": [420, 738],
+              "pilot": [0, 0],
+              "shops": [588, 906],
+              "street": [422, 740],
+              "vat": [357, 675]
+            },
+            "policy": {
+              "commercial": [2588, 2595],
+              "floor": [727, 734],
+              "pilot": [0, 0],
+              "shops": [896, 903],
+              "street": [727, 734],
+              "vat": [665, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 85,
+          "manifest": 37158,
+          "observed": "2026-12-23T11:20:10.667984+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2590, 2597],
+              "floor": [729, 736],
+              "pilot": [0, 0],
+              "shops": [896, 903],
+              "street": [727, 734],
+              "vat": [665, 672]
+            },
+            "direct": {
+              "commercial": [2315, 2610],
+              "floor": [445, 740],
+              "pilot": [0, 0],
+              "shops": [610, 905],
+              "street": [445, 740],
+              "vat": [380, 675]
+            },
+            "policy": {
+              "commercial": [2590, 2597],
+              "floor": [729, 736],
+              "pilot": [0, 0],
+              "shops": [896, 903],
+              "street": [727, 734],
+              "vat": [665, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 66,
+          "manifest": 37179,
+          "observed": "2026-12-23T14:20:10.236578+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2594, 2601],
+              "floor": [728, 735],
+              "pilot": [0, 0],
+              "shops": [898, 905],
+              "street": [727, 734],
+              "vat": [666, 673]
+            },
+            "direct": {
+              "commercial": [2363, 2615],
+              "floor": [489, 741],
+              "pilot": [0, 0],
+              "shops": [654, 906],
+              "street": [487, 739],
+              "vat": [424, 676]
+            },
+            "policy": {
+              "commercial": [2594, 2601],
+              "floor": [728, 735],
+              "pilot": [0, 0],
+              "shops": [898, 905],
+              "street": [727, 734],
+              "vat": [666, 673]
+            }
+          },
+          "complete_by": null,
+          "direct": 132,
+          "manifest": 37268,
+          "observed": "2026-12-23T17:20:09.132799+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2598, 2604],
+              "floor": [731, 737],
+              "pilot": [0, 0],
+              "shops": [900, 906],
+              "street": [728, 734],
+              "vat": [667, 673]
+            },
+            "direct": {
+              "commercial": [2512, 2618],
+              "floor": [701, 743],
+              "pilot": [0, 0],
+              "shops": [876, 907],
+              "street": [705, 739],
+              "vat": [660, 676]
+            },
+            "policy": {
+              "commercial": [2604, 2604],
+              "floor": [737, 737],
+              "pilot": [0, 0],
+              "shops": [906, 906],
+              "street": [734, 734],
+              "vat": [673, 673]
+            }
+          },
+          "complete_by": "policy",
+          "direct": 36479,
+          "manifest": 37277,
+          "observed": "2026-12-23T20:20:10.479022+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2573, 2599],
+              "floor": [711, 737],
+              "pilot": [0, 0],
+              "shops": [878, 904],
+              "street": [706, 732],
+              "vat": [646, 672]
+            },
+            "direct": {
+              "commercial": [2245, 2620],
+              "floor": [368, 743],
+              "pilot": [0, 0],
+              "shops": [533, 908],
+              "street": [365, 740],
+              "vat": [301, 676]
+            },
+            "policy": {
+              "commercial": [2590, 2598],
+              "floor": [729, 737],
+              "pilot": [0, 0],
+              "shops": [895, 903],
+              "street": [724, 732],
+              "vat": [664, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 34,
+          "manifest": 37175,
+          "observed": "2026-12-23T23:20:10.306547+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2573, 2599],
+              "floor": [711, 737],
+              "pilot": [0, 0],
+              "shops": [878, 904],
+              "street": [706, 732],
+              "vat": [646, 672]
+            },
+            "direct": {
+              "commercial": [2244, 2620],
+              "floor": [367, 743],
+              "pilot": [0, 0],
+              "shops": [532, 908],
+              "street": [364, 740],
+              "vat": [300, 676]
+            },
+            "policy": {
+              "commercial": [2590, 2598],
+              "floor": [729, 737],
+              "pilot": [0, 0],
+              "shops": [895, 903],
+              "street": [724, 732],
+              "vat": [664, 672]
+            }
+          },
+          "complete_by": null,
+          "direct": 4,
+          "manifest": 37174,
+          "observed": "2026-12-24T02:20:10.519267+00:00"
+        },
+        {
+          "bounds": {
+            "clocks": {
+              "commercial": [2569, 2593],
+              "floor": [710, 734],
+              "pilot": [0, 0],
+              "shops": [878, 902],
+              "street": [708, 732],
+              "vat": [645, 669]
+            },
+            "direct": {
+              "commercial": [2227, 2620],
+              "floor": [350, 743],
+              "pilot": [0, 0],
+              "shops": [515, 908],
+              "street": [347, 740],
+              "vat": [283, 676]
+            },
+            "policy": {
+              "commercial": [2586, 2592],
+              "floor": [728, 734],
+              "pilot": [0, 0],
+              "shops": [895, 901],
+              "street": [726, 732],
+              "vat": [663, 669]
+            }
+          },
+          "complete_by": null,
+          "direct": 126,
+          "manifest": 37159,
+          "observed": "2026-12-24T08:20:09.210203+00:00"
+        }
+      ],
+      "incomplete_scans": {
+        "checkpoint": {"commercial_confirmed": 5231, "commercial_range_width_sum": 5784, "complete": 1, "confirmed": 75398, "expected": 1076942, "scans": 29, "unknown_ids": 1007484, "unknown_misses": 5940, "widest_commercial_range": 393},
+        "clocks": {"commercial_confirmed": 7857, "commercial_range_width_sum": 268, "complete": 2, "confirmed": 113132, "expected": 1076942, "scans": 29, "unknown_ids": 964078, "unknown_misses": 268, "widest_commercial_range": 26},
+        "direct": {"commercial_confirmed": 2639, "commercial_range_width_sum": 6146, "complete": 0, "confirmed": 38332, "expected": 1076942, "scans": 29, "unknown_ids": 1044912, "unknown_misses": 6302, "widest_commercial_range": 393},
+        "policy": {"commercial_confirmed": 7949, "commercial_range_width_sum": 145, "complete": 3, "confirmed": 113930, "expected": 1076942, "scans": 29, "unknown_ids": 963157, "unknown_misses": 145, "widest_commercial_range": 15}
+      },
+      "masked_scans": {
+        "checkpoint": {
+          "commercial_confirmed": 2795,
+          "commercial_coverage": 0.0247,
+          "commercial_expected": 113159,
+          "commercial_extras_if_all_used": 490,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 1,
+          "confirmed": 40740,
+          "correct_exclusions": 1292,
+          "coverage": 0.025052,
+          "expected": 1626219,
+          "extras_if_all_used": 5573,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 43,
+          "interval_misses": 0,
+          "intervals": 264,
+          "precision": 1.0,
+          "scans": 44
+        },
+        "clocks": {
+          "commercial_confirmed": 2847,
+          "commercial_coverage": 0.025159,
+          "commercial_expected": 113159,
+          "commercial_extras_if_all_used": 53,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 1,
+          "confirmed": 41522,
+          "correct_exclusions": 6499,
+          "coverage": 0.025533,
+          "expected": 1626219,
+          "extras_if_all_used": 366,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 43,
+          "interval_misses": 0,
+          "intervals": 264,
+          "precision": 1.0,
+          "scans": 44
+        },
+        "direct": {
+          "commercial_confirmed": 257,
+          "commercial_coverage": 0.002271,
+          "commercial_expected": 113159,
+          "commercial_extras_if_all_used": 509,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 0,
+          "confirmed": 4365,
+          "correct_exclusions": 920,
+          "coverage": 0.002684,
+          "expected": 1626219,
+          "extras_if_all_used": 5945,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 0,
+          "interior_scans": 43,
+          "interval_misses": 0,
+          "intervals": 264,
+          "precision": 1.0,
+          "scans": 44
+        },
+        "policy": {
+          "commercial_confirmed": 28409,
+          "commercial_coverage": 0.251054,
+          "commercial_expected": 113159,
+          "commercial_extras_if_all_used": 9,
+          "commercial_false_exclusions": 0,
+          "commercial_false_inclusions": 0,
+          "complete": 11,
+          "confirmed": 408783,
+          "correct_exclusions": 6746,
+          "coverage": 0.25137,
+          "expected": 1626219,
+          "extras_if_all_used": 119,
+          "false_exclusions": 0,
+          "false_inclusions": 0,
+          "interior_complete": 10,
+          "interior_scans": 43,
+          "interval_misses": 0,
+          "intervals": 264,
+          "precision": 1.0,
+          "scans": 44
+        }
+      },
+      "scans": 74
+    }
+  }
+}

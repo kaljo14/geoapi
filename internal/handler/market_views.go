@@ -162,8 +162,7 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 
 	if !sale && view != "comparables" && os.Getenv("CADASTRE_ENABLED") == "1" && q.Get("cadastre") == "1" {
 		// The cadastre view aggregates candidate buildings. Resolve only selected cards.
-		query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", `(SELECT rm.resolution FROM rental_map rm
-		  WHERE rm.source=p.source AND rm.external_id=p.external_id AND p.lifecycle='active')`)
+		query = strings.ReplaceAll(query, "NULL::jsonb /* card resolution */", rentalCardResolution)
 	}
 
 	// Whole-history analytics can exceed the normal map budget on the Pi.
@@ -178,7 +177,13 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 	var body []byte
 	acquireStarted := time.Now()
 	var poolWait time.Duration
-	err = pgx.BeginTxFunc(ctx, pool, pgx.TxOptions{AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
+	pinCheck := !oblast && strings.Contains(query, "@pinIssues")
+	options := pgx.TxOptions{AccessMode: pgx.ReadOnly}
+	if pinCheck {
+		// Do not apply a rejection from one observation to a later page.
+		options.IsoLevel = pgx.RepeatableRead
+	}
+	err = pgx.BeginTxFunc(ctx, pool, options, func(tx pgx.Tx) error {
 		poolWait = time.Since(acquireStarted)
 		if _, err := tx.Exec(ctx, "SELECT set_config('max_parallel_workers_per_gather','0',true), set_config('statement_timeout',$1,true), set_config('jit','off',true)", statementLimit); err != nil {
 			return err
@@ -204,6 +209,13 @@ func readMarketView(w http.ResponseWriter, r *http.Request, pool *pgxpool.Pool, 
 			if _, err := tx.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'"); err != nil {
 				return err
 			}
+		}
+		if pinCheck {
+			rejected, err := commercialPinIssues(ctx, tx, args)
+			if err != nil {
+				return err
+			}
+			args["pinIssues"] = rejected
 		}
 		return tx.QueryRow(ctx, query, args).Scan(&body)
 	})
@@ -233,6 +245,41 @@ func marketType(kind string) string {
 		return "Houses"
 	}
 	return kind
+}
+
+// Decode direct and saved areas identically. JSON null normally decodes
+// to float64(0), and a short saved ring used to silently match the city.
+type marketPolygon [][2]float64
+
+func (polygon *marketPolygon) UnmarshalJSON(input []byte) error {
+	var raw [][]*float64
+	invalid := errors.New("invalid search polygon")
+	if err := json.Unmarshal(input, &raw); err != nil || len(raw) > 200 {
+		return invalid
+	}
+	points := make(marketPolygon, 0, len(raw))
+	var first, second [2]float64
+	hasArea := false
+	for i, v := range raw {
+		if len(v) != 2 || v[0] == nil || v[1] == nil || math.Abs(*v[0]) > 180 || math.Abs(*v[1]) > 90 {
+			return invalid
+		}
+		pt := [2]float64{*v[0], *v[1]}
+		switch {
+		case i == 0:
+			first, second = pt, pt
+		case first == second:
+			second = pt
+		case (pt[0]-first[0])*(second[1]-first[1]) != (pt[1]-first[1])*(second[0]-first[0]):
+			hasArea = true
+		}
+		points = append(points, pt)
+	}
+	if len(points) > 0 && !hasArea {
+		return invalid
+	}
+	*polygon = points
+	return nil
 }
 
 func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
@@ -346,20 +393,15 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 
 	var polygon *string
 	if raw := q.Get("polygon"); raw != "" {
-		var vertices [][]float64
-		if len(raw) > 8192 || json.Unmarshal([]byte(raw), &vertices) != nil || len(vertices) < 3 || len(vertices) > 200 {
+		var vertices marketPolygon
+		if len(raw) > 8192 || json.Unmarshal([]byte(raw), &vertices) != nil || len(vertices) < 3 {
 			return nil, invalid
-		}
-		for _, v := range vertices {
-			if len(v) != 2 || v[0] < -180 || v[0] > 180 || v[1] < -90 || v[1] > 90 {
-				return nil, invalid
-			}
 		}
 		vertices = append(vertices, vertices[0])
 		shape, _ := json.Marshal(struct {
-			Type        string        `json:"type"`
-			Coordinates [][][]float64 `json:"coordinates"`
-		}{"Polygon", [][][]float64{vertices}})
+			Type        string          `json:"type"`
+			Coordinates []marketPolygon `json:"coordinates"`
+		}{"Polygon", []marketPolygon{vertices}})
 		encoded := string(shape)
 		polygon = &encoded
 	}
@@ -427,19 +469,19 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		}
 	}
 	type savedFilter struct {
-		Polygon  [][]float64 `json:"polygon"`
-		Source   string      `json:"source"`
-		Type     string      `json:"type"`
-		District string      `json:"district"`
-		Location string      `json:"location"`
-		Query    string      `json:"query"`
-		Max      *float64    `json:"max"`
-		Min      *float64    `json:"min"`
-		Rate     *float64    `json:"rate"`
-		MinPrice *float64    `json:"min_price"`
-		MaxArea  *float64    `json:"max_area"`
-		MinRate  *float64    `json:"min_rate"`
-		VAT      string      `json:"vat"`
+		Polygon  marketPolygon `json:"polygon"`
+		Source   string        `json:"source"`
+		Type     string        `json:"type"`
+		District string        `json:"district"`
+		Location string        `json:"location"`
+		Query    string        `json:"query"`
+		Max      *float64      `json:"max"`
+		Min      *float64      `json:"min"`
+		Rate     *float64      `json:"rate"`
+		MinPrice *float64      `json:"min_price"`
+		MaxArea  *float64      `json:"max_area"`
+		MinRate  *float64      `json:"min_rate"`
+		VAT      string        `json:"vat"`
 	}
 	searches := []savedFilter{}
 	if raw := q.Get("searches"); raw != "" {
@@ -464,14 +506,6 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		} else {
 			searches[i].District = cityName(saved.District)
 			searches[i].Query = marketType(cityName(saved.Query))
-		}
-		if len(saved.Polygon) > 200 {
-			return nil, invalid
-		}
-		for _, point := range saved.Polygon {
-			if len(point) != 2 || point[0] < -180 || point[0] > 180 || point[1] < -90 || point[1] > 90 {
-				return nil, invalid
-			}
 		}
 	}
 	if len(searchTypes) != len(searches) {
@@ -501,8 +535,8 @@ func marketParams(q url.Values, sale bool) (pgx.NamedArgs, error) {
 		"askingDue": due, "sale": sale,
 		"beforeDay":   q.Get("before_day"),
 		"poolHistory": q.Get("pool") == "1" && source == "",
-		"aliases":     aliases,
-		"sources":     sources, "source": source, "view": view, "limit": limit,
+		"aliases":     aliases, "pinIssues": "{}",
+		"sources": sources, "source": source, "view": view, "limit": limit,
 		"from": from, "through": through, "afterTime": afterTime, "afterID": afterID,
 		"publishedFrom": publishedFrom, "publishedThrough": publishedThrough,
 		"afterSource": q.Get("after_source"), "afterOffer": q.Get("after_offer"),

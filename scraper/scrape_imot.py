@@ -1,7 +1,6 @@
 """Public Imot.bg Sofia listings. The similarly named imoti.bg is a different portal."""
 import argparse
 import hashlib
-import json
 import os
 from pathlib import Path
 import re
@@ -9,12 +8,15 @@ import sys
 from dataclasses import asdict
 from datetime import datetime, timezone
 from decimal import Decimal
+from enum import IntEnum
 from urllib.parse import urlencode, urlsplit
 
 import httpx
 import recovery
 from lxml import html
 import scrape_address as common
+from commercial_detail import identity as commercial_identity, whole
+from listing_fields import floor_value, vat_value
 
 ROOT = "https://www.imot.bg"
 SALE = ROOT + "/obiavi/prodazhbi/grad-sofiya"
@@ -44,6 +46,30 @@ def index(body, base):
     return districts
 
 
+_LEVEL = re.compile(
+    r"(?:-?[0-9]{1,2}-(?:ви|ри|ти|ми|и) ет\.(?: от [1-9][0-9]{0,2})?"
+    r"|(?:партер|сутерен) от [1-9][0-9]{0,2})", re.I)
+_LOCATION = re.compile(r'(?:ул|бул|пл|бл)\.\s*[а-яa-z0-9 .„“”"\-]{1,65}', re.I)
+
+
+def commercial_floor(details):
+    """Only the fixed card slots before the description, never an arbitrary mention."""
+    parts = details.split(", ", 4)
+    if not re.fullmatch(r"[0-9]+(?:[.,][0-9]+)?\s*кв\.м", parts[0]):
+        return None
+    fields = parts[1:]
+    if fields and _LOCATION.fullmatch(fields[0]):
+        fields = fields[1:]
+    if not fields or not _LEVEL.fullmatch(fields[0]):
+        return None
+    if len(fields) > 1 and re.match(
+            r"(?:(?:и|или|\+)\s+)?(?:партер|сутерен|полусутерен|мазе|(?:[0-9]+|две|три|четири) "
+            r"(?:нива|етажа)|(?:-?[0-9]+(?:-[а-я]+)?|първи|втори|трети) ет(?:аж|\.)|второ ниво)",
+            fields[1], re.I):
+        return None
+    return floor_value(fields[0])
+
+
 def card(node, *, oblast=False):
     a, = node.xpath('.//a[contains(@class,"title")]/location/..')
     price, = node.xpath('.//div[starts-with(@class,"price")]')
@@ -58,10 +84,18 @@ def card(node, *, oblast=False):
         if decares:
             area = str(Decimal(decares[1].replace(",", ".")) * 1000)
     floor = re.search(r', (-?\d{1,2})-[а-я]+ ет\.', details[:85])
+    level = int(floor[1]) if floor else None
+    if commercial_identity("https:" + a.get("href", "")):
+        saved = level
+        level = commercial_floor(details) if whole(info) else None
+        # A newly readable level may improve coverage but must never
+        # make two previously distinct ads eligible for repost grouping.
+        if level != saved:
+            signature = None
     photos = node.xpath('.//img[@class="pic" or ancestor::div[@class="photo"]]/@src | .//div[@class="photo"]//img/@data-src')
     return dict(code=node.get('id')[3:], url=a.get('href'), title=a.text.strip(),
                 district=text(a.find('location')), price=text(price), area=area,
-                floor=int(floor[1]) if floor else None, photos=photos,
+                floor=level, photos=photos,
                 signature=signature)
 
 
@@ -76,6 +110,42 @@ class RentalCountMismatch(CatalogueMoved):
         super().__init__(message)
         self.total = total
         self.visible = {row['code'] for row in rows}
+
+
+class Failure(IntEnum):
+    """Fixed process exit codes consumed only by the city Imot collector."""
+
+    ACCESS = 40
+    THROTTLED = 41
+    FETCH = 42
+    MOVED = 43
+    COVERAGE = 44
+    PRICE = 45
+    SCOPE = 46
+    FORMAT = 47
+
+
+def failure_code(error):
+    # Never use a URL, page fragment or listing identifier as a run status.
+    message = str(error)
+    if isinstance(error, CatalogueMoved):
+        return Failure.MOVED
+    if message in ("challenge page", "access denied by policy", "HTTP 401", "HTTP 403"):
+        return Failure.ACCESS
+    if message == "HTTP 429" or (isinstance(error, recovery.Recoverable) and message.endswith(" HTTP 429")):
+        return Failure.THROTTLED
+    if isinstance(error, (httpx.HTTPError, recovery.Recoverable)) or message.startswith(
+            ("HTTP ", "retry deferred", "invalid Retry-After")):
+        return Failure.FETCH
+    if message.startswith("unknown Imot price "):
+        return Failure.PRICE
+    if message.startswith(("wrong Imot canonical ", "wrong Imot listing scope ", "wrong Imot area range ",
+                           "missing Imot area filter")):
+        return Failure.SCOPE
+    if message.startswith(("incomplete Imot ", "Imot district ", "conflicting Imot ID ", "wrong Imot card count ",
+                           "unresolved Imot cap ", "empty Imot district ", "truncated Imot page ", "repeated Imot page ")):
+        return Failure.COVERAGE
+    return Failure.FORMAT
 
 
 def page_data(body, url):
@@ -181,9 +251,13 @@ def adapt(item, observed, sale, *, oblast=False):
     kind = TYPES.get(kind, kind.capitalize())
     value = item['price']
     vat = 'unknown'
-    for suffix, flag in [(' Цената е без ДДС', 'excluded'), (' Цената е с ДДС', 'included')]:
-        if value.endswith(suffix):
-            value, vat = value.removesuffix(suffix), flag
+    if m := re.fullmatch(r'(Цена при запитване|[0-9 ,.]+ [€$]) (.+)', value):
+        treatment = vat_value(m[2])
+        if treatment:
+            value = m[1]
+            # v1 cannot express "VAT not charged". Detail evidence can.
+            if treatment in ('included', 'excluded'):
+                vat = treatment
     price = usd = None
     if value != 'Цена при запитване':
         match = re.fullmatch(r'([0-9]+(?: [0-9]{3})*(?:[.,][0-9]{1,2})?) ([€$])', value)
@@ -318,7 +392,10 @@ def collect(districts, load, observed, sale, refresh=None, *, oblast=False, refr
             continue
         terms = (row['neighborhood'].casefold(), row['property_type'], row['area_sqm'],
                  row['price_eur'], row['vat'], row['floor'], signatures[key])
-        if signatures[key] and row['price_eur'] and row['area_sqm'] and row['floor'] is not None:
+        # A newly recovered ground/basement value must not qualify a pair
+        # of otherwise similar commercial listings for automatic grouping.
+        eligible = row['floor'] is not None and (row['floor'] > 0 or not commercial_identity(row['url']))
+        if signatures[key] and row['price_eur'] and row['area_sqm'] and eligible:
             if terms in fingerprints:
                 seen[fingerprints[terms]].setdefault('reposts', []).append(row['url'])
                 print(f"Imot duplicate {key} kept {fingerprints[terms]}", file=sys.stderr)
@@ -367,4 +444,9 @@ if __name__ == "__main__":
             reader = common.Reader(client, root=ROOT, encoding='cp1251', sales=args.sale)
             return live(reader.fetch, args.sale, directory or (Path(cache) if cache else None))
 
-        common.emit(recovery.collect(run, "imot_sale") if args.sale else run(None))
+        try:
+            common.emit(recovery.collect(run, "imot_sale") if args.sale else run(None))
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError, ArithmeticError, httpx.HTTPError) as exc:
+            code = failure_code(exc)
+            print("Imot collection rejected", code.name, file=sys.stderr)
+            raise SystemExit(int(code)) from None

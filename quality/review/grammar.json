@@ -1,0 +1,336 @@
+[
+  {
+    "case": 1,
+    "type": "Пром. помещение",
+    "windows": [
+      "_ _ _ END SUBJECT IS @BASE WITH _ _ _ _ AND"
+    ]
+  },
+  {
+    "case": 2,
+    "type": "Shop",
+    "windows": [
+      "_ _ END RETAIL IS ON @G_ADJ FLOOR SEP IS _ _ _",
+      "_ END RETAIL IS ON G_ADJ @FLOOR SEP IS _ _ _ ON",
+      "_ _ CLAIM AND ON MORE @BASE OTHER END _ SEP _ _"
+    ]
+  },
+  {
+    "case": 3,
+    "type": "Shop",
+    "windows": [
+      "AREA END AREA SEP LOCATED ON @G_ADJ FLOOR WITH _ PART AND _",
+      "END AREA SEP LOCATED ON G_ADJ @FLOOR WITH _ PART AND _ _"
+    ]
+  },
+  {
+    "case": 4,
+    "type": "Shop",
+    "windows": [
+      "AREA END AREA SEP LOCATED ON @G_ADJ FLOOR WITH _ PART AND _",
+      "END AREA SEP LOCATED ON G_ADJ @FLOOR WITH _ PART AND _ _"
+    ]
+  },
+  {
+    "case": 5,
+    "type": "Shop",
+    "windows": [
+      "AREA END AREA SEP LOCATED ON @G_ADJ FLOOR IN _ _ BUILDING TO",
+      "END AREA SEP LOCATED ON G_ADJ @FLOOR IN _ _ BUILDING TO N"
+    ]
+  },
+  {
+    "case": 6,
+    "type": "Shop",
+    "windows": [
+      "_ _ _ _ IS AND @STOREYS BASE OTHER IN BUILDING SEP AND",
+      "_ _ _ IS AND STOREYS @BASE OTHER IN BUILDING SEP AND _"
+    ]
+  },
+  {
+    "case": 7,
+    "type": "Shop",
+    "windows": [
+      "N SEP _ IS TO N @STOREYS SEP TO _ N BASE SEP",
+      "N STOREYS SEP TO _ N @BASE SEP WITH _ _ PART TO"
+    ]
+  },
+  {
+    "case": 8,
+    "type": "Shop",
+    "windows": [
+      "_ AND _ LOCATED SEP MORE @STOREYS _ _ END AREA END _",
+      "_ _ _ AND ON MORE @STOREYS PART _ _ _ _ _"
+    ]
+  },
+  {
+    "case": 9,
+    "type": "Търговски комплекс",
+    "windows": [
+      "_ END SUBJECT LOCATED _ _ @STOREYS BUILDING WITH _ _ SEP _"
+    ]
+  },
+  {
+    "case": 10,
+    "type": "Shop",
+    "windows": [
+      "BUILDING _ SEP IN _ ON @G_ADJ FLOOR IS _ N RETAIL END",
+      "_ SEP IN _ ON G_ADJ @FLOOR IS _ N RETAIL END SUBJECT"
+    ]
+  },
+  {
+    "case": 11,
+    "type": "Shop",
+    "windows": [
+      "WITH _ AND _ _ END @G END _ ON REFERENCE END _"
+    ]
+  },
+  {
+    "case": 12,
+    "type": "Shop",
+    "windows": [
+      "_ CLAIM SUBJECT SEP LOCATED ON @HALF FLOOR WITH _ _ SEP PART",
+      "CLAIM SUBJECT SEP LOCATED ON HALF @FLOOR WITH _ _ SEP PART ON"
+    ]
+  },
+  {
+    "case": 13,
+    "type": "Склад",
+    "windows": [
+      "N AREA END AREA END ON @G SEP N AREA END AREA END"
+    ]
+  },
+  {
+    "case": 14,
+    "type": "Shop",
+    "windows": [
+      "SEP _ SUBJECT SEP LOCATED ON @G_ADJ LEVEL IN AREA END _ N"
+    ]
+  },
+  {
+    "case": 15,
+    "type": "Shop",
+    "windows": [
+      "BUILDING SEP SUBJECT IS LOCATED ON @G_ADJ FLOOR END _ SEP OFFICE LOCATED",
+      "SEP SUBJECT IS LOCATED ON G_ADJ @FLOOR END _ SEP OFFICE LOCATED WITH"
+    ]
+  },
+  {
+    "case": 16,
+    "type": "Shop",
+    "windows": [
+      "_ _ END SUBJECT IS ON @G_ADJ FLOOR SEP WITH _ TO _",
+      "_ END SUBJECT IS ON G_ADJ @FLOOR SEP WITH _ TO _ SEP"
+    ]
+  },
+  {
+    "case": 17,
+    "type": "Shop",
+    "windows": [
+      "_ _ ON _ _ END @G_ADJ FLOOR N AREA END AREA SEP",
+      "_ ON _ _ END G_ADJ @FLOOR N AREA END AREA SEP _"
+    ]
+  },
+  {
+    "case": 18,
+    "type": "Shop",
+    "windows": [
+      "REFERENCE END _ END SUBJECT LOCATED @G_ADJ SUBJECT WITH PART TO N AREA",
+      "_ END _ _ SUBJECT END @G_ADJ FLOOR WITH _ PART END PART",
+      "END _ _ SUBJECT END G_ADJ @FLOOR WITH _ PART END PART TO"
+    ]
+  },
+  {
+    "case": 19,
+    "type": "Склад",
+    "windows": [
+      "_ _ SEP LOCATED IN _ @BASE BUILDING N AND N SEP _"
+    ]
+  },
+  {
+    "case": 20,
+    "type": "Shop",
+    "windows": [
+      "AREA END AREA AND IS ON @G_ADJ LEVEL SEP _ IN BASE IS",
+      "ON G_ADJ LEVEL SEP _ IN @BASE IS LOCATED STORAGE WITH PART N"
+    ]
+  },
+  {
+    "case": 21,
+    "type": "Склад",
+    "windows": [
+      "TO _ END AREA BUILDING SEP @STOREYS SEP _ IS _ AND IN"
+    ]
+  },
+  {
+    "case": 22,
+    "type": "Склад",
+    "windows": [
+      "AREA END SEP _ IS IN @BASE ON BUILDING SEP ON _ SEP",
+      "N SEP _ SEP _ SEP @BASE N SEP BASE N SEP BASE",
+      "SEP _ SEP BASE N SEP @BASE N SEP BASE N SEP BASE",
+      "BASE N SEP BASE N SEP @BASE N SEP BASE N AND REFERENCE",
+      "BASE N SEP BASE N SEP @BASE N AND REFERENCE END _ SEP",
+      "BUILDING WITH _ _ SEP WITH @BASE OTHER SEP _ IN _ ON"
+    ]
+  },
+  {
+    "case": 23,
+    "type": "Търговски комплекс",
+    "windows": [
+      "_ _ N END _ SEP @STOREYS _ BUILDING WITH _ N END",
+      "END _ _ N END _ @STOREYS N SEP _ SEP BUILDING _"
+    ]
+  },
+  {
+    "case": 24,
+    "type": "Търговски комплекс",
+    "windows": [
+      "SEP _ WITH BUILDING ON MORE @STOREYS WITH _ N END N END",
+      "SEP _ WITH BUILDING ON _ @FLOOR AND BASE WITH _ N END",
+      "WITH BUILDING ON _ FLOOR AND @BASE WITH _ N END N END"
+    ]
+  },
+  {
+    "case": 25,
+    "type": "Заведение",
+    "windows": [
+      "END SUBJECT IS LOCATED ON _ @BASE AND _ G_ADJ LEVEL IN BUILDING",
+      "LOCATED ON _ BASE AND _ @G_ADJ LEVEL IN BUILDING TO N _",
+      "_ IS WITH _ _ _ @BASE LEVEL PART TO N END N",
+      "AREA END AREA SEP _ ON @G _ OFFICE WITH PART N END",
+      "SUBJECT IS _ _ SEP ONE @BASE LEVEL _ SEP N END N",
+      "END N AREA SEP _ _ @BASE LEVEL _ SEP N END N",
+      "OFFICE SEP _ AND STORAGE _ @BASE LEVEL _ SEP N END N",
+      "MORE _ AND _ SEP STORAGE @G SEP OFFICE SUBJECT _ _ WITH"
+    ]
+  },
+  {
+    "case": 26,
+    "type": "Стоматологичен кабинет",
+    "windows": [
+      "AND _ SEP _ SUBJECT ON @G_ADJ LEVEL WITH PART N AREA SEP",
+      "LEVEL WITH PART N AREA SEP @BASE N AREA END SUBJECT IS _"
+    ]
+  },
+  {
+    "case": 27,
+    "type": "Склад",
+    "windows": [
+      "CLAIM ON _ _ N QUALIFIER @BASE OTHER IN AREA END _ _",
+      "END CLAIM _ N OTHER IN @BASE ON BUILDING END _ _ _"
+    ]
+  },
+  {
+    "case": 28,
+    "type": "Shop",
+    "windows": [
+      "IS TO SEP _ SEP _ @FLOOR ON _ N SEP N AREA",
+      "AREA END AREA END SEP _ @STOREYS SEP N END _ SEP SEP"
+    ]
+  },
+  {
+    "case": 29,
+    "type": "Shop",
+    "windows": [
+      "N SEP _ IS TO N @STOREYS SEP TO _ N BASE SEP",
+      "N STOREYS SEP TO _ N @BASE SEP WITH _ _ PART TO",
+      "AREA END AREA END SEP _ @STOREYS SEP N AND IS LOCATED IN"
+    ]
+  },
+  {
+    "case": 30,
+    "type": "Пром. помещение",
+    "windows": [
+      "N SEP N _ _ SEP @G _ AND _ SEP N SEP",
+      "_ N SEP N _ _ @FLOOR SEP N SEP N _ SEP",
+      "_ N SEP N _ _ @FLOOR SEP N SEP N _ SEP"
+    ]
+  },
+  {
+    "case": 31,
+    "type": "Shop",
+    "windows": [
+      "IS _ ON MORE LEVEL SEP @G _ SUBJECT N AREA END AREA",
+      "N AREA END AREA AND ON @BASE LEVEL SEP _ _ _ SUBJECT"
+    ]
+  },
+  {
+    "case": 32,
+    "type": "Пром. помещение",
+    "windows": [
+      "_ WITH _ _ WITH N @STOREYS _ _ SEP N AREA AREA"
+    ]
+  },
+  {
+    "case": 33,
+    "type": "Склад",
+    "windows": [
+      "_ N @FLOOR END BUILDING WITH _ _ AND",
+      "_ IN _ _ END SEP @FLOOR SEP N _ IS TO SEP",
+      "_ AND _ OTHER END SEP @FLOOR N _ IS TO SEP MORE",
+      "PART SEP _ OTHER END SEP @FLOOR N _ IS TO SEP _",
+      "SEP _ OTHER END SEP SEP @FLOOR N _ IS TO SEP _",
+      "_ SEP _ _ END SEP @FLOOR N _ IS TO SEP IN"
+    ]
+  },
+  {
+    "case": 34,
+    "type": "Склад",
+    "windows": [
+      "SEP _ SEP _ _ AND @STOREYS OR _ STORAGE ON _ AND"
+    ]
+  },
+  {
+    "case": 35,
+    "type": "Office",
+    "windows": [
+      "_ ON OFFICE SEP LOCATED ON @BASE LEVEL IN _ BUILDING IN AREA"
+    ]
+  },
+  {
+    "case": 36,
+    "type": "Склад",
+    "windows": [
+      "AREA END AREA SEP LOCATED ON @G_ADJ AND BASE FLOOR IN _ _",
+      "AREA SEP LOCATED ON G_ADJ AND @BASE FLOOR IN _ _ _ BUILDING",
+      "SEP LOCATED ON G_ADJ AND BASE @FLOOR IN _ _ _ BUILDING END",
+      "IN _ _ END _ SEP @G_ADJ FLOOR SEP LOCATED IS TO _",
+      "_ _ END _ SEP G_ADJ @FLOOR SEP LOCATED IS TO _ _",
+      "_ OTHER SEP _ _ WITH @BASE END BASE LEVEL SEP _ STORAGE",
+      "SEP _ _ WITH BASE END @BASE LEVEL SEP _ STORAGE PLURAL WITH"
+    ]
+  },
+  {
+    "case": 37,
+    "type": "Лекарски кабинет",
+    "windows": [
+      "END AREA AND IS LOCATED ON @G_ADJ FLOOR IN _ BUILDING _ SEP",
+      "AREA AND IS LOCATED ON G_ADJ @FLOOR IN _ BUILDING _ SEP _"
+    ]
+  },
+  {
+    "case": 38,
+    "type": "Shop",
+    "windows": [
+      "IS _ TO _ _ SEP @STOREYS _ AND _ _ END _"
+    ]
+  },
+  {
+    "case": 39,
+    "type": "Shop",
+    "windows": [
+      "END RETAIL IS LOCATED ON ORDINAL @FLOOR IN _ _ ON _ _",
+      "OTHER AND _ _ ON _ @FLOOR END _ _ IS WITH _"
+    ]
+  },
+  {
+    "case": 40,
+    "type": "Склад",
+    "windows": [
+      "N END STORAGE SUBJECT IS ON @FLOOR SEP N SEP WITH _ AND",
+      "_ N TO N _ END @BASE IS _ AND _ SEP _",
+      "IS QUALIFIER _ IS _ AND @BASE _ END AREA WITH _ ON"
+    ]
+  }
+]

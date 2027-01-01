@@ -7,7 +7,8 @@ from decimal import Decimal
 
 import httpx
 from bs4 import BeautifulSoup
-from scrape_address import card_photos, with_photos
+from scrape_address import AGENT, Reader, card_photos, with_photos, whole_field
+from listing_fields import floor_value
 
 BASE = "https://home2u.bg/en/"
 SEARCH = BASE + "shops-for-rent-in-sofia/"
@@ -41,15 +42,19 @@ def parse_cards(cards, kind, observed, *, sale=False, region="Sofia"):
         if sale and district == region:
             district, city = city, district
         price = re.fullmatch(r"€\s*([0-9]{1,3}(?:,[0-9]{3})*|[0-9]+)", text(card.select_one(".card-property__body-price strong")))
-        details = text(card.select_one(".card-property__body-details"))
+        detail_field = card.select_one(".card-property__body-details")
+        details = text(detail_field)
         area = re.search(r"Area ([0-9]+(?:\.\d+)?) m\s*2", details)
-        floor = re.search(r"Floor (Ground floor|-?\d+)", details)
+        levels = re.findall(r"\bFloor:?\s+(Ground Floor|.+?)(?=\s+(?:Area|Rooms?|Bedrooms?|Bathrooms?|Floor)\b|$)", details, re.I)
+        floor = floor_value(levels[0]) if len(levels) == 1 and whole_field(detail_field) else None
+        if re.search(r"\b(?:garage|storage|parking|basement|entrance|access|top|total)\s+floor\b", details, re.I):
+            floor = None
         if city != region or not price or (not area and not sale):
             raise ValueError("incomplete or out-of-scope Home2U card")
         row = dict(offer_id=int(card.select_one(".js-follow")["data-post-id"]), url=url,
                    property_type=kind, neighborhood=district, area_sqm=f"{Decimal(area[1]):.2f}" if area else "",
                    price_eur=f"{int(price[1].replace(',', ''))}.00",
-                   floor=None if not floor else 0 if floor[1] == "Ground floor" else int(floor[1]),
+                   floor=floor,
                    lat=None, lng=None, geo_source="none", transaction="sale" if sale else "rent", period="total" if sale else "month",
                    currency="EUR", vat="unknown", scraped_at=observed)
         yield with_photos(row, card_photos(card, ".card-property__gallery img"))
@@ -69,7 +74,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", required=True)
     parser.parse_args()
-    with httpx.Client(timeout=30) as client:
-        for record in collect(lambda url: client.get(url).raise_for_status().text,
-                              datetime.now(timezone.utc).isoformat()):
+    with httpx.Client(headers={"User-Agent": AGENT}, timeout=30, trust_env=False) as client:
+        reader = Reader(client, root=BASE.removesuffix("/en/"))
+        for record in collect(reader.fetch, datetime.now(timezone.utc).isoformat()):
             print(json.dumps(record, ensure_ascii=False))

@@ -1,0 +1,210 @@
+--- a/commercial_detail.py
++++ b/commercial_detail.py
+@@ -28,14 +27,0 @@
+-TRANSLITERATE = str.maketrans(dict(zip(
+-    "абвгдежзийклмнопрстуфхцчшщъьюя",
+-    "a b v g d e zh z i y k l m n o p r s t u f h ts ch sh sht a y yu ya".split())))
+-
+-
+-def slugify(label):
+-    return "-".join(re.findall("[a-z0-9]+", clean(label).translate(TRANSLITERATE)))
+-
+-
+-def district_agrees(url, header):
+-    city, _, district = " ".join((header.text or "").split()).partition(", ")
+-    tail = url.partition("-grad-sofiya-")[2]
+-    return (city == "град София" and district != "" and "," not in district
+-            and slugify(district) == re.split("-(?:ul|bul|pl|bl)-", tail, maxsplit=1)[0])
+@@ -65,26 +50,0 @@
+-_UNRELATED = re.compile(
+-    r"dealer|contacts?|agency|broker|related|recommend|similar|other[-_]?ads|hidden|old[-_]?price|previous", re.I)
+-
+-
+-def _visible(node):
+-    return not (_UNRELATED.search(node.get("class", "") + " " + node.get("id", ""))
+-                or node.get("hidden") is not None or node.get("aria-hidden") == "true"
+-                or re.search(r"display\s*:\s*none|visibility\s*:\s*hidden", node.get("style", ""), re.I))
+-
+-
+-def primary(node):
+-    # Do not let a single secondary card fill in for a missing primary field.
+-    # The portal's H1 lives in a separate sticky panel, checked by ad code.
+-    return _visible(node) and all(_visible(ancestor) for ancestor in node.iterancestors())
+-
+-
+-def whole(node):
+-    return primary(node) and all(_visible(n) for n in node.iterdescendants() if isinstance(n.tag, str))
+-
+-
+-def title_consistent(title, location):
+-    # The title may also have an unnumbered street or a block on another line.
+-    places = [_text(n) for n in title.xpath("./div") if clean(_text(n)).startswith("град ")]
+-    return not places or places == [" ".join((location.text or "").split())]
+-
+-
+@@ -96 +56,3 @@
+-def structured(doc):
++def _offer(doc, url, code):
++    """JSON-LD Product is an identity/price check only. Never read seller."""
++    found = []
+@@ -103,18 +65,6 @@
+-            if isinstance(data, dict):
+-                yield data
+-                graph = data.get("@graph")
+-                if isinstance(graph, list):
+-                    yield from (x for x in graph if isinstance(x, dict))
+-
+-
+-def _offer(doc, url, code):
+-    """JSON-LD Product is an identity/price check only. Never read seller."""
+-    found = []
+-    for data in structured(doc):
+-        if data.get("@type") != "Offer" or data.get("url") != url:
+-            continue
+-        item = data.get("itemOffered")
+-        if (not isinstance(item, dict) or item.get("sku") != code
+-                or item.get("url", url) != url or item.get("@type") != "Product"):
+-            return None
+-        found.append(data)
++            if isinstance(data, dict) and data.get("@type") == "Offer" and data.get("url") == url:
++                item = data.get("itemOffered")
++                if (not isinstance(item, dict) or item.get("sku") != code
++                        or item.get("url", url) != url or item.get("@type") != "Product"):
++                    return None
++                found.append(data)
+@@ -141 +91 @@
+-    if description is None or not primary(description):
++    if description is None:
+@@ -144,2 +94,6 @@
+-    for node in description.iterdescendants():
+-        if isinstance(node.tag, str) and not _visible(node):
++    for node in (*description.iterancestors(), *description.iter()):
++        classes = set((node.get("class") or "").casefold().split())
++        if (classes.intersection({"dealer", "contactsbox", "contacts", "agency", "broker",
++                                  "related", "recommendations", "similar", "hidden"})
++                or node.get("hidden") is not None or node.get("aria-hidden") == "true"
++                or re.search(r"display\s*:\s*none", node.get("style", ""), re.I)):
+@@ -166,7 +120 @@
+-_SCOPE = re.compile(
+-    r"контакт|агент|агенци|брокер|оглед|посредни|комисион|такс[аи]|депозит|паркинг|паркомясто|"
+-    r"поддръжка|пример|възможн|друг[иао]|предлагаме и|съсед|допълнител[ен]|алтернатив|ключове|"
+-    r"стар[аи] (?:информаци|цен|оферт)|предишн|не важи|отменен")
+-_QUALIFIER = re.compile(r"\?|\b(?:ако|или|но|освен|вместо|между|преди|също|до)\b|,\s*(?:\d|и\b|без\b)")
+-_NON_CURRENT = re.compile(r"не важи|вече не|отменен|неактуал|не се предлага|пример(?:ен|на|но| за|:)|"
+-                          r"вариант [0-9]|предишн[аеои] (?:обяв|цен|услови)", re.I)
++_BLOCK = re.compile(r"контакт|офис на агенцията|брокер|комисион|такс[аи]|депозит|паркинг|паркомясто|поддръжка|пример|възможн|друг[иао]|предлагаме и")
+@@ -178 +126 @@
+-    if len(text) > 20000 or _NON_CURRENT.search(text):
++    if len(text) > 20000:
+@@ -181,2 +129 @@
+-    prior_scope = False
+-    for part in re.split(r"[;!\n]|\.(?!\d)", text):
++    for part in re.split(r"[;!?\n]|\.(?!\d)", text):
+@@ -186,2 +133 @@
+-        inherited, prior_scope = prior_scope, bool(_SCOPE.search(s))
+-        if inherited or prior_scope or _QUALIFIER.search(s):
++        if _BLOCK.search(s):
+@@ -225 +171 @@
+-def commercial_detail(doc, url, *, include_text=True):
++def commercial_detail(doc, url):
+@@ -237,3 +182,0 @@
+-    if (not all(primary(n) for n in (params, header, price))
+-            or not title_consistent(h1, header) or not district_agrees(url, header)):
+-        return None
+@@ -251 +194 @@
+-            if strong is None or not whole(strong):
++            if strong is None:
+@@ -253,4 +196 @@
+-            # A second value can sit in text or a sibling outside <strong>.
+-            extras = "".join((child.tail or "") + ("" if child is strong or not isinstance(child.tag, str)
+-                                                   else _text(child)) for child in n)
+-            values.setdefault(label, []).append("" if extras.strip() else _text(strong))
++            values.setdefault(label, []).append(_text(strong))
+@@ -259 +199 @@
+-    euros = re.fullmatch(AMOUNT + r"\s*€", _text(amount)) if amount is not None and whole(amount) else None
++    euros = re.fullmatch(AMOUNT + r"\s*€", _text(amount)) if amount is not None else None
+@@ -261,8 +200,0 @@
+-        return None
+-    # Never bind a nightly rate or a per-area ask to the monthly/total
+-    # catalogue. A parenthesised secondary €/m² calculation is common.
+-    terms_text = re.sub(r"\(\s*[\d., ]+\s*€\s*/\s*[mм][²2]\s*\)", "", clean(_text(price)))
+-    if re.search(r"(?:/|\b(?:на|за|per)\s+)\s*(?:ден|днев|нощ|седмиц|годин|час|day|night|week|year|hour|[mм][²2]|кв\.)",
+-                 terms_text):
+-        return None
+-    if code[0] == "1" and re.search(r"месец|месечно|month", terms_text):
+@@ -274,4 +206,2 @@
+-    notes = [_text(n) for n in price.xpath("./*") if whole(n) and "ддс" in clean(_text(n))]
+-    if any("ддс" in clean(s) for s in price.xpath("./text()")):
+-        notes.append("")  # An unlabelled continuation can contradict a child.
+-    levels, terms, multiple = text_signals(property_text(doc) if include_text else "")
++    notes = [_text(n) for n in price.xpath("./div") if "ддс" in clean(_text(n))]
++    levels, terms, multiple = text_signals(property_text(doc))
+--- a/location_evidence.py
++++ b/location_evidence.py
+@@ -1,0 +2 @@
++import json
+@@ -8,2 +9 @@
+-from commercial_detail import (KINDS, commercial_kind, district_agrees, primary, property_text,
+-                               slugify, structured, title_consistent)
++from commercial_detail import KINDS, commercial_kind, property_text
+@@ -30,4 +29,0 @@
+-WITHDRAWN = re.compile(
+-    r"не (?:е|са) (?:предмет|част|включен)|не се (?:предлага|продава|отдава)|заличен|премахнат|"
+-    r"съборен|разрушен|изключва|вариант [0-9]|предишн|алтернатив|друг (?:имот|обект|магазин)|"
+-    r"друг[ао] (?:сграда|помещение)|примерен адрес|неактуал|стар(?:ия[т]?|а|о) адрес", re.I)
+@@ -49 +45 @@
+-    if len(text) > 20000 or WITHDRAWN.search(text):
++    if len(text) > 20000:
+@@ -97,9 +92,0 @@
+-        # A conflicting structured identity also invalidates legal IDs and
+-        # addresses, even if the H1 itself looks plausible.
+-        for item in structured(doc):
+-            if item.get("@type") != "Offer" or item.get("url") != url:
+-                continue
+-            product = item.get("itemOffered")
+-            if (not isinstance(product, dict) or product.get("sku") != match[1]
+-                    or product.get("url", url) != url or product.get("@type") != "Product"):
+-                return None
+@@ -106,0 +94,14 @@
++
++
++def _structured(doc):
++    for raw in doc.xpath('//script[@type="application/ld+json"]/text()'):
++        try:
++            data = json.loads(raw)
++        except (ValueError, RecursionError):
++            continue
++        for item in data if isinstance(data, list) else [data]:
++            if isinstance(item, dict):
++                yield item
++                graph = item.get("@graph")
++                if isinstance(graph, list):
++                    yield from (x for x in graph if isinstance(x, dict))
+@@ -117,5 +118 @@
+-    if (not heading.startswith("град София,") or not primary(locations[0])
+-            or not title_consistent(doc.xpath('//div[@class="obTitle"]/h1')[0], locations[0])):
+-        return {"rule": RULE, "category": "unavailable"}
+-    commercial = slug in KINDS or slug == "biznes-imot"
+-    if commercial and not district_agrees(url, locations[0]):
++    if not heading.startswith("град София,"):
+@@ -127,2 +123,0 @@
+-        if not primary(child) or any(not primary(n) for n in child.xpath(".//*")):
+-            continue
+@@ -151 +146 @@
+-            if label or (line == single and not commercial):
++            if label or (line == single and slug not in KINDS and slug != "biznes-imot"):
+@@ -161 +156 @@
+-    for item in structured(doc):
++    for item in _structured(doc):
+@@ -193,11 +187,0 @@
+-    if addresses:
+-        road = re.search(r"-(ul|bul|pl)-([a-z0-9-]+)$", url)
+-        # A second prose mention or URL clue cannot silently choose
+-        # between two different numbers or two different roads.
+-        for address in addresses:
+-            if road and slugify(address.split(" №")[0]) != road[1] + "-" + road[2]:
+-                conflict = True
+-            if re.search(STREET + r"[^;!\n]{1,70}?№", text, re.I) and address not in mentioned:
+-                conflict = True
+-    if (addresses or buildings or points) and WITHDRAWN.search(text):
+-        conflict = True

@@ -1,0 +1,55 @@
+{
+  "bbox": [
+    23.14,
+    42.54,
+    23.61,
+    42.86
+  ],
+  "credit": {
+    "AllThePlaces / CC0-1.0": 2647,
+    "Foursquare / Apache-2.0": 2806,
+    "Microsoft / CDLA-Permissive-2.0": 829,
+    "OpenTravel / CDLA-Permissive-2.0": 1,
+    "Overture / CDLA-Permissive-2.0": 55428,
+    "PinMeTo / CDLA-Permissive-2.0": 400,
+    "Uberall / CDLA-Permissive-2.0": 439,
+    "meta / CDLA-Permissive-2.0": 48783
+  },
+  "metadata": {
+    "addresses/00058": {
+      "footer": "c388f5ccc968af40222374d4c7dc73ab2e06ea7cce6f477a6d2f600cf82daeb9",
+      "groups": 256,
+      "selected": []
+    },
+    "places/00008": {
+      "footer": "2df8a4c311ed8eec1fdd846b105595d676b33f371c8ddb076fae3c36adb800d0",
+      "groups": 512,
+      "selected": [
+        249,
+        251,
+        254,
+        255
+      ]
+    },
+    "places/00009": {
+      "footer": "1ac2a990eac2039e5f68ae8e364b5481e77ccd9d672af8887332fdde63a7b9e8",
+      "groups": 512,
+      "selected": [
+        336,
+        337,
+        339,
+        340
+      ]
+    }
+  },
+  "place_count": 55428,
+  "release": "2026-12-16.0",
+  "status": {
+    "closed": 3,
+    "other_format": 32908,
+    "qualified": 54,
+    "typed": 19650,
+    "unbound_city": 2813
+  },
+  "unique_tests": 16877
+}

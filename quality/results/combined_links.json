@@ -1,0 +1,61 @@
+{
+  "continuity": [
+    {
+      "all": {"changed_or_missed": 143, "floor_consistent": 3287, "floor_latest_only": 1, "floor_previous_only": 17, "floor_previous_only_address": 17, "same_id": 6991, "stable": 6848, "vat_consistent": 3251, "vat_latest_only": 4},
+      "outside_paired_pilot": {"changed_or_missed": 140, "floor_consistent": 3268, "floor_latest_only": 1, "floor_previous_only": 15, "floor_previous_only_address": 15, "same_id": 6805, "stable": 6665, "vat_consistent": 3194, "vat_latest_only": 3},
+      "pilot": {"changed_or_missed": 3, "floor_consistent": 19, "floor_previous_only": 2, "floor_previous_only_address": 2, "same_id": 186, "stable": 183, "vat_consistent": 57, "vat_latest_only": 1}
+    },
+    {
+      "all": {"changed_or_missed": 109, "floor_consistent": 3360, "floor_latest_only": 1, "same_id": 7137, "stable": 7028, "vat_consistent": 3349, "vat_latest_only": 1},
+      "outside_paired_pilot": {"changed_or_missed": 108, "floor_consistent": 3340, "floor_latest_only": 1, "same_id": 6941, "stable": 6833, "vat_consistent": 3289, "vat_latest_only": 1},
+      "pilot": {"changed_or_missed": 1, "floor_consistent": 20, "same_id": 196, "stable": 195, "vat_consistent": 60}
+    }
+  ],
+  "latest": {
+    "pilot": {"additional_evidence": 0, "both_fields_agree": 0, "consistent_seen_before": 6, "equal_vat_state": 5, "exact": 6, "exact_conflicts": 0, "exact_floor_equal": 0, "exact_vat_equal": 0, "isolated": 6, "near_conflicts": 0, "no_conflicts": 6, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 5, "veto_vat_asymmetry": 0, "within_5pct": 7},
+    "rent": {"additional_evidence": 12, "both_fields_agree": 0, "consistent_seen_before": 36, "equal_vat_state": 27, "exact": 43, "exact_conflicts": 0, "exact_floor_equal": 8, "exact_vat_equal": 4, "isolated": 36, "near_conflicts": 13, "no_conflicts": 36, "supported_seen_before": 12, "veto_conflict": 0, "veto_only": 27, "veto_vat_asymmetry": 0, "within_5pct": 80},
+    "rent_Office": {"additional_evidence": 10, "both_fields_agree": 0, "consistent_seen_before": 15, "equal_vat_state": 12, "exact": 19, "exact_conflicts": 0, "exact_floor_equal": 8, "exact_vat_equal": 2, "isolated": 15, "near_conflicts": 13, "no_conflicts": 15, "supported_seen_before": 10, "veto_conflict": 0, "veto_only": 12, "veto_vat_asymmetry": 0, "within_5pct": 53},
+    "rent_Shop": {"additional_evidence": 2, "both_fields_agree": 0, "consistent_seen_before": 21, "equal_vat_state": 15, "exact": 24, "exact_conflicts": 0, "exact_floor_equal": 0, "exact_vat_equal": 2, "isolated": 21, "near_conflicts": 0, "no_conflicts": 21, "supported_seen_before": 2, "veto_conflict": 0, "veto_only": 15, "veto_vat_asymmetry": 0, "within_5pct": 27}
+  },
+  "links_confirmed": null,
+  "older": [
+    {
+      "pilot": {"additional_evidence": 0, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 3, "exact": 4, "exact_conflicts": 0, "exact_floor_equal": 0, "exact_vat_equal": 0, "isolated": 4, "near_conflicts": 0, "no_conflicts": 4, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 3, "veto_vat_asymmetry": 0, "within_5pct": 5},
+      "rent": {"additional_evidence": 11, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 24, "exact": 57, "exact_conflicts": 2, "exact_floor_equal": 13, "exact_vat_equal": 3, "isolated": 36, "near_conflicts": 37, "no_conflicts": 35, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 24, "veto_vat_asymmetry": 0, "within_5pct": 104},
+      "rent_Office": {"additional_evidence": 10, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 11, "exact": 34, "exact_conflicts": 2, "exact_floor_equal": 13, "exact_vat_equal": 0, "isolated": 18, "near_conflicts": 37, "no_conflicts": 17, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 11, "veto_vat_asymmetry": 0, "within_5pct": 77},
+      "rent_Shop": {"additional_evidence": 1, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 13, "exact": 23, "exact_conflicts": 0, "exact_floor_equal": 0, "exact_vat_equal": 3, "isolated": 18, "near_conflicts": 0, "no_conflicts": 18, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 13, "veto_vat_asymmetry": 0, "within_5pct": 27}
+    },
+    {
+      "pilot": {"additional_evidence": 0, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 5, "exact": 6, "exact_conflicts": 0, "exact_floor_equal": 0, "exact_vat_equal": 0, "isolated": 6, "near_conflicts": 0, "no_conflicts": 6, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 5, "veto_vat_asymmetry": 0, "within_5pct": 7},
+      "rent": {"additional_evidence": 12, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 28, "exact": 44, "exact_conflicts": 0, "exact_floor_equal": 8, "exact_vat_equal": 4, "isolated": 37, "near_conflicts": 15, "no_conflicts": 37, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 28, "veto_vat_asymmetry": 0, "within_5pct": 85},
+      "rent_Office": {"additional_evidence": 10, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 12, "exact": 19, "exact_conflicts": 0, "exact_floor_equal": 8, "exact_vat_equal": 2, "isolated": 15, "near_conflicts": 15, "no_conflicts": 15, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 12, "veto_vat_asymmetry": 0, "within_5pct": 57},
+      "rent_Shop": {"additional_evidence": 2, "both_fields_agree": 0, "consistent_seen_before": 0, "equal_vat_state": 16, "exact": 25, "exact_conflicts": 0, "exact_floor_equal": 0, "exact_vat_equal": 2, "isolated": 22, "near_conflicts": 0, "no_conflicts": 22, "supported_seen_before": 0, "veto_conflict": 0, "veto_only": 16, "veto_vat_asymmetry": 0, "within_5pct": 28}
+    }
+  ],
+  "older_floor_diagnostic": [
+    {
+      "consistent": {"current_agree": 9, "earlier_ads_used": 2, "earlier_ads_with_both_outcomes": 0, "extra_agree": 2, "most_comparisons_per_earlier_ad": 1, "most_disagreements_per_earlier_ad": 0, "pairs": 34, "same_terms_on_both": 28, "still_unknown": 17},
+      "exact": {"current_agree": 9, "earlier_ads_used": 6, "earlier_ads_with_both_outcomes": 1, "extra_agree": 7, "extra_differ": 1, "most_comparisons_per_earlier_ad": 2, "most_disagreements_per_earlier_ad": 1, "pairs": 43, "same_terms_on_both": 37, "still_unknown": 20},
+      "isolated": {"current_agree": 9, "earlier_ads_used": 4, "earlier_ads_with_both_outcomes": 0, "extra_agree": 4, "most_comparisons_per_earlier_ad": 1, "most_disagreements_per_earlier_ad": 0, "pairs": 36, "same_terms_on_both": 30, "still_unknown": 17},
+      "near": {"current_agree": 11, "current_differ": 13, "earlier_ads_used": 6, "earlier_ads_with_both_outcomes": 3, "extra_agree": 8, "extra_differ": 18, "most_comparisons_per_earlier_ad": 14, "most_disagreements_per_earlier_ad": 13, "pairs": 80, "same_terms_on_both": 74, "still_unknown": 24},
+      "not_exact": {"current_agree": 2, "current_differ": 13, "earlier_ads_used": 3, "earlier_ads_with_both_outcomes": 0, "extra_agree": 1, "extra_differ": 17, "most_comparisons_per_earlier_ad": 13, "most_disagreements_per_earlier_ad": 13, "pairs": 37, "same_terms_on_both": 37, "still_unknown": 4},
+      "supported": {"current_agree": 9, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 13, "same_terms_on_both": 11, "still_unknown": 2}
+    },
+    {
+      "consistent": {"current_agree": 9, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 34, "same_terms_on_both": 34, "still_unknown": 25},
+      "exact": {"current_agree": 9, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 43, "same_terms_on_both": 43, "still_unknown": 34},
+      "isolated": {"current_agree": 9, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 36, "same_terms_on_both": 36, "still_unknown": 27},
+      "near": {"current_agree": 11, "current_differ": 13, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 80, "same_terms_on_both": 80, "still_unknown": 56},
+      "not_exact": {"current_agree": 2, "current_differ": 13, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 37, "same_terms_on_both": 37, "still_unknown": 22},
+      "supported": {"current_agree": 9, "earlier_ads_used": 0, "earlier_ads_with_both_outcomes": 0, "most_comparisons_per_earlier_ad": 0, "most_disagreements_per_earlier_ad": 0, "pairs": 13, "same_terms_on_both": 13, "still_unknown": 4}
+    }
+  ],
+  "transfers": 0,
+  "unit_accuracy": null,
+  "with_matched_structured": {
+    "pilot": {"additional_evidence": 1, "both_fields_agree": 0, "consistent_seen_before": 5, "equal_vat_state": 0, "exact": 6, "exact_conflicts": 1, "exact_floor_equal": 1, "exact_vat_equal": 0, "isolated": 6, "near_conflicts": 1, "no_conflicts": 5, "supported_seen_before": 1, "veto_conflict": 1, "veto_only": 0, "veto_vat_asymmetry": 4, "within_5pct": 7},
+    "rent": {"additional_evidence": 13, "both_fields_agree": 0, "consistent_seen_before": 34, "equal_vat_state": 21, "exact": 43, "exact_conflicts": 2, "exact_floor_equal": 9, "exact_vat_equal": 4, "isolated": 36, "near_conflicts": 15, "no_conflicts": 34, "supported_seen_before": 13, "veto_conflict": 2, "veto_only": 21, "veto_vat_asymmetry": 4, "within_5pct": 80},
+    "rent_Office": {"additional_evidence": 10, "both_fields_agree": 0, "consistent_seen_before": 15, "equal_vat_state": 12, "exact": 19, "exact_conflicts": 0, "exact_floor_equal": 8, "exact_vat_equal": 2, "isolated": 15, "near_conflicts": 13, "no_conflicts": 15, "supported_seen_before": 10, "veto_conflict": 0, "veto_only": 12, "veto_vat_asymmetry": 0, "within_5pct": 53},
+    "rent_Shop": {"additional_evidence": 3, "both_fields_agree": 0, "consistent_seen_before": 19, "equal_vat_state": 9, "exact": 24, "exact_conflicts": 2, "exact_floor_equal": 1, "exact_vat_equal": 2, "isolated": 21, "near_conflicts": 2, "no_conflicts": 19, "supported_seen_before": 3, "veto_conflict": 2, "veto_only": 9, "veto_vat_asymmetry": 4, "within_5pct": 27}
+  }
+}

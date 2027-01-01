@@ -34,6 +34,7 @@ func TestShopDuplicateHints(t *testing.T) {
    first_seen timestamptz DEFAULT '2026-03-20 12:00Z',last_seen timestamptz DEFAULT '2026-03-29 12:00Z',
    PRIMARY KEY(source,external_id));
  CREATE TEMP VIEW located_offers AS SELECT *,NULL::text AS location_rule FROM offers;
+ CREATE TEMP TABLE current_commercial_evidence(source text,external_id text,detail jsonb);
  CREATE TEMP TABLE offer_observations(id int PRIMARY KEY,fields jsonb,geo_source text,canonical_url text);
  INSERT INTO offers(source,external_id,current_observation) VALUES ('imot','11',1),('address','11',2),('imot_sale','11',3);
  INSERT INTO offer_observations(id,fields,canonical_url) SELECT id,jsonb_build_object(
@@ -91,6 +92,27 @@ func TestShopDuplicateHints(t *testing.T) {
 	}
 
 	check(t, "", "same_terms")
+	for _, id := range []string{"imot:11", "address:11"} {
+		args["pinIssues"] = map[string]string{id: "Outside the advertised neighborhood"}
+		check(t, "", "")
+	}
+	args["pinIssues"] = "{}"
+	check(t, `INSERT INTO current_commercial_evidence VALUES('imot','11','{"floor":{"status":"structured","value":0}}')`, "same_terms")
+	check(t, `INSERT INTO current_commercial_evidence VALUES('imot','11','{"vat":{"status":"text","value":"included"}}')`, "same_terms")
+	check(t, `INSERT INTO current_commercial_evidence VALUES('imot','12','{"vat":{"status":"conflict"}}')`, "same_terms")
+	check(t, `INSERT INTO current_commercial_evidence VALUES('imot_sale','11','{"vat":{"status":"conflict"}}')`, "same_terms")
+	for _, warning := range []string{
+		`{"floor":{"status":"structured","value":1}}`,
+		`{"floor":{"status":"conflict"}}`,
+		`{"vat":{"status":"conflict"}}`,
+		`{"vat":{"status":"structured","value":"not_charged"}}`,
+	} {
+		insert := "INSERT INTO current_commercial_evidence VALUES ('imot','11',$1::jsonb)"
+		check(t, insert, "", warning)
+		args["offerSource"] = "address"
+		check(t, insert, "", warning)
+		args["offerSource"] = "imot"
+	}
 	check(t, `UPDATE offer_observations SET fields=fields||'{"floor":0}' WHERE id=1`, "same_floor")
 	check(t, `UPDATE offers SET location=ST_Point(23.3,42.68+current_observation*0.0005,4326)`, "nearby_pins")
 	for name, sql := range map[string]string{

@@ -3,6 +3,7 @@ package handler
 import (
 	"bufio"
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"os/exec"
@@ -86,16 +87,17 @@ func splitGallery(body []byte) (json.RawMessage, json.RawMessage, error) {
 	return page.Photos, page.Location, nil
 }
 
+//go:embed store_evidence.sql
+var storeEvidenceSQL string
+
 func storeEvidence(ctx context.Context, pool *pgxpool.Pool, t galleryTarget, info json.RawMessage) error {
 	if len(info) == 0 || (t.Source != "imot" && t.Source != "imot_sale") {
 		return nil
 	}
-	_, err := pool.Exec(ctx, `INSERT INTO listing_location_evidence AS e(source,external_id,observation_id,evidence)
-  SELECT source,external_id,current_observation,$4::jsonb FROM offers
-  WHERE source=$1 AND external_id=$2 AND current_observation=$3 AND lifecycle='active' AND location IS NULL
-  ON CONFLICT(source,external_id) DO UPDATE SET observation_id=excluded.observation_id,
-   evidence=excluded.evidence,checked_at=now() WHERE e.observation_id<=excluded.observation_id`,
-		t.Source, t.ID, t.Observation, info)
+	// One conditional write covers both signals. Bind the detail page to
+	// the exact observation, URL and terms. Project only typed facts and
+	// leave the location review fingerprint independent of lease evidence.
+	_, err := pool.Exec(ctx, storeEvidenceSQL, t.Source, t.ID, t.Observation, info, t.URL)
 	return err
 }
 

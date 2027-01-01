@@ -21,3 +21,8 @@ scraper/*
 !scraper/gallery.py
 
 !scraper/location_evidence.py
+!scraper/listing_fields.py
+!scraper/commercial_detail.py
+
+# Offline commercial benchmarks and stress tests
+quality/

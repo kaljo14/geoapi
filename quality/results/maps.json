@@ -1,0 +1,347 @@
+{
+  "early": {
+    "after": {
+      "rentals": {"active": 4870, "areaOnly": 4519, "saved": 48, "unmatched": 307, "visible": 44},
+      "sales": {"active": 2612, "areaOnly": 2384, "saved": 0, "unmatched": 228, "visible": 0}
+    },
+    "before": {
+      "rentals": {"active": 4870, "areaOnly": 4508, "saved": 48, "unmatched": 318, "visible": 44},
+      "sales": {"active": 2612, "areaOnly": 2380, "saved": 0, "unmatched": 232, "visible": 0}
+    },
+    "explicit_zone_labels": {"ПЗ Илиянци": 9, "ПЗ Хладилника": 5, "ж.гр.Зоопарк": 1}
+  },
+  "local_hints": {
+    "after": {
+      "early": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 5, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 4870, "pairs": 7, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 14, "subset_disagreements": 0, "unknown_vat_on_either": 5},
+        "sale": {"asymmetric": 0, "equal_known_floor": 0, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 2612, "pairs": 0, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 0, "subset_disagreements": 0, "unknown_vat_on_either": 0}
+      },
+      "prior": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 6, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 4807, "pairs": 6, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 12, "subset_disagreements": 0, "unknown_vat_on_either": 6},
+        "sale": {"asymmetric": 0, "equal_known_floor": 0, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 2584, "pairs": 0, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 0, "subset_disagreements": 0, "unknown_vat_on_either": 0}
+      },
+      "quality": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 5, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 4709, "pairs": 7, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 14, "subset_disagreements": 0, "unknown_vat_on_either": 5},
+        "sale": {"asymmetric": 0, "equal_known_floor": 0, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 2574, "pairs": 0, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 0, "subset_disagreements": 0, "unknown_vat_on_either": 0}
+      }
+    },
+    "before": {
+      "early": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 447, "hidden": 3, "known_vat_mismatch": 0, "missing": 20, "multi_candidate": 489, "offers": 4870, "pairs": 736, "pilot_pairs": 37, "same_portal": 690, "shop_pairs": 104, "subjects": 833, "subset_disagreements": 0, "unknown_vat_on_either": 330},
+        "sale": {"asymmetric": 0, "equal_known_floor": 35, "hidden": 0, "known_vat_mismatch": 0, "missing": 3, "multi_candidate": 76, "offers": 2612, "pairs": 182, "pilot_pairs": 0, "same_portal": 182, "shop_pairs": 85, "subjects": 265, "subset_disagreements": 0, "unknown_vat_on_either": 130}
+      },
+      "prior": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 424, "hidden": 2, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 463, "offers": 4807, "pairs": 711, "pilot_pairs": 30, "same_portal": 656, "shop_pairs": 94, "subjects": 820, "subset_disagreements": 0, "unknown_vat_on_either": 330},
+        "sale": {"asymmetric": 0, "equal_known_floor": 36, "hidden": 0, "known_vat_mismatch": 0, "missing": 1, "multi_candidate": 76, "offers": 2584, "pairs": 180, "pilot_pairs": 0, "same_portal": 180, "shop_pairs": 84, "subjects": 261, "subset_disagreements": 0, "unknown_vat_on_either": 129}
+      },
+      "quality": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 410, "hidden": 3, "known_vat_mismatch": 0, "missing": 9, "multi_candidate": 446, "offers": 4709, "pairs": 669, "pilot_pairs": 30, "same_portal": 626, "shop_pairs": 86, "subjects": 761, "subset_disagreements": 0, "unknown_vat_on_either": 306},
+        "sale": {"asymmetric": 0, "equal_known_floor": 34, "hidden": 0, "known_vat_mismatch": 0, "missing": 5, "multi_candidate": 76, "offers": 2574, "pairs": 182, "pilot_pairs": 0, "same_portal": 182, "shop_pairs": 88, "subjects": 263, "subset_disagreements": 0, "unknown_vat_on_either": 133}
+      }
+    },
+    "terms": {
+      "early": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 5, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 4870, "pairs": 7, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 14, "subset_disagreements": 0, "unknown_vat_on_either": 5},
+        "sale": {"asymmetric": 0, "equal_known_floor": 0, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 2612, "pairs": 0, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 0, "subset_disagreements": 0, "unknown_vat_on_either": 0}
+      },
+      "prior": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 7, "hidden": 1, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 4807, "pairs": 7, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 14, "subset_disagreements": 0, "unknown_vat_on_either": 7},
+        "sale": {"asymmetric": 0, "equal_known_floor": 0, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 2584, "pairs": 0, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 0, "subset_disagreements": 0, "unknown_vat_on_either": 0}
+      },
+      "quality": {
+        "rent": {"asymmetric": 0, "equal_known_floor": 5, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 4709, "pairs": 7, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 14, "subset_disagreements": 0, "unknown_vat_on_either": 5},
+        "sale": {"asymmetric": 0, "equal_known_floor": 0, "hidden": 0, "known_vat_mismatch": 0, "missing": 0, "multi_candidate": 0, "offers": 2574, "pairs": 0, "pilot_pairs": 0, "same_portal": 0, "shop_pairs": 0, "subjects": 0, "subset_disagreements": 0, "unknown_vat_on_either": 0}
+      }
+    }
+  },
+  "pilot": {
+    "after": {
+      "rentals": {"active": 204, "areaOnly": 186, "saved": 6, "unmatched": 13, "visible": 5}
+    },
+    "before": {
+      "rentals": {"active": 204, "areaOnly": 186, "saved": 6, "unmatched": 13, "visible": 5}
+    }
+  },
+  "pilot_core": {
+    "after": {
+      "rentals": {"active": 55, "areaOnly": 53, "saved": 2, "unmatched": 0, "visible": 2}
+    },
+    "before": {
+      "rentals": {"active": 55, "areaOnly": 53, "saved": 2, "unmatched": 0, "visible": 2}
+    }
+  },
+  "pin_validation": {
+    "after": {
+      "boundary": {"cases": 30, "correct_negative": 21, "false_positive": 0, "missed": 0, "true_positive": 9},
+      "controls": {"allowed": 6597, "blocked": 13779, "cases": 20376, "different_reasons": 0, "missed": 0, "overblocked": 0},
+      "early": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4870,
+          "after": {"api_mapped": 44, "api_unplaced": 4826, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 44, "unplaced": 4826},
+          "before": {"api_mapped": 48, "api_unplaced": 4822, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 44, "unplaced": 4822},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "saved": 48,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 44, "offers": 4870, "pilot_mapped": 5, "pilot_unplaced": 207, "polygon_error": false, "polygon_false": 0, "polygon_members": 44, "unplaced": 4826}
+        },
+        "sale": {
+          "active": 2612,
+          "after": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "before": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "saved": 0,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 0, "offers": 2612, "pilot_mapped": 0, "pilot_unplaced": 0, "polygon_error": false, "polygon_false": 0, "polygon_members": 0, "unplaced": 2612}
+        }
+      },
+      "inclusive": {"cases": 4360, "correct_negative": 791, "false_positive": 387, "missed": 28, "true_positive": 3154},
+      "prior": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4807,
+          "after": {"api_mapped": 40, "api_unplaced": 4767, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 40, "unplaced": 4767},
+          "before": {"api_mapped": 43, "api_unplaced": 4764, "false_mapped": 3, "false_unplaced": 0, "lost": 3, "mapped": 40, "unplaced": 4764},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "saved": 43,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 40, "offers": 4807, "pilot_mapped": 4, "pilot_unplaced": 201, "polygon_error": false, "polygon_false": 0, "polygon_members": 40, "unplaced": 4767}
+        },
+        "sale": {
+          "active": 2584,
+          "after": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "before": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "saved": 0,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 0, "offers": 2584, "pilot_mapped": 0, "pilot_unplaced": 0, "polygon_error": false, "polygon_false": 0, "polygon_members": 0, "unplaced": 2584}
+        }
+      },
+      "quality": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4709,
+          "after": {"api_mapped": 42, "api_unplaced": 4667, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 42, "unplaced": 4667},
+          "before": {"api_mapped": 46, "api_unplaced": 4663, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 42, "unplaced": 4663},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "saved": 46,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 42, "offers": 4709, "pilot_mapped": 5, "pilot_unplaced": 199, "polygon_error": false, "polygon_false": 0, "polygon_members": 42, "unplaced": 4667}
+        },
+        "sale": {
+          "active": 2574,
+          "after": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "before": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "saved": 0,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 0, "offers": 2574, "pilot_mapped": 0, "pilot_unplaced": 0, "polygon_error": false, "polygon_false": 0, "polygon_members": 0, "unplaced": 2574}
+        }
+      },
+      "slopes": {
+        "city": {"cases": 360, "correct_negative": 104, "false_positive": 0, "missed": 0, "server_vs_rational": 1, "true_positive": 256},
+        "near_horizontal": {"cases": 360, "correct_negative": 123, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 237},
+        "near_vertical": {"cases": 360, "correct_negative": 114, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 246},
+        "negative": {"cases": 360, "correct_negative": 99, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 261},
+        "slope": {"cases": 1536, "correct_negative": 684, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 852},
+        "spanning": {"cases": 360, "correct_negative": 54, "false_positive": 0, "missed": 0, "server_vs_rational": 41, "true_positive": 306},
+        "vertex": {"cases": 1024, "correct_negative": 0, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 1024}
+      }
+    },
+    "before": {
+      "boundary": {"cases": 30, "correct_negative": 21, "false_positive": 0, "missed": 5, "true_positive": 4},
+      "controls": {"allowed": 6597, "blocked": 13779, "cases": 20376, "different_reasons": 0, "missed": 0, "overblocked": 0},
+      "early": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4870,
+          "after": {"api_mapped": 44, "api_unplaced": 4826, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 44, "unplaced": 4826},
+          "before": {"api_mapped": 48, "api_unplaced": 4822, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 44, "unplaced": 4822},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "saved": 48,
+          "sql": {"altered": 0, "false_mapped": 4, "false_unplaced": 0, "mapped": 48, "offers": 4870, "pilot_mapped": 6, "pilot_unplaced": 206, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 4822}
+        },
+        "sale": {
+          "active": 2612,
+          "after": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "before": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "saved": 0,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 0, "offers": 2612, "pilot_mapped": 0, "pilot_unplaced": 0, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 2612}
+        }
+      },
+      "inclusive": {"cases": 4360, "correct_negative": 791, "false_positive": 387, "missed": 28, "true_positive": 3154},
+      "prior": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4807,
+          "after": {"api_mapped": 40, "api_unplaced": 4767, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 40, "unplaced": 4767},
+          "before": {"api_mapped": 43, "api_unplaced": 4764, "false_mapped": 3, "false_unplaced": 0, "lost": 3, "mapped": 40, "unplaced": 4764},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "saved": 43,
+          "sql": {"altered": 0, "false_mapped": 3, "false_unplaced": 0, "mapped": 43, "offers": 4807, "pilot_mapped": 5, "pilot_unplaced": 200, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 4764}
+        },
+        "sale": {
+          "active": 2584,
+          "after": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "before": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "saved": 0,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 0, "offers": 2584, "pilot_mapped": 0, "pilot_unplaced": 0, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 2584}
+        }
+      },
+      "quality": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4709,
+          "after": {"api_mapped": 42, "api_unplaced": 4667, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 42, "unplaced": 4667},
+          "before": {"api_mapped": 46, "api_unplaced": 4663, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 42, "unplaced": 4663},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "saved": 46,
+          "sql": {"altered": 0, "false_mapped": 4, "false_unplaced": 0, "mapped": 46, "offers": 4709, "pilot_mapped": 6, "pilot_unplaced": 198, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 4663}
+        },
+        "sale": {
+          "active": 2574,
+          "after": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "before": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "saved": 0,
+          "sql": {"altered": 0, "false_mapped": 0, "false_unplaced": 0, "mapped": 0, "offers": 2574, "pilot_mapped": 0, "pilot_unplaced": 0, "polygon_error": true, "polygon_false": null, "polygon_members": null, "unplaced": 2574}
+        }
+      },
+      "slopes": {
+        "city": {"cases": 360, "correct_negative": 82, "false_positive": 22, "missed": 90, "server_vs_rational": 1, "true_positive": 166},
+        "near_horizontal": {"cases": 360, "correct_negative": 123, "false_positive": 0, "missed": 90, "server_vs_rational": 0, "true_positive": 147},
+        "near_vertical": {"cases": 360, "correct_negative": 62, "false_positive": 52, "missed": 90, "server_vs_rational": 0, "true_positive": 156},
+        "negative": {"cases": 360, "correct_negative": 98, "false_positive": 1, "missed": 156, "server_vs_rational": 0, "true_positive": 105},
+        "slope": {"cases": 1536, "correct_negative": 397, "false_positive": 287, "missed": 0, "server_vs_rational": 0, "true_positive": 852},
+        "spanning": {"cases": 360, "correct_negative": 29, "false_positive": 25, "missed": 133, "server_vs_rational": 41, "true_positive": 173},
+        "vertex": {"cases": 1024, "correct_negative": 0, "false_positive": 0, "missed": 512, "server_vs_rational": 0, "true_positive": 512}
+      }
+    },
+    "wait": {
+      "boundary": {"cases": 30, "correct_negative": 21, "false_positive": 0, "missed": 0, "true_positive": 9},
+      "controls": {"allowed": 6597, "blocked": 13779, "cases": 20376, "different_reasons": 0, "missed": 0, "overblocked": 0},
+      "early": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4870,
+          "after": {"api_mapped": 44, "api_unplaced": 4826, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 44, "unplaced": 4826},
+          "before": {"api_mapped": 48, "api_unplaced": 4822, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 44, "unplaced": 4822},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 44, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 42, "missing": 0, "shown": 44},
+          "saved": 48
+        },
+        "sale": {
+          "active": 2612,
+          "after": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "before": {"api_mapped": 0, "api_unplaced": 2612, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2612},
+          "saved": 0
+        }
+      },
+      "inclusive": {"cases": 4360, "correct_negative": 791, "false_positive": 387, "missed": 28, "true_positive": 3154},
+      "prior": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4807,
+          "after": {"api_mapped": 40, "api_unplaced": 4767, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 40, "unplaced": 4767},
+          "before": {"api_mapped": 43, "api_unplaced": 4764, "false_mapped": 3, "false_unplaced": 0, "lost": 3, "mapped": 40, "unplaced": 4764},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 40, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 39, "missing": 0, "shown": 40},
+          "saved": 43
+        },
+        "sale": {
+          "active": 2584,
+          "after": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "before": {"api_mapped": 0, "api_unplaced": 2584, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2584},
+          "saved": 0
+        }
+      },
+      "quality": {
+        "aliasChange": 0,
+        "disagreement": 0,
+        "rent": {
+          "active": 4709,
+          "after": {"api_mapped": 42, "api_unplaced": 4667, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 42, "unplaced": 4667},
+          "before": {"api_mapped": 46, "api_unplaced": 4663, "false_mapped": 4, "false_unplaced": 0, "lost": 4, "mapped": 42, "unplaced": 4663},
+          "delayed": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "late_style_pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "pending_tiles": {"calls": 1, "incorrect": 0, "markers": 0, "missing": 42, "shown": 0},
+          "ready": {"calls": 1, "incorrect": 0, "markers": 40, "missing": 0, "shown": 42},
+          "saved": 46
+        },
+        "sale": {
+          "active": 2574,
+          "after": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "before": {"api_mapped": 0, "api_unplaced": 2574, "false_mapped": 0, "false_unplaced": 0, "lost": 0, "mapped": 0, "unplaced": 2574},
+          "saved": 0
+        }
+      },
+      "slopes": {
+        "city": {"cases": 360, "correct_negative": 104, "false_positive": 0, "missed": 0, "server_vs_rational": 1, "true_positive": 256},
+        "near_horizontal": {"cases": 360, "correct_negative": 123, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 237},
+        "near_vertical": {"cases": 360, "correct_negative": 114, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 246},
+        "negative": {"cases": 360, "correct_negative": 99, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 261},
+        "slope": {"cases": 1536, "correct_negative": 684, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 852},
+        "spanning": {"cases": 360, "correct_negative": 54, "false_positive": 0, "missed": 0, "server_vs_rational": 41, "true_positive": 306},
+        "vertex": {"cases": 1024, "correct_negative": 0, "false_positive": 0, "missed": 0, "server_vs_rational": 0, "true_positive": 1024}
+      }
+    }
+  },
+  "prior": {
+    "after": {
+      "rentals": {"active": 4807, "areaOnly": 4457, "saved": 43, "unmatched": 310, "visible": 40},
+      "sales": {"active": 2584, "areaOnly": 2362, "saved": 0, "unmatched": 222, "visible": 0}
+    },
+    "before": {
+      "rentals": {"active": 4807, "areaOnly": 4447, "saved": 43, "unmatched": 320, "visible": 40},
+      "sales": {"active": 2584, "areaOnly": 2358, "saved": 0, "unmatched": 226, "visible": 0}
+    },
+    "explicit_zone_labels": {"ПЗ Илиянци": 8, "ПЗ Хладилника": 5, "ж.гр.Зоопарк": 1}
+  },
+  "quality": {
+    "after": {
+      "rentals": {"active": 4709, "areaOnly": 4365, "saved": 46, "unmatched": 302, "visible": 42},
+      "sales": {"active": 2574, "areaOnly": 2347, "saved": 0, "unmatched": 227, "visible": 0}
+    },
+    "before": {
+      "rentals": {"active": 4709, "areaOnly": 4354, "saved": 46, "unmatched": 313, "visible": 42},
+      "sales": {"active": 2574, "areaOnly": 2343, "saved": 0, "unmatched": 231, "visible": 0}
+    },
+    "explicit_zone_labels": {"ПЗ Илиянци": 8, "ПЗ Хладилника": 6, "ж.гр.Зоопарк": 1}
+  },
+  "shops": {
+    "after": {
+      "rentals": {"active": 661, "areaOnly": 602, "saved": 23, "unmatched": 38, "visible": 21}
+    },
+    "before": {
+      "rentals": {"active": 661, "areaOnly": 602, "saved": 23, "unmatched": 38, "visible": 21}
+    }
+  },
+  "small": {
+    "after": {
+      "rentals": {"active": 142, "areaOnly": 129, "saved": 4, "unmatched": 10, "visible": 3}
+    },
+    "before": {
+      "rentals": {"active": 142, "areaOnly": 129, "saved": 4, "unmatched": 10, "visible": 3}
+    }
+  }
+}

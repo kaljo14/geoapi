@@ -1,0 +1,88 @@
+{
+  "by_portal": {
+    "address": {"binary_vat": 0, "distinct_ids": 578, "floor": 241, "ground": 48, "pin": 2710, "qualified": 2924, "rows": 3036, "street": 0, "year": 2801},
+    "bgproperties": {"binary_vat": 180, "distinct_ids": 251, "floor": 124, "ground": 124, "pin": 0, "qualified": 1163, "rows": 1170, "street": 0, "year": 0},
+    "home2u": {"binary_vat": 0, "distinct_ids": 9, "floor": 0, "ground": 0, "pin": 0, "qualified": 21, "rows": 23, "street": 0, "year": 0},
+    "imot": {"binary_vat": 166, "distinct_ids": 711, "floor": 338, "ground": 312, "pin": 0, "qualified": 781, "rows": 805, "street": 158, "year": 0},
+    "imoti": {"binary_vat": 0, "distinct_ids": 16, "floor": 0, "ground": 0, "pin": 0, "qualified": 30, "rows": 30, "street": 0, "year": 0},
+    "imotinet": {"binary_vat": 0, "distinct_ids": 386, "floor": 0, "ground": 0, "pin": 0, "qualified": 585, "rows": 592, "street": 0, "year": 0}
+  },
+  "by_provider": {
+    "cc": {"binary_vat": 266, "distinct_ids": 1695, "floor": 505, "ground": 298, "pin": 2656, "qualified": 5043, "rows": 5160, "street": 73, "year": 2731},
+    "wayback": {"binary_vat": 80, "distinct_ids": 444, "floor": 198, "ground": 186, "pin": 54, "qualified": 461, "rows": 496, "street": 85, "year": 70}
+  },
+  "coverage": {"binary_vat": 346, "distinct_ids": 1951, "floor": 703, "ground": 484, "pin": 2710, "qualified": 5504, "rows": 5656, "street": 158, "year": 2801},
+  "current": {
+    "latest_archived": {"age_8_to_90d": 15, "age_le_7d": 0, "age_over_90d": 75, "both_have_pin": 3, "different_area": 3, "different_district": 1, "different_price": 28, "different_url": 7, "historical_floor_only": 38, "historical_pin_only": 0, "pin_changed": 0, "same_id": 127, "same_terms": 90, "same_time_ambiguity": 0, "still_missing_floor": 22, "year_only_in_archive": 5},
+    "on_fresh_labels": {
+      "floor": {
+        "archive": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.761905, "exact": 16, "labelled": 21, "missed": 5, "n": 21, "predictions": 16, "recall_on_labels": 0.761905, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 21, "missed": 21, "n": 21, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "undisputed": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 21, "labelled": 21, "missed": 0, "n": 21, "predictions": 21, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "vat": {
+        "archive": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.285714, "exact": 6, "labelled": 21, "missed": 15, "n": 21, "predictions": 6, "recall_on_labels": 0.285714, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.333333, "exact": 7, "labelled": 21, "missed": 14, "n": 21, "predictions": 7, "recall_on_labels": 0.333333, "unsupported": 0, "wrong": 0},
+        "undisputed": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.952381, "exact": 20, "labelled": 21, "missed": 1, "n": 21, "predictions": 20, "recall_on_labels": 0.952381, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "repeated_id_changes": {"varies_area": 1, "varies_building_year": 0, "varies_district_raw": 2, "varies_floor": 0, "varies_listing_url": 1, "varies_price_eur": 5, "varies_vat": 0}
+  },
+  "earliest": "2006-07-01T19:52:15+00:00",
+  "geopulse_copies_excluded": 47663,
+  "latest": "2026-12-13T06:19:16+00:00",
+  "pilot": {
+    "latest_archived": {"age_8_to_90d": 5, "age_le_7d": 0, "age_over_90d": 16, "different_area": 2, "different_district": 0, "different_price": 5, "different_url": 1, "historical_floor_only": 15, "historical_pin_only": 0, "same_id": 28, "same_terms": 21, "same_time_ambiguity": 0, "still_missing_floor": 0, "year_only_in_archive": 0},
+    "on_fresh_labels": {
+      "floor": {
+        "archive": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.833333, "exact": 15, "labelled": 18, "missed": 3, "n": 18, "predictions": 15, "recall_on_labels": 0.833333, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 18, "missed": 18, "n": 18, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0},
+        "undisputed": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 18, "labelled": 18, "missed": 0, "n": 18, "predictions": 18, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "vat": {
+        "archive": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.333333, "exact": 6, "labelled": 18, "missed": 12, "n": 18, "predictions": 6, "recall_on_labels": 0.333333, "unsupported": 0, "wrong": 0},
+        "saved": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.388889, "exact": 7, "labelled": 18, "missed": 11, "n": 18, "predictions": 7, "recall_on_labels": 0.388889, "unsupported": 0, "wrong": 0},
+        "undisputed": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.944444, "exact": 17, "labelled": 18, "missed": 1, "n": 18, "predictions": 17, "recall_on_labels": 0.944444, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "repeated_id_changes": {"varies_area": 0, "varies_building_year": 0, "varies_district_raw": 0, "varies_floor": 0, "varies_listing_url": 1, "varies_price_eur": 0, "varies_vat": 0}
+  },
+  "transfers": 0,
+  "unseen": {
+    "attempted": 53,
+    "attributes": {
+      "construction": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 53, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "gas": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.320755, "exact": 17, "labelled": 17, "missed": 0, "n": 53, "predictions": 17, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "storeys": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.754717, "exact": 40, "labelled": 40, "missed": 0, "n": 53, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "tec": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 53, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "year": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 53, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0}
+    },
+    "exposure": {
+      "latest_archived": {"age_8_to_90d": 3, "age_le_7d": 0, "age_over_90d": 50, "different_area": 0, "different_district": 0, "different_price": 0, "different_url": 0, "historical_floor_only": 20, "historical_pin_only": 0, "same_id": 53, "same_terms": 53, "same_time_ambiguity": 0, "still_missing_floor": 0, "year_only_in_archive": 0},
+      "on_fresh_labels": {
+        "floor": {
+          "archive": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 40, "missed": 12, "n": 40, "predictions": 28, "recall_on_labels": 0.7, "unsupported": 0, "wrong": 0},
+          "saved": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.225, "exact": 9, "labelled": 40, "missed": 31, "n": 40, "predictions": 9, "recall_on_labels": 0.225, "unsupported": 0, "wrong": 0},
+          "undisputed": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "vat": {
+          "archive": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.470588, "exact": 24, "labelled": 51, "missed": 27, "n": 51, "predictions": 24, "recall_on_labels": 0.470588, "unsupported": 0, "wrong": 0},
+          "saved": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.607843, "exact": 31, "labelled": 51, "missed": 20, "n": 51, "predictions": 31, "recall_on_labels": 0.607843, "unsupported": 0, "wrong": 0},
+          "undisputed": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.980392, "exact": 50, "labelled": 51, "missed": 1, "n": 51, "predictions": 50, "recall_on_labels": 0.980392, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "repeated_id_changes": {"varies_area": 0, "varies_building_year": 0, "varies_district_raw": 0, "varies_floor": 0, "varies_listing_url": 0, "varies_price_eur": 0, "varies_vat": 0}
+    },
+    "field_labels": {"area": 53, "construction": 16, "floor": 40, "gas": 17, "other": 20, "other_construction_format": 16},
+    "outcomes": {"matched": 53},
+    "sha256": "6a575ba89662055a5551c819027c5e7645061d9dc2eb38838fa1ad9be5986ca8",
+    "status": {
+      "floor": {"absent": 13, "structured": 40},
+      "vat": {"absent": 2, "conflict": 1, "structured": 50}
+    }
+  },
+  "url_layout": [
+    {"archived_hint": 120, "mismatched_slug": 0, "no_reference": 0, "previous": 116, "proposed": 117, "proposed_distinct_ids": 111, "samples": 558, "source": "imot", "standard_url": 339},
+    {"archived_hint": 38, "mismatched_slug": 0, "no_reference": 0, "previous": 0, "proposed": 38, "proposed_distinct_ids": 37, "samples": 247, "source": "imot_sale", "standard_url": 99}
+  ]
+}

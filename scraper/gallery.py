@@ -9,6 +9,7 @@ import httpx
 from lxml import etree
 from scrape_address import AGENT, Reader
 from location_evidence import property_evidence, RULE
+from commercial_detail import commercial_detail
 
 PORTALS = {
     "address": ("https://address.bg", "utf-8"),
@@ -56,6 +57,12 @@ def photos(source, url, body, *, locations=False):
     if locations and source == "imot" and "-grad-sofiya" in url:
         info = (property_evidence(doc, url) if doc.xpath('//*[@class="obTitle"]//h1')
                 else {"rule": RULE, "category": "unavailable"})
+        if info["category"] != "unavailable":
+            detail = commercial_detail(doc, url)
+            if detail:
+                if info["category"] == "conflict":
+                    detail.pop("street_label", None)
+                info["commercial"] = detail
         return {"photos": urls, "location": info}
     return urls
 

@@ -1,0 +1,208 @@
+{
+  "reference": {
+    "census": {
+      "all": {
+        "also_official_spelling": {"agreement_on_labelled_predictions": 0.994087, "coverage": 0.748035, "exact": 1513, "labelled": 2033, "missed": 511, "n": 2036, "predictions": 1523, "recall_on_labels": 0.74422, "unsupported": 1, "wrong": 9},
+        "explicit_both": {"agreement_on_labelled_predictions": 0.93, "coverage": 0.049116, "exact": 93, "labelled": 2033, "missed": 1933, "n": 2036, "predictions": 100, "recall_on_labels": 0.045745, "unsupported": 0, "wrong": 7},
+        "guess_untyped_street": {"agreement_on_labelled_predictions": 0.989005, "coverage": 0.89391, "exact": 1799, "labelled": 2033, "missed": 214, "n": 2036, "predictions": 1820, "recall_on_labels": 0.884899, "unsupported": 1, "wrong": 20},
+        "include_untyped": {"agreement_on_labelled_predictions": 0.992829, "coverage": 0.753929, "exact": 1523, "labelled": 2033, "missed": 499, "n": 2036, "predictions": 1535, "recall_on_labels": 0.749139, "unsupported": 1, "wrong": 11},
+        "other_source_veto": {"agreement_on_labelled_predictions": 0.995346, "coverage": 0.739194, "exact": 1497, "labelled": 2033, "missed": 529, "n": 2036, "predictions": 1505, "recall_on_labels": 0.73635, "unsupported": 1, "wrong": 7},
+        "require_all_sources": {"agreement_on_labelled_predictions": 0.992835, "coverage": 0.480354, "exact": 970, "labelled": 2033, "missed": 1056, "n": 2036, "predictions": 978, "recall_on_labels": 0.477127, "unsupported": 1, "wrong": 7},
+        "require_other_source": {"agreement_on_labelled_predictions": 0.992835, "coverage": 0.480354, "exact": 970, "labelled": 2033, "missed": 1056, "n": 2036, "predictions": 978, "recall_on_labels": 0.477127, "unsupported": 1, "wrong": 7},
+        "two_house_numbers": {"agreement_on_labelled_predictions": 0.985785, "coverage": 0.796169, "exact": 1595, "labelled": 2033, "missed": 415, "n": 2036, "predictions": 1621, "recall_on_labels": 0.784555, "unsupported": 3, "wrong": 23},
+        "typed_map": {"agreement_on_labelled_predictions": 0.887574, "coverage": 0.083006, "exact": 150, "labelled": 2033, "missed": 1864, "n": 2036, "predictions": 169, "recall_on_labels": 0.073783, "unsupported": 0, "wrong": 19},
+        "veto_single_opposition": {"agreement_on_labelled_predictions": 0.994083, "coverage": 0.747544, "exact": 1512, "labelled": 2033, "missed": 512, "n": 2036, "predictions": 1522, "recall_on_labels": 0.743728, "unsupported": 1, "wrong": 9}
+      },
+      "ambiguous": 3,
+      "groups": 2036,
+      "held_out_names": {
+        "also_official_spelling": {"agreement_on_labelled_predictions": 0.986339, "coverage": 0.712062, "exact": 361, "labelled": 514, "missed": 148, "n": 514, "predictions": 366, "recall_on_labels": 0.702335, "unsupported": 0, "wrong": 5},
+        "explicit_both": {"agreement_on_labelled_predictions": 0.777778, "coverage": 0.035019, "exact": 14, "labelled": 514, "missed": 496, "n": 514, "predictions": 18, "recall_on_labels": 0.027237, "unsupported": 0, "wrong": 4},
+        "guess_untyped_street": {"agreement_on_labelled_predictions": 0.98, "coverage": 0.875486, "exact": 441, "labelled": 514, "missed": 64, "n": 514, "predictions": 450, "recall_on_labels": 0.857977, "unsupported": 0, "wrong": 9},
+        "include_untyped": {"agreement_on_labelled_predictions": 0.986339, "coverage": 0.712062, "exact": 361, "labelled": 514, "missed": 148, "n": 514, "predictions": 366, "recall_on_labels": 0.702335, "unsupported": 0, "wrong": 5},
+        "other_source_veto": {"agreement_on_labelled_predictions": 0.989041, "coverage": 0.710117, "exact": 361, "labelled": 514, "missed": 149, "n": 514, "predictions": 365, "recall_on_labels": 0.702335, "unsupported": 0, "wrong": 4},
+        "require_all_sources": {"agreement_on_labelled_predictions": 0.983402, "coverage": 0.468872, "exact": 237, "labelled": 514, "missed": 273, "n": 514, "predictions": 241, "recall_on_labels": 0.461089, "unsupported": 0, "wrong": 4},
+        "require_other_source": {"agreement_on_labelled_predictions": 0.983402, "coverage": 0.468872, "exact": 237, "labelled": 514, "missed": 273, "n": 514, "predictions": 241, "recall_on_labels": 0.461089, "unsupported": 0, "wrong": 4},
+        "two_house_numbers": {"agreement_on_labelled_predictions": 0.976864, "coverage": 0.756809, "exact": 380, "labelled": 514, "missed": 125, "n": 514, "predictions": 389, "recall_on_labels": 0.7393, "unsupported": 0, "wrong": 9},
+        "typed_map": {"agreement_on_labelled_predictions": 0.763158, "coverage": 0.07393, "exact": 29, "labelled": 514, "missed": 476, "n": 514, "predictions": 38, "recall_on_labels": 0.05642, "unsupported": 0, "wrong": 9},
+        "veto_single_opposition": {"agreement_on_labelled_predictions": 0.986339, "coverage": 0.712062, "exact": 361, "labelled": 514, "missed": 148, "n": 514, "predictions": 366, "recall_on_labels": 0.702335, "unsupported": 0, "wrong": 5}
+      },
+      "parsed": 33646,
+      "points": 41546
+    },
+    "places": {
+      "all": {
+        "also_official_spelling": {"agreement_on_labelled_predictions": 0.993989, "coverage": 0.412883, "exact": 1323, "labelled": 3211, "missed": 1880, "n": 3260, "predictions": 1346, "recall_on_labels": 0.412021, "unsupported": 15, "wrong": 8},
+        "explicit_both": {"agreement_on_labelled_predictions": 0.992308, "coverage": 0.042331, "exact": 129, "labelled": 3211, "missed": 3081, "n": 3260, "predictions": 138, "recall_on_labels": 0.040174, "unsupported": 8, "wrong": 1},
+        "guess_untyped_street": {"agreement_on_labelled_predictions": 0.990802, "coverage": 0.611656, "exact": 1939, "labelled": 3211, "missed": 1254, "n": 3260, "predictions": 1994, "recall_on_labels": 0.603862, "unsupported": 37, "wrong": 18},
+        "include_untyped": {"agreement_on_labelled_predictions": 0.993314, "coverage": 0.417791, "exact": 1337, "labelled": 3211, "missed": 1865, "n": 3260, "predictions": 1362, "recall_on_labels": 0.416381, "unsupported": 16, "wrong": 9},
+        "other_source_veto": {"agreement_on_labelled_predictions": 0.995451, "coverage": 0.408896, "exact": 1313, "labelled": 3211, "missed": 1892, "n": 3260, "predictions": 1333, "recall_on_labels": 0.408907, "unsupported": 14, "wrong": 6},
+        "require_all_sources": {"agreement_on_labelled_predictions": 0.996917, "coverage": 0.302147, "exact": 970, "labelled": 3211, "missed": 2238, "n": 3260, "predictions": 985, "recall_on_labels": 0.302087, "unsupported": 12, "wrong": 3},
+        "require_other_source": {"agreement_on_labelled_predictions": 0.996917, "coverage": 0.302147, "exact": 970, "labelled": 3211, "missed": 2238, "n": 3260, "predictions": 985, "recall_on_labels": 0.302087, "unsupported": 12, "wrong": 3},
+        "two_house_numbers": {"agreement_on_labelled_predictions": 0.980878, "coverage": 0.440184, "exact": 1385, "labelled": 3211, "missed": 1799, "n": 3260, "predictions": 1435, "recall_on_labels": 0.43133, "unsupported": 23, "wrong": 27},
+        "typed_map": {"agreement_on_labelled_predictions": 0.98419, "coverage": 0.084049, "exact": 249, "labelled": 3211, "missed": 2958, "n": 3260, "predictions": 274, "recall_on_labels": 0.077546, "unsupported": 21, "wrong": 4},
+        "veto_single_opposition": {"agreement_on_labelled_predictions": 0.99398, "coverage": 0.411963, "exact": 1321, "labelled": 3211, "missed": 1882, "n": 3260, "predictions": 1343, "recall_on_labels": 0.411398, "unsupported": 14, "wrong": 8}
+      },
+      "ambiguous": 49,
+      "groups": 3260,
+      "held_out_names": {
+        "also_official_spelling": {"agreement_on_labelled_predictions": 0.997059, "coverage": 0.389016, "exact": 339, "labelled": 858, "missed": 518, "n": 874, "predictions": 340, "recall_on_labels": 0.395105, "unsupported": 0, "wrong": 1},
+        "explicit_both": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.037757, "exact": 33, "labelled": 858, "missed": 825, "n": 874, "predictions": 33, "recall_on_labels": 0.038462, "unsupported": 0, "wrong": 0},
+        "guess_untyped_street": {"agreement_on_labelled_predictions": 0.996109, "coverage": 0.600686, "exact": 512, "labelled": 858, "missed": 344, "n": 874, "predictions": 525, "recall_on_labels": 0.596737, "unsupported": 11, "wrong": 2},
+        "include_untyped": {"agreement_on_labelled_predictions": 0.997076, "coverage": 0.391304, "exact": 341, "labelled": 858, "missed": 516, "n": 874, "predictions": 342, "recall_on_labels": 0.397436, "unsupported": 0, "wrong": 1},
+        "other_source_veto": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.381007, "exact": 333, "labelled": 858, "missed": 525, "n": 874, "predictions": 333, "recall_on_labels": 0.388112, "unsupported": 0, "wrong": 0},
+        "require_all_sources": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.271167, "exact": 237, "labelled": 858, "missed": 621, "n": 874, "predictions": 237, "recall_on_labels": 0.276224, "unsupported": 0, "wrong": 0},
+        "require_other_source": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.271167, "exact": 237, "labelled": 858, "missed": 621, "n": 874, "predictions": 237, "recall_on_labels": 0.276224, "unsupported": 0, "wrong": 0},
+        "two_house_numbers": {"agreement_on_labelled_predictions": 0.977778, "coverage": 0.411899, "exact": 352, "labelled": 858, "missed": 498, "n": 874, "predictions": 360, "recall_on_labels": 0.410256, "unsupported": 0, "wrong": 8},
+        "typed_map": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.078947, "exact": 63, "labelled": 858, "missed": 795, "n": 874, "predictions": 69, "recall_on_labels": 0.073427, "unsupported": 6, "wrong": 0},
+        "veto_single_opposition": {"agreement_on_labelled_predictions": 0.997041, "coverage": 0.386728, "exact": 337, "labelled": 858, "missed": 520, "n": 874, "predictions": 338, "recall_on_labels": 0.392774, "unsupported": 0, "wrong": 1}
+      },
+      "parsed": 16106,
+      "points": 16503
+    }
+  },
+  "snapshots": {
+    "early": {
+      "all": {
+        "clues": 2501,
+        "evidence": {"check_type": 9, "consistent": 1310, "different_registry_type": 5, "map_registry_disagree": 48, "no_unique_district": 141, "several_types": 463, "unresolved": 525},
+        "external_vs_ad": {
+          "check_type": {"census_agree_places_agree": 2, "census_differ_places_unknown": 6, "census_unknown_places_mixed": 1},
+          "different_registry_type": {"census_unknown_places_mixed": 5},
+          "map_registry_disagree": {"census_agree_places_agree": 37, "census_agree_places_mixed": 7, "census_differ_places_mixed": 1, "census_unknown_places_agree": 3}
+        },
+        "markers": {
+          "also_official_spelling": {"agree": 1318, "compared": 1327, "differ": 9, "groups": 304},
+          "explicit_both": {"agree": 692, "compared": 693, "differ": 1, "groups": 73},
+          "guess_untyped_street": {"agree": 1957, "compared": 1971, "differ": 14, "groups": 410},
+          "include_untyped": {"agree": 1380, "compared": 1389, "differ": 9, "groups": 312},
+          "other_source_veto": {"agree": 1174, "compared": 1180, "differ": 6, "groups": 291},
+          "require_all_sources": {"agree": 841, "compared": 841, "differ": 0, "groups": 218},
+          "require_other_source": {"agree": 1157, "compared": 1163, "differ": 6, "groups": 283},
+          "two_house_numbers": {"agree": 1467, "compared": 1530, "differ": 63, "groups": 333},
+          "typed_map": {"agree": 1168, "compared": 1176, "differ": 8, "groups": 125},
+          "veto_single_opposition": {"agree": 1310, "compared": 1319, "differ": 9, "groups": 303}
+        },
+        "other_names": {"official": 8},
+        "type_check_groups": 4,
+        "untyped": {"check_type": 8, "consistent": 676, "several_types": 19, "unresolved": 92}
+      },
+      "pilot": {
+        "clues": 56,
+        "evidence": {"consistent": 37, "map_registry_disagree": 1, "no_unique_district": 3, "several_types": 8, "unresolved": 7},
+        "external_vs_ad": {
+          "map_registry_disagree": {"census_agree_places_agree": 1}
+        },
+        "markers": {
+          "also_official_spelling": {"agree": 37, "compared": 37, "differ": 0, "groups": 27},
+          "explicit_both": {"agree": 14, "compared": 14, "differ": 0, "groups": 8},
+          "guess_untyped_street": {"agree": 46, "compared": 46, "differ": 0, "groups": 34},
+          "include_untyped": {"agree": 37, "compared": 37, "differ": 0, "groups": 27},
+          "other_source_veto": {"agree": 35, "compared": 35, "differ": 0, "groups": 26},
+          "require_all_sources": {"agree": 28, "compared": 28, "differ": 0, "groups": 20},
+          "require_other_source": {"agree": 35, "compared": 35, "differ": 0, "groups": 26},
+          "two_house_numbers": {"agree": 37, "compared": 38, "differ": 1, "groups": 28},
+          "typed_map": {"agree": 22, "compared": 22, "differ": 0, "groups": 14},
+          "veto_single_opposition": {"agree": 37, "compared": 37, "differ": 0, "groups": 27}
+        },
+        "other_names": {},
+        "type_check_groups": 0,
+        "untyped": {"consistent": 23, "unresolved": 1}
+      }
+    },
+    "prior": {
+      "all": {
+        "clues": 2474,
+        "evidence": {"check_type": 8, "consistent": 1292, "different_registry_type": 5, "map_registry_disagree": 50, "no_unique_district": 150, "several_types": 443, "unresolved": 526},
+        "external_vs_ad": {
+          "check_type": {"census_agree_places_agree": 2, "census_differ_places_unknown": 5, "census_unknown_places_mixed": 1},
+          "different_registry_type": {"census_unknown_places_mixed": 5},
+          "map_registry_disagree": {"census_agree_places_agree": 39, "census_agree_places_mixed": 7, "census_differ_places_mixed": 1, "census_unknown_places_agree": 3}
+        },
+        "markers": {
+          "also_official_spelling": {"agree": 1300, "compared": 1308, "differ": 8, "groups": 306},
+          "explicit_both": {"agree": 679, "compared": 680, "differ": 1, "groups": 73},
+          "guess_untyped_street": {"agree": 1932, "compared": 1945, "differ": 13, "groups": 414},
+          "include_untyped": {"agree": 1365, "compared": 1373, "differ": 8, "groups": 314},
+          "other_source_veto": {"agree": 1162, "compared": 1167, "differ": 5, "groups": 293},
+          "require_all_sources": {"agree": 832, "compared": 832, "differ": 0, "groups": 218},
+          "require_other_source": {"agree": 1144, "compared": 1149, "differ": 5, "groups": 284},
+          "two_house_numbers": {"agree": 1442, "compared": 1506, "differ": 64, "groups": 335},
+          "typed_map": {"agree": 1148, "compared": 1156, "differ": 8, "groups": 127},
+          "veto_single_opposition": {"agree": 1292, "compared": 1300, "differ": 8, "groups": 305}
+        },
+        "other_names": {"official": 8},
+        "type_check_groups": 4,
+        "untyped": {"check_type": 7, "consistent": 674, "several_types": 19, "unresolved": 89}
+      },
+      "pilot": {
+        "clues": 55,
+        "evidence": {"consistent": 35, "map_registry_disagree": 1, "no_unique_district": 3, "several_types": 8, "unresolved": 8},
+        "external_vs_ad": {
+          "map_registry_disagree": {"census_agree_places_agree": 1}
+        },
+        "markers": {
+          "also_official_spelling": {"agree": 35, "compared": 35, "differ": 0, "groups": 25},
+          "explicit_both": {"agree": 12, "compared": 12, "differ": 0, "groups": 6},
+          "guess_untyped_street": {"agree": 45, "compared": 45, "differ": 0, "groups": 33},
+          "include_untyped": {"agree": 35, "compared": 35, "differ": 0, "groups": 25},
+          "other_source_veto": {"agree": 33, "compared": 33, "differ": 0, "groups": 24},
+          "require_all_sources": {"agree": 27, "compared": 27, "differ": 0, "groups": 19},
+          "require_other_source": {"agree": 33, "compared": 33, "differ": 0, "groups": 24},
+          "two_house_numbers": {"agree": 35, "compared": 36, "differ": 1, "groups": 26},
+          "typed_map": {"agree": 21, "compared": 21, "differ": 0, "groups": 13},
+          "veto_single_opposition": {"agree": 35, "compared": 35, "differ": 0, "groups": 25}
+        },
+        "other_names": {},
+        "type_check_groups": 0,
+        "untyped": {"consistent": 23, "unresolved": 1}
+      }
+    },
+    "quality": {
+      "all": {
+        "clues": 2429,
+        "evidence": {"check_type": 9, "consistent": 1273, "different_registry_type": 4, "map_registry_disagree": 43, "no_unique_district": 138, "several_types": 456, "unresolved": 506},
+        "external_vs_ad": {
+          "check_type": {"census_agree_places_agree": 2, "census_differ_places_unknown": 6, "census_unknown_places_mixed": 1},
+          "different_registry_type": {"census_unknown_places_mixed": 4},
+          "map_registry_disagree": {"census_agree_places_agree": 34, "census_agree_places_mixed": 5, "census_differ_places_mixed": 1, "census_unknown_places_agree": 3}
+        },
+        "markers": {
+          "also_official_spelling": {"agree": 1279, "compared": 1288, "differ": 9, "groups": 294},
+          "explicit_both": {"agree": 686, "compared": 687, "differ": 1, "groups": 73},
+          "guess_untyped_street": {"agree": 1901, "compared": 1913, "differ": 12, "groups": 397},
+          "include_untyped": {"agree": 1342, "compared": 1351, "differ": 9, "groups": 302},
+          "other_source_veto": {"agree": 1140, "compared": 1146, "differ": 6, "groups": 281},
+          "require_all_sources": {"agree": 806, "compared": 806, "differ": 0, "groups": 208},
+          "require_other_source": {"agree": 1123, "compared": 1129, "differ": 6, "groups": 272},
+          "two_house_numbers": {"agree": 1427, "compared": 1486, "differ": 59, "groups": 322},
+          "typed_map": {"agree": 1148, "compared": 1154, "differ": 6, "groups": 125},
+          "veto_single_opposition": {"agree": 1273, "compared": 1282, "differ": 9, "groups": 293}
+        },
+        "other_names": {"official": 6},
+        "type_check_groups": 4,
+        "untyped": {"check_type": 8, "consistent": 646, "several_types": 19, "unresolved": 86}
+      },
+      "pilot": {
+        "clues": 55,
+        "evidence": {"consistent": 37, "no_unique_district": 3, "several_types": 8, "unresolved": 7},
+        "external_vs_ad": {},
+        "markers": {
+          "also_official_spelling": {"agree": 37, "compared": 37, "differ": 0, "groups": 28},
+          "explicit_both": {"agree": 13, "compared": 13, "differ": 0, "groups": 8},
+          "guess_untyped_street": {"agree": 45, "compared": 45, "differ": 0, "groups": 34},
+          "include_untyped": {"agree": 37, "compared": 37, "differ": 0, "groups": 28},
+          "other_source_veto": {"agree": 35, "compared": 35, "differ": 0, "groups": 27},
+          "require_all_sources": {"agree": 27, "compared": 27, "differ": 0, "groups": 20},
+          "require_other_source": {"agree": 35, "compared": 35, "differ": 0, "groups": 27},
+          "two_house_numbers": {"agree": 37, "compared": 37, "differ": 0, "groups": 28},
+          "typed_map": {"agree": 20, "compared": 20, "differ": 0, "groups": 13},
+          "veto_single_opposition": {"agree": 37, "compared": 37, "differ": 0, "groups": 28}
+        },
+        "other_names": {},
+        "type_check_groups": 0,
+        "untyped": {"consistent": 24, "unresolved": 1}
+      }
+    }
+  }
+}

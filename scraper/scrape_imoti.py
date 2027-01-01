@@ -11,6 +11,7 @@ from urllib.parse import unquote, urljoin
 
 import httpx
 import scrape_address as common
+from listing_fields import floor_value
 
 ROOT = "https://imoti.bg"
 RENT = ROOT + "/наеми/di:софия"
@@ -62,18 +63,24 @@ def enrich(row, html):
     heading = text(doc.select_one("h2.breadcrumbs-custom-title2"))
     if not heading.startswith(f"ID: {row['offer_id']} "):
         raise ValueError("wrong Imoti detail")
-    fields = {text(k): v.get_text(" ", strip=True) for tr in doc.select("tr.list-terms-inline")
-              for k, v in [tr.select("td")]}
-    if fields.get("Населено място") != "София":
+    fields = defaultdict(list)
+    for tr in doc.select("tr.list-terms-inline"):
+        if not common.primary_field(tr):
+            continue
+        k, v = tr.select("td")
+        fields[text(k)].append(v.get_text(" ", strip=True) if common.whole_field(tr) else "")
+    if fields["Населено място"] != ["София"]:
         raise ValueError("wrong Imoti city")
     common.with_photos(row, common.imoti_gallery(doc))
-    floor = fields.get("Етаж", "").split(" от ")[0].strip().lower()
-    if floor == "партер":
-        row["floor"] = 0
-    elif re.fullmatch(r"-?[0-9]{1,2}", floor):
-        row["floor"] = int(floor)
+    levels = fields["Етаж"]
+    row["floor"] = floor_value(levels[0]) if len(levels) == 1 else None
+    if levels and (row["floor"] is None or not re.fullmatch(
+            r"(?:партер|-?[0-9]{1,2})(?: от [1-9][0-9]*)?", levels[0].strip(), re.I)):
+        # Never let an ambiguous field collapse two different units. Also
+        # keep newly understood labels out of the legacy fuzzy merge.
+        return None
     description = doc.select_one(".tdescription")
-    if description:
+    if description and common.whole_field(description):
         words = re.findall(r"\w+", unicodedata.normalize("NFKC", description.get_text(" ")).casefold())
         if len(words) >= 20:
             return set(zip(words, words[1:], words[2:]))

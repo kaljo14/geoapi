@@ -1,0 +1,3221 @@
+{
+  "cards": {
+    "after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.72973, "exact": 26, "labelled": 26, "missed": 0, "n": 37, "predictions": 27, "recall_on_labels": 1.0, "unsupported": 1, "wrong": 0},
+    "before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.432432, "exact": 15, "labelled": 26, "missed": 11, "n": 37, "predictions": 16, "recall_on_labels": 0.576923, "unsupported": 1, "wrong": 0},
+    "matched": 36,
+    "matched_after": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.722222, "exact": 26, "labelled": 26, "missed": 0, "n": 36, "predictions": 26, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+    "matched_before": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.416667, "exact": 15, "labelled": 26, "missed": 11, "n": 36, "predictions": 15, "recall_on_labels": 0.576923, "unsupported": 0, "wrong": 0},
+    "matched_new": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.52381, "exact": 11, "labelled": 11, "missed": 0, "n": 21, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+    "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.583333, "exact": 21, "labelled": 36, "missed": 15, "n": 36, "predictions": 21, "recall_on_labels": 0.583333, "unsupported": 0, "wrong": 0},
+    "n": 37,
+    "saved_vs_legacy_disagree": 0
+  },
+  "combined": {
+    "attempted": {
+      "current_location": {"building": 3, "conflict": 1, "generic": 171, "street": 316},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 298,
+          "added_treatments": 269,
+          "all_three": 0,
+          "binary_vat": 281,
+          "floors": 390,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.979633, "exact": 481, "labelled": 487, "missed": 6, "n": 491, "predictions": 481, "recall_on_labels": 0.98768, "unsupported": 0, "wrong": 0},
+          "n": 503,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 485
+        },
+        "panel_binary": {
+          "added_floors": 298,
+          "added_treatments": 67,
+          "all_three": 0,
+          "binary_vat": 283,
+          "floors": 390,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.568228, "exact": 279, "labelled": 487, "missed": 208, "n": 491, "predictions": 279, "recall_on_labels": 0.572895, "unsupported": 0, "wrong": 0},
+          "n": 503,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 283
+        },
+        "panel_floor": {
+          "added_floors": 298,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 216,
+          "floors": 390,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.431772, "exact": 212, "labelled": 487, "missed": 275, "n": 491, "predictions": 212, "recall_on_labels": 0.435318, "unsupported": 0, "wrong": 0},
+          "n": 503,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 216
+        },
+        "panel_treatment": {
+          "added_floors": 298,
+          "added_treatments": 275,
+          "all_three": 0,
+          "binary_vat": 283,
+          "floors": 390,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.991853, "exact": 487, "labelled": 487, "missed": 0, "n": 491, "predictions": 487, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 503,
+          "not_charged": 208,
+          "pins": 0,
+          "treatments": 491
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 216,
+          "floors": 92,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.179226, "exact": 88, "labelled": 386, "missed": 298, "n": 491, "predictions": 88, "recall_on_labels": 0.227979, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.431772, "exact": 212, "labelled": 487, "missed": 275, "n": 491, "predictions": 212, "recall_on_labels": 0.435318, "unsupported": 0, "wrong": 0},
+          "n": 503,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 216
+        },
+        "screened": {
+          "added_floors": 298,
+          "added_treatments": 271,
+          "all_three": 0,
+          "binary_vat": 282,
+          "floors": 389,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.98167, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 482, "recall_on_labels": 0.985626, "unsupported": 2, "wrong": 0},
+          "n": 503,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 486
+        },
+        "undisputed_structured": {
+          "added_floors": 298,
+          "added_treatments": 269,
+          "all_three": 0,
+          "binary_vat": 280,
+          "floors": 389,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.977597, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 480, "recall_on_labels": 0.985626, "unsupported": 0, "wrong": 0},
+          "n": 503,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 484
+        },
+        "with_text": {
+          "added_floors": 298,
+          "added_treatments": 271,
+          "all_three": 0,
+          "binary_vat": 283,
+          "floors": 390,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.983707, "exact": 481, "labelled": 487, "missed": 6, "n": 491, "predictions": 483, "recall_on_labels": 0.98768, "unsupported": 2, "wrong": 0},
+          "n": 503,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 487
+        }
+      },
+      "floor_status": {"absent": 105, "conflict": 1, "structured": 385},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.739454, "exact": 298, "labelled": 298, "missed": 0, "n": 403, "predictions": 298, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.964158, "exact": 269, "labelled": 275, "missed": 6, "n": 279, "predictions": 269, "recall_on_labels": 0.978182, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 491, "unavailable": 10, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 161,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.321792, "exact": 158, "labelled": 170, "missed": 12, "n": 491, "predictions": 158, "recall_on_labels": 0.929412, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 146,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.295316, "exact": 145, "labelled": 170, "missed": 25, "n": 491, "predictions": 145, "recall_on_labels": 0.852941, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 150,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.299389, "exact": 147, "labelled": 170, "missed": 23, "n": 491, "predictions": 147, "recall_on_labels": 0.864706, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 73,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.148676, "exact": 73, "labelled": 170, "missed": 97, "n": 491, "predictions": 73, "recall_on_labels": 0.429412, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.977597, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 480, "recall_on_labels": 0.985626, "unsupported": 0, "wrong": 0},
+      "vat_status": {"absent": 2, "conflict": 7, "structured": 480, "text": 2}
+    },
+    "inventory": {
+      "current_location": {"building": 3, "conflict": 1, "generic": 171, "street": 316},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 298,
+          "added_treatments": 269,
+          "all_three": 6,
+          "binary_vat": 3512,
+          "floors": 3776,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.979633, "exact": 481, "labelled": 487, "missed": 6, "n": 491, "predictions": 481, "recall_on_labels": 0.98768, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 204,
+          "pins": 46,
+          "treatments": 3716
+        },
+        "panel_binary": {
+          "added_floors": 298,
+          "added_treatments": 67,
+          "all_three": 6,
+          "binary_vat": 3514,
+          "floors": 3776,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.568228, "exact": 279, "labelled": 487, "missed": 208, "n": 491, "predictions": 279, "recall_on_labels": 0.572895, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 3514
+        },
+        "panel_floor": {
+          "added_floors": 298,
+          "added_treatments": 0,
+          "all_three": 6,
+          "binary_vat": 3447,
+          "floors": 3776,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.431772, "exact": 212, "labelled": 487, "missed": 275, "n": 491, "predictions": 212, "recall_on_labels": 0.435318, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 3447
+        },
+        "panel_treatment": {
+          "added_floors": 298,
+          "added_treatments": 275,
+          "all_three": 6,
+          "binary_vat": 3514,
+          "floors": 3776,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.991853, "exact": 487, "labelled": 487, "missed": 0, "n": 491, "predictions": 487, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 208,
+          "pins": 46,
+          "treatments": 3722
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 6,
+          "binary_vat": 3447,
+          "floors": 3478,
+          "ground": 26,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.179226, "exact": 88, "labelled": 386, "missed": 298, "n": 491, "predictions": 88, "recall_on_labels": 0.227979, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.431772, "exact": 212, "labelled": 487, "missed": 275, "n": 491, "predictions": 212, "recall_on_labels": 0.435318, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 3447
+        },
+        "screened": {
+          "added_floors": 298,
+          "added_treatments": 271,
+          "all_three": 6,
+          "binary_vat": 3513,
+          "floors": 3775,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.98167, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 482, "recall_on_labels": 0.985626, "unsupported": 2, "wrong": 0},
+          "n": 7283,
+          "not_charged": 204,
+          "pins": 46,
+          "treatments": 3717
+        },
+        "undisputed_structured": {
+          "added_floors": 298,
+          "added_treatments": 269,
+          "all_three": 6,
+          "binary_vat": 3511,
+          "floors": 3775,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.977597, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 480, "recall_on_labels": 0.985626, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 204,
+          "pins": 46,
+          "treatments": 3715
+        },
+        "with_text": {
+          "added_floors": 298,
+          "added_treatments": 271,
+          "all_three": 6,
+          "binary_vat": 3514,
+          "floors": 3776,
+          "ground": 324,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.983707, "exact": 481, "labelled": 487, "missed": 6, "n": 491, "predictions": 483, "recall_on_labels": 0.98768, "unsupported": 2, "wrong": 0},
+          "n": 7283,
+          "not_charged": 204,
+          "pins": 46,
+          "treatments": 3718
+        }
+      },
+      "floor_status": {"absent": 105, "conflict": 1, "structured": 385},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.739454, "exact": 298, "labelled": 298, "missed": 0, "n": 403, "predictions": 298, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.964158, "exact": 269, "labelled": 275, "missed": 6, "n": 279, "predictions": 269, "recall_on_labels": 0.978182, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 491, "not_checked": 6780, "unavailable": 10, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 2429,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.321792, "exact": 158, "labelled": 170, "missed": 12, "n": 491, "predictions": 158, "recall_on_labels": 0.929412, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 2414,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.295316, "exact": 145, "labelled": 170, "missed": 25, "n": 491, "predictions": 145, "recall_on_labels": 0.852941, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 2243,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.299389, "exact": 147, "labelled": 170, "missed": 23, "n": 491, "predictions": 147, "recall_on_labels": 0.864706, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 224,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.148676, "exact": 73, "labelled": 170, "missed": 97, "n": 491, "predictions": 73, "recall_on_labels": 0.429412, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.977597, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 480, "recall_on_labels": 0.985626, "unsupported": 0, "wrong": 0},
+      "vat_status": {"absent": 2, "conflict": 7, "structured": 480, "text": 2}
+    },
+    "matched": {
+      "current_location": {"building": 3, "conflict": 1, "generic": 171, "street": 316},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 298,
+          "added_treatments": 269,
+          "all_three": 0,
+          "binary_vat": 277,
+          "floors": 386,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.979633, "exact": 481, "labelled": 487, "missed": 6, "n": 491, "predictions": 481, "recall_on_labels": 0.98768, "unsupported": 0, "wrong": 0},
+          "n": 491,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 481
+        },
+        "panel_binary": {
+          "added_floors": 298,
+          "added_treatments": 67,
+          "all_three": 0,
+          "binary_vat": 279,
+          "floors": 386,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.568228, "exact": 279, "labelled": 487, "missed": 208, "n": 491, "predictions": 279, "recall_on_labels": 0.572895, "unsupported": 0, "wrong": 0},
+          "n": 491,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 279
+        },
+        "panel_floor": {
+          "added_floors": 298,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 212,
+          "floors": 386,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.431772, "exact": 212, "labelled": 487, "missed": 275, "n": 491, "predictions": 212, "recall_on_labels": 0.435318, "unsupported": 0, "wrong": 0},
+          "n": 491,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 212
+        },
+        "panel_treatment": {
+          "added_floors": 298,
+          "added_treatments": 275,
+          "all_three": 0,
+          "binary_vat": 279,
+          "floors": 386,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.991853, "exact": 487, "labelled": 487, "missed": 0, "n": 491, "predictions": 487, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 491,
+          "not_charged": 208,
+          "pins": 0,
+          "treatments": 487
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 212,
+          "floors": 88,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.179226, "exact": 88, "labelled": 386, "missed": 298, "n": 491, "predictions": 88, "recall_on_labels": 0.227979, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.431772, "exact": 212, "labelled": 487, "missed": 275, "n": 491, "predictions": 212, "recall_on_labels": 0.435318, "unsupported": 0, "wrong": 0},
+          "n": 491,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 212
+        },
+        "screened": {
+          "added_floors": 298,
+          "added_treatments": 271,
+          "all_three": 0,
+          "binary_vat": 278,
+          "floors": 385,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.98167, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 482, "recall_on_labels": 0.985626, "unsupported": 2, "wrong": 0},
+          "n": 491,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 482
+        },
+        "undisputed_structured": {
+          "added_floors": 298,
+          "added_treatments": 269,
+          "all_three": 0,
+          "binary_vat": 276,
+          "floors": 385,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.977597, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 480, "recall_on_labels": 0.985626, "unsupported": 0, "wrong": 0},
+          "n": 491,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 480
+        },
+        "with_text": {
+          "added_floors": 298,
+          "added_treatments": 271,
+          "all_three": 0,
+          "binary_vat": 279,
+          "floors": 386,
+          "ground": 298,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.786151, "exact": 386, "labelled": 386, "missed": 0, "n": 491, "predictions": 386, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.983707, "exact": 481, "labelled": 487, "missed": 6, "n": 491, "predictions": 483, "recall_on_labels": 0.98768, "unsupported": 2, "wrong": 0},
+          "n": 491,
+          "not_charged": 204,
+          "pins": 0,
+          "treatments": 483
+        }
+      },
+      "floor_status": {"absent": 105, "conflict": 1, "structured": 385},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.739454, "exact": 298, "labelled": 298, "missed": 0, "n": 403, "predictions": 298, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.964158, "exact": 269, "labelled": 275, "missed": 6, "n": 279, "predictions": 269, "recall_on_labels": 0.978182, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 491},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 158,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.321792, "exact": 158, "labelled": 170, "missed": 12, "n": 491, "predictions": 158, "recall_on_labels": 0.929412, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 145,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.295316, "exact": 145, "labelled": 170, "missed": 25, "n": 491, "predictions": 145, "recall_on_labels": 0.852941, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 147,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.299389, "exact": 147, "labelled": 170, "missed": 23, "n": 491, "predictions": 147, "recall_on_labels": 0.864706, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 73,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.148676, "exact": 73, "labelled": 170, "missed": 97, "n": 491, "predictions": 73, "recall_on_labels": 0.429412, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784114, "exact": 385, "labelled": 386, "missed": 1, "n": 491, "predictions": 385, "recall_on_labels": 0.997409, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.977597, "exact": 480, "labelled": 487, "missed": 7, "n": 491, "predictions": 480, "recall_on_labels": 0.985626, "unsupported": 0, "wrong": 0},
+      "vat_status": {"absent": 2, "conflict": 7, "structured": 480, "text": 2}
+    },
+    "pilot": {
+      "current_location": {"generic": 63, "street": 122},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "panel_binary": {
+          "added_floors": 142,
+          "added_treatments": 25,
+          "all_three": 1,
+          "binary_vat": 88,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.459459, "exact": 85, "labelled": 185, "missed": 100, "n": 185, "predictions": 85, "recall_on_labels": 0.459459, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 88
+        },
+        "panel_floor": {
+          "added_floors": 142,
+          "added_treatments": 0,
+          "all_three": 1,
+          "binary_vat": 63,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.324324, "exact": 60, "labelled": 185, "missed": 125, "n": 185, "predictions": 60, "recall_on_labels": 0.324324, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 63
+        },
+        "panel_treatment": {
+          "added_floors": 142,
+          "added_treatments": 125,
+          "all_three": 1,
+          "binary_vat": 88,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 185, "labelled": 185, "missed": 0, "n": 185, "predictions": 185, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 100,
+          "pins": 6,
+          "treatments": 188
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 1,
+          "binary_vat": 63,
+          "floors": 20,
+          "ground": 6,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.07027, "exact": 13, "labelled": 155, "missed": 142, "n": 185, "predictions": 13, "recall_on_labels": 0.083871, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.324324, "exact": 60, "labelled": 185, "missed": 125, "n": 185, "predictions": 60, "recall_on_labels": 0.324324, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 63
+        },
+        "screened": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 161,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "undisputed_structured": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 161,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "with_text": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        }
+      },
+      "floor_status": {"absent": 30, "conflict": 1, "structured": 154},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825581, "exact": 142, "labelled": 142, "missed": 0, "n": 172, "predictions": 142, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.968, "exact": 121, "labelled": 125, "missed": 4, "n": 125, "predictions": 121, "recall_on_labels": 0.968, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 185, "not_checked": 13, "unavailable": 4, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 58, "missed": 3, "n": 185, "predictions": 55, "recall_on_labels": 0.948276, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 58, "missed": 3, "n": 185, "predictions": 55, "recall_on_labels": 0.948276, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 51,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.275676, "exact": 51, "labelled": 58, "missed": 7, "n": 185, "predictions": 51, "recall_on_labels": 0.87931, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 58, "missed": 3, "n": 185, "predictions": 55, "recall_on_labels": 0.948276, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 4, "structured": 181}
+    },
+    "rent": {
+      "current_location": {"generic": 118, "street": 215},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 209,
+          "added_treatments": 172,
+          "all_three": 6,
+          "binary_vat": 2826,
+          "floors": 2962,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.801802, "exact": 267, "labelled": 267, "missed": 0, "n": 333, "predictions": 267, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.972973, "exact": 324, "labelled": 330, "missed": 6, "n": 333, "predictions": 324, "recall_on_labels": 0.981818, "unsupported": 0, "wrong": 0},
+          "n": 4709,
+          "not_charged": 133,
+          "pins": 46,
+          "treatments": 2959
+        },
+        "panel_binary": {
+          "added_floors": 209,
+          "added_treatments": 41,
+          "all_three": 6,
+          "binary_vat": 2828,
+          "floors": 2962,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.801802, "exact": 267, "labelled": 267, "missed": 0, "n": 333, "predictions": 267, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.57958, "exact": 193, "labelled": 330, "missed": 137, "n": 333, "predictions": 193, "recall_on_labels": 0.584848, "unsupported": 0, "wrong": 0},
+          "n": 4709,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 2828
+        },
+        "panel_floor": {
+          "added_floors": 209,
+          "added_treatments": 0,
+          "all_three": 6,
+          "binary_vat": 2787,
+          "floors": 2962,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.801802, "exact": 267, "labelled": 267, "missed": 0, "n": 333, "predictions": 267, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.456456, "exact": 152, "labelled": 330, "missed": 178, "n": 333, "predictions": 152, "recall_on_labels": 0.460606, "unsupported": 0, "wrong": 0},
+          "n": 4709,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 2787
+        },
+        "panel_treatment": {
+          "added_floors": 209,
+          "added_treatments": 178,
+          "all_three": 6,
+          "binary_vat": 2828,
+          "floors": 2962,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.801802, "exact": 267, "labelled": 267, "missed": 0, "n": 333, "predictions": 267, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.990991, "exact": 330, "labelled": 330, "missed": 0, "n": 333, "predictions": 330, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4709,
+          "not_charged": 137,
+          "pins": 46,
+          "treatments": 2965
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 6,
+          "binary_vat": 2787,
+          "floors": 2753,
+          "ground": 26,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.174174, "exact": 58, "labelled": 267, "missed": 209, "n": 333, "predictions": 58, "recall_on_labels": 0.217228, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.456456, "exact": 152, "labelled": 330, "missed": 178, "n": 333, "predictions": 152, "recall_on_labels": 0.460606, "unsupported": 0, "wrong": 0},
+          "n": 4709,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 2787
+        },
+        "screened": {
+          "added_floors": 209,
+          "added_treatments": 174,
+          "all_three": 6,
+          "binary_vat": 2828,
+          "floors": 2961,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.798799, "exact": 266, "labelled": 267, "missed": 1, "n": 333, "predictions": 266, "recall_on_labels": 0.996255, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978979, "exact": 324, "labelled": 330, "missed": 6, "n": 333, "predictions": 326, "recall_on_labels": 0.981818, "unsupported": 2, "wrong": 0},
+          "n": 4709,
+          "not_charged": 133,
+          "pins": 46,
+          "treatments": 2961
+        },
+        "undisputed_structured": {
+          "added_floors": 209,
+          "added_treatments": 172,
+          "all_three": 6,
+          "binary_vat": 2826,
+          "floors": 2961,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.798799, "exact": 266, "labelled": 267, "missed": 1, "n": 333, "predictions": 266, "recall_on_labels": 0.996255, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.972973, "exact": 324, "labelled": 330, "missed": 6, "n": 333, "predictions": 324, "recall_on_labels": 0.981818, "unsupported": 0, "wrong": 0},
+          "n": 4709,
+          "not_charged": 133,
+          "pins": 46,
+          "treatments": 2959
+        },
+        "with_text": {
+          "added_floors": 209,
+          "added_treatments": 174,
+          "all_three": 6,
+          "binary_vat": 2828,
+          "floors": 2962,
+          "ground": 235,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.801802, "exact": 267, "labelled": 267, "missed": 0, "n": 333, "predictions": 267, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978979, "exact": 324, "labelled": 330, "missed": 6, "n": 333, "predictions": 326, "recall_on_labels": 0.981818, "unsupported": 2, "wrong": 0},
+          "n": 4709,
+          "not_charged": 133,
+          "pins": 46,
+          "treatments": 2961
+        }
+      },
+      "floor_status": {"absent": 66, "conflict": 1, "structured": 266},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.76, "exact": 209, "labelled": 209, "missed": 0, "n": 275, "predictions": 209, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.950276, "exact": 172, "labelled": 178, "missed": 6, "n": 181, "predictions": 172, "recall_on_labels": 0.966292, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 333, "not_checked": 4366, "unavailable": 8, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 1712,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.33033, "exact": 110, "labelled": 115, "missed": 5, "n": 333, "predictions": 110, "recall_on_labels": 0.956522, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 1699,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 99, "labelled": 115, "missed": 16, "n": 333, "predictions": 99, "recall_on_labels": 0.86087, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 1580,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.312312, "exact": 104, "labelled": 115, "missed": 11, "n": 333, "predictions": 104, "recall_on_labels": 0.904348, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 224,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.219219, "exact": 73, "labelled": 115, "missed": 42, "n": 333, "predictions": 73, "recall_on_labels": 0.634783, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.798799, "exact": 266, "labelled": 267, "missed": 1, "n": 333, "predictions": 266, "recall_on_labels": 0.996255, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.972973, "exact": 324, "labelled": 330, "missed": 6, "n": 333, "predictions": 324, "recall_on_labels": 0.981818, "unsupported": 0, "wrong": 0},
+      "vat_status": {"absent": 1, "conflict": 6, "structured": 324, "text": 2}
+    },
+    "sale": {
+      "current_location": {"building": 3, "conflict": 1, "generic": 53, "street": 101},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 89,
+          "added_treatments": 97,
+          "all_three": 0,
+          "binary_vat": 686,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.993671, "exact": 157, "labelled": 157, "missed": 0, "n": 158, "predictions": 157, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 71,
+          "pins": 0,
+          "treatments": 757
+        },
+        "panel_binary": {
+          "added_floors": 89,
+          "added_treatments": 26,
+          "all_three": 0,
+          "binary_vat": 686,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.544304, "exact": 86, "labelled": 157, "missed": 71, "n": 158, "predictions": 86, "recall_on_labels": 0.547771, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 686
+        },
+        "panel_floor": {
+          "added_floors": 89,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 660,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.379747, "exact": 60, "labelled": 157, "missed": 97, "n": 158, "predictions": 60, "recall_on_labels": 0.382166, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 660
+        },
+        "panel_treatment": {
+          "added_floors": 89,
+          "added_treatments": 97,
+          "all_three": 0,
+          "binary_vat": 686,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.993671, "exact": 157, "labelled": 157, "missed": 0, "n": 158, "predictions": 157, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 71,
+          "pins": 0,
+          "treatments": 757
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 660,
+          "floors": 725,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.189873, "exact": 30, "labelled": 119, "missed": 89, "n": 158, "predictions": 30, "recall_on_labels": 0.252101, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.379747, "exact": 60, "labelled": 157, "missed": 97, "n": 158, "predictions": 60, "recall_on_labels": 0.382166, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 660
+        },
+        "screened": {
+          "added_floors": 89,
+          "added_treatments": 97,
+          "all_three": 0,
+          "binary_vat": 685,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.987342, "exact": 156, "labelled": 157, "missed": 1, "n": 158, "predictions": 156, "recall_on_labels": 0.993631, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 71,
+          "pins": 0,
+          "treatments": 756
+        },
+        "undisputed_structured": {
+          "added_floors": 89,
+          "added_treatments": 97,
+          "all_three": 0,
+          "binary_vat": 685,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.987342, "exact": 156, "labelled": 157, "missed": 1, "n": 158, "predictions": 156, "recall_on_labels": 0.993631, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 71,
+          "pins": 0,
+          "treatments": 756
+        },
+        "with_text": {
+          "added_floors": 89,
+          "added_treatments": 97,
+          "all_three": 0,
+          "binary_vat": 686,
+          "floors": 814,
+          "ground": 89,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.993671, "exact": 157, "labelled": 157, "missed": 0, "n": 158, "predictions": 157, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 2574,
+          "not_charged": 71,
+          "pins": 0,
+          "treatments": 757
+        }
+      },
+      "floor_status": {"absent": 39, "structured": 119},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.695312, "exact": 89, "labelled": 89, "missed": 0, "n": 128, "predictions": 89, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.989796, "exact": 97, "labelled": 97, "missed": 0, "n": 98, "predictions": 97, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 158, "not_checked": 2414, "unavailable": 2},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 717,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.303797, "exact": 48, "labelled": 55, "missed": 7, "n": 158, "predictions": 48, "recall_on_labels": 0.872727, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 715,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.291139, "exact": 46, "labelled": 55, "missed": 9, "n": 158, "predictions": 46, "recall_on_labels": 0.836364, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 663,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.272152, "exact": 43, "labelled": 55, "missed": 12, "n": 158, "predictions": 43, "recall_on_labels": 0.781818, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 55, "missed": 55, "n": 158, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.753165, "exact": 119, "labelled": 119, "missed": 0, "n": 158, "predictions": 119, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.987342, "exact": 156, "labelled": 157, "missed": 1, "n": 158, "predictions": 156, "recall_on_labels": 0.993631, "unsupported": 0, "wrong": 0},
+      "vat_status": {"absent": 1, "conflict": 1, "structured": 156}
+    }
+  },
+  "details": {
+    "date_streets": {
+      "current_location": {"street": 13},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 3,
+          "added_treatments": 5,
+          "all_three": 0,
+          "binary_vat": 9,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.923077, "exact": 12, "labelled": 13, "missed": 1, "n": 13, "predictions": 12, "recall_on_labels": 0.923077, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 4,
+          "pins": 0,
+          "treatments": 13
+        },
+        "panel_binary": {
+          "added_floors": 3,
+          "added_treatments": 1,
+          "all_three": 0,
+          "binary_vat": 9,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.615385, "exact": 8, "labelled": 13, "missed": 5, "n": 13, "predictions": 8, "recall_on_labels": 0.615385, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 9
+        },
+        "panel_floor": {
+          "added_floors": 3,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 8,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.538462, "exact": 7, "labelled": 13, "missed": 6, "n": 13, "predictions": 7, "recall_on_labels": 0.538462, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 8
+        },
+        "panel_treatment": {
+          "added_floors": 3,
+          "added_treatments": 6,
+          "all_three": 0,
+          "binary_vat": 9,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 5,
+          "pins": 0,
+          "treatments": 14
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 8,
+          "floors": 12,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.769231, "exact": 10, "labelled": 13, "missed": 3, "n": 13, "predictions": 10, "recall_on_labels": 0.769231, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.538462, "exact": 7, "labelled": 13, "missed": 6, "n": 13, "predictions": 7, "recall_on_labels": 0.538462, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 8
+        },
+        "screened": {
+          "added_floors": 3,
+          "added_treatments": 5,
+          "all_three": 0,
+          "binary_vat": 9,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.923077, "exact": 12, "labelled": 13, "missed": 1, "n": 13, "predictions": 12, "recall_on_labels": 0.923077, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 4,
+          "pins": 0,
+          "treatments": 13
+        },
+        "undisputed_structured": {
+          "added_floors": 3,
+          "added_treatments": 5,
+          "all_three": 0,
+          "binary_vat": 9,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.923077, "exact": 12, "labelled": 13, "missed": 1, "n": 13, "predictions": 12, "recall_on_labels": 0.923077, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 4,
+          "pins": 0,
+          "treatments": 13
+        },
+        "with_text": {
+          "added_floors": 3,
+          "added_treatments": 5,
+          "all_three": 0,
+          "binary_vat": 9,
+          "floors": 15,
+          "ground": 3,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.923077, "exact": 12, "labelled": 13, "missed": 1, "n": 13, "predictions": 12, "recall_on_labels": 0.923077, "unsupported": 0, "wrong": 0},
+          "n": 15,
+          "not_charged": 4,
+          "pins": 0,
+          "treatments": 13
+        }
+      },
+      "floor_status": {"structured": 13},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 3, "labelled": 3, "missed": 0, "n": 3, "predictions": 3, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.833333, "exact": 5, "labelled": 6, "missed": 1, "n": 6, "predictions": 5, "recall_on_labels": 0.833333, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 13, "unavailable": 2},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 15,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 13, "missed": 13, "n": 13, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 15,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 13, "missed": 13, "n": 13, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 13, "labelled": 13, "missed": 0, "n": 13, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.923077, "exact": 12, "labelled": 13, "missed": 1, "n": 13, "predictions": 12, "recall_on_labels": 0.923077, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 1, "structured": 12}
+    },
+    "location_review": {
+      "current_location": {"building": 3, "conflict": 1},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "panel_binary": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "panel_floor": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "panel_treatment": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "screened": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "undisputed_structured": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        },
+        "with_text": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 4,
+          "floors": 0,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 4,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 4
+        }
+      },
+      "floor_status": {"absent": 4},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 4},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 2,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 2, "labelled": 2, "missed": 0, "n": 4, "predictions": 2, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 2,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 2, "labelled": 2, "missed": 0, "n": 4, "predictions": 2, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 2,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 2, "labelled": 2, "missed": 0, "n": 4, "predictions": 2, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 2, "missed": 2, "n": 4, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 0, "missed": 0, "n": 4, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 4, "labelled": 4, "missed": 0, "n": 4, "predictions": 4, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 4}
+    },
+    "pilot": {
+      "current_location": {"generic": 63, "street": 122},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "panel_binary": {
+          "added_floors": 142,
+          "added_treatments": 25,
+          "all_three": 1,
+          "binary_vat": 88,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.459459, "exact": 85, "labelled": 185, "missed": 100, "n": 185, "predictions": 85, "recall_on_labels": 0.459459, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 88
+        },
+        "panel_floor": {
+          "added_floors": 142,
+          "added_treatments": 0,
+          "all_three": 1,
+          "binary_vat": 63,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.324324, "exact": 60, "labelled": 185, "missed": 125, "n": 185, "predictions": 60, "recall_on_labels": 0.324324, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 63
+        },
+        "panel_treatment": {
+          "added_floors": 142,
+          "added_treatments": 125,
+          "all_three": 1,
+          "binary_vat": 88,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 185, "labelled": 185, "missed": 0, "n": 185, "predictions": 185, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 100,
+          "pins": 6,
+          "treatments": 188
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 1,
+          "binary_vat": 63,
+          "floors": 20,
+          "ground": 6,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.07027, "exact": 13, "labelled": 155, "missed": 142, "n": 185, "predictions": 13, "recall_on_labels": 0.083871, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.324324, "exact": 60, "labelled": 185, "missed": 125, "n": 185, "predictions": 60, "recall_on_labels": 0.324324, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 63
+        },
+        "screened": {
+          "added_floors": 144,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 163,
+          "ground": 150,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.843243, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 156, "recall_on_labels": 0.993548, "unsupported": 2, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "undisputed_structured": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 161,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "with_text": {
+          "added_floors": 144,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 164,
+          "ground": 150,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.848649, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 157, "recall_on_labels": 1.0, "unsupported": 2, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        }
+      },
+      "floor_status": {"absent": 28, "conflict": 1, "structured": 154, "text": 2},
+      "initial_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.854054, "exact": 158, "labelled": 185, "missed": 27, "n": 185, "predictions": 158, "recall_on_labels": 0.854054, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825581, "exact": 142, "labelled": 142, "missed": 0, "n": 172, "predictions": 142, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.968, "exact": 121, "labelled": 125, "missed": 4, "n": 125, "predictions": 121, "recall_on_labels": 0.968, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 185, "missed_scan": 1, "other_source": 12, "unavailable": 4, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 55, "missed": 0, "n": 185, "predictions": 55, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 55, "missed": 0, "n": 185, "predictions": 55, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 51,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.275676, "exact": 51, "labelled": 55, "missed": 4, "n": 185, "predictions": 51, "recall_on_labels": 0.927273, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 55, "missed": 0, "n": 185, "predictions": 55, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 4, "structured": 181}
+    },
+    "rent_control": {
+      "current_location": {"generic": 17, "street": 23},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 14,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 35,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 5,
+          "pins": 0,
+          "treatments": 40
+        },
+        "panel_binary": {
+          "added_floors": 14,
+          "added_treatments": 4,
+          "all_three": 0,
+          "binary_vat": 35,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.875, "exact": 35, "labelled": 40, "missed": 5, "n": 40, "predictions": 35, "recall_on_labels": 0.875, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 35
+        },
+        "panel_floor": {
+          "added_floors": 14,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 31,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.775, "exact": 31, "labelled": 40, "missed": 9, "n": 40, "predictions": 31, "recall_on_labels": 0.775, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 31
+        },
+        "panel_treatment": {
+          "added_floors": 14,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 35,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 5,
+          "pins": 0,
+          "treatments": 40
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 31,
+          "floors": 14,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.35, "exact": 14, "labelled": 28, "missed": 14, "n": 40, "predictions": 14, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.775, "exact": 31, "labelled": 40, "missed": 9, "n": 40, "predictions": 31, "recall_on_labels": 0.775, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 31
+        },
+        "screened": {
+          "added_floors": 14,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 35,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 5,
+          "pins": 0,
+          "treatments": 40
+        },
+        "undisputed_structured": {
+          "added_floors": 14,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 35,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 5,
+          "pins": 0,
+          "treatments": 40
+        },
+        "with_text": {
+          "added_floors": 14,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 35,
+          "floors": 28,
+          "ground": 14,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 5,
+          "pins": 0,
+          "treatments": 40
+        }
+      },
+      "floor_status": {"absent": 12, "structured": 28},
+      "initial_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.9, "exact": 36, "labelled": 40, "missed": 4, "n": 40, "predictions": 36, "recall_on_labels": 0.9, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.538462, "exact": 14, "labelled": 14, "missed": 0, "n": 26, "predictions": 14, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 9, "labelled": 9, "missed": 0, "n": 9, "predictions": 9, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 40},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 8,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.2, "exact": 8, "labelled": 8, "missed": 0, "n": 40, "predictions": 8, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 8,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.2, "exact": 8, "labelled": 8, "missed": 0, "n": 40, "predictions": 8, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 6,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.15, "exact": 6, "labelled": 8, "missed": 2, "n": 40, "predictions": 6, "recall_on_labels": 0.75, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 8, "missed": 8, "n": 40, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.7, "exact": 28, "labelled": 28, "missed": 0, "n": 40, "predictions": 28, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 40}
+    },
+    "sale_control": {
+      "current_location": {"generic": 20, "street": 29},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 23,
+          "added_treatments": 33,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 49, "labelled": 49, "missed": 0, "n": 49, "predictions": 49, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 27,
+          "pins": 0,
+          "treatments": 50
+        },
+        "panel_binary": {
+          "added_floors": 23,
+          "added_treatments": 6,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.44898, "exact": 22, "labelled": 49, "missed": 27, "n": 49, "predictions": 22, "recall_on_labels": 0.44898, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 23
+        },
+        "panel_floor": {
+          "added_floors": 23,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.326531, "exact": 16, "labelled": 49, "missed": 33, "n": 49, "predictions": 16, "recall_on_labels": 0.326531, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "panel_treatment": {
+          "added_floors": 23,
+          "added_treatments": 33,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 49, "labelled": 49, "missed": 0, "n": 49, "predictions": 49, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 27,
+          "pins": 0,
+          "treatments": 50
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 11,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.22449, "exact": 11, "labelled": 34, "missed": 23, "n": 49, "predictions": 11, "recall_on_labels": 0.323529, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.326531, "exact": 16, "labelled": 49, "missed": 33, "n": 49, "predictions": 16, "recall_on_labels": 0.326531, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "screened": {
+          "added_floors": 23,
+          "added_treatments": 33,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 49, "labelled": 49, "missed": 0, "n": 49, "predictions": 49, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 27,
+          "pins": 0,
+          "treatments": 50
+        },
+        "undisputed_structured": {
+          "added_floors": 23,
+          "added_treatments": 33,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 49, "labelled": 49, "missed": 0, "n": 49, "predictions": 49, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 27,
+          "pins": 0,
+          "treatments": 50
+        },
+        "with_text": {
+          "added_floors": 23,
+          "added_treatments": 33,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 34,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 49, "labelled": 49, "missed": 0, "n": 49, "predictions": 49, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 50,
+          "not_charged": 27,
+          "pins": 0,
+          "treatments": 50
+        }
+      },
+      "floor_status": {"absent": 15, "structured": 34},
+      "initial_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.877551, "exact": 43, "labelled": 49, "missed": 6, "n": 49, "predictions": 43, "recall_on_labels": 0.877551, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.605263, "exact": 23, "labelled": 23, "missed": 0, "n": 38, "predictions": 23, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 33, "labelled": 33, "missed": 0, "n": 33, "predictions": 33, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 49, "unavailable": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 10,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.204082, "exact": 10, "labelled": 10, "missed": 0, "n": 49, "predictions": 10, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 10,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.204082, "exact": 10, "labelled": 10, "missed": 0, "n": 49, "predictions": 10, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 10,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.204082, "exact": 10, "labelled": 10, "missed": 0, "n": 49, "predictions": 10, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 10, "missed": 10, "n": 49, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.693878, "exact": 34, "labelled": 34, "missed": 0, "n": 49, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 49, "labelled": 49, "missed": 0, "n": 49, "predictions": 49, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 49}
+    }
+  },
+  "latest": {
+    "attempted": {
+      "current_location": {"building": 3, "conflict": 1, "generic": 134, "street": 242},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 236,
+          "added_treatments": 214,
+          "all_three": 0,
+          "binary_vat": 211,
+          "floors": 307,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.981579, "exact": 373, "labelled": 378, "missed": 5, "n": 380, "predictions": 373, "recall_on_labels": 0.986772, "unsupported": 0, "wrong": 0},
+          "n": 390,
+          "not_charged": 165,
+          "pins": 0,
+          "treatments": 376
+        },
+        "panel_binary": {
+          "added_floors": 236,
+          "added_treatments": 51,
+          "all_three": 0,
+          "binary_vat": 213,
+          "floors": 307,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.552632, "exact": 210, "labelled": 378, "missed": 168, "n": 380, "predictions": 210, "recall_on_labels": 0.555556, "unsupported": 0, "wrong": 0},
+          "n": 390,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 213
+        },
+        "panel_floor": {
+          "added_floors": 236,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 162,
+          "floors": 307,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.418421, "exact": 159, "labelled": 378, "missed": 219, "n": 380, "predictions": 159, "recall_on_labels": 0.420635, "unsupported": 0, "wrong": 0},
+          "n": 390,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 162
+        },
+        "panel_treatment": {
+          "added_floors": 236,
+          "added_treatments": 219,
+          "all_three": 0,
+          "binary_vat": 213,
+          "floors": 307,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.994737, "exact": 378, "labelled": 378, "missed": 0, "n": 380, "predictions": 378, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 390,
+          "not_charged": 168,
+          "pins": 0,
+          "treatments": 381
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 162,
+          "floors": 71,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.178947, "exact": 68, "labelled": 304, "missed": 236, "n": 380, "predictions": 68, "recall_on_labels": 0.223684, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.418421, "exact": 159, "labelled": 378, "missed": 219, "n": 380, "predictions": 159, "recall_on_labels": 0.420635, "unsupported": 0, "wrong": 0},
+          "n": 390,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 162
+        },
+        "screened": {
+          "added_floors": 236,
+          "added_treatments": 216,
+          "all_three": 0,
+          "binary_vat": 212,
+          "floors": 306,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.984211, "exact": 372, "labelled": 378, "missed": 6, "n": 380, "predictions": 374, "recall_on_labels": 0.984127, "unsupported": 2, "wrong": 0},
+          "n": 390,
+          "not_charged": 165,
+          "pins": 0,
+          "treatments": 377
+        },
+        "undisputed_structured": {
+          "added_floors": 236,
+          "added_treatments": 214,
+          "all_three": 0,
+          "binary_vat": 210,
+          "floors": 306,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978947, "exact": 372, "labelled": 378, "missed": 6, "n": 380, "predictions": 372, "recall_on_labels": 0.984127, "unsupported": 0, "wrong": 0},
+          "n": 390,
+          "not_charged": 165,
+          "pins": 0,
+          "treatments": 375
+        },
+        "with_text": {
+          "added_floors": 236,
+          "added_treatments": 216,
+          "all_three": 0,
+          "binary_vat": 213,
+          "floors": 307,
+          "ground": 236,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.986842, "exact": 373, "labelled": 378, "missed": 5, "n": 380, "predictions": 375, "recall_on_labels": 0.986772, "unsupported": 2, "wrong": 0},
+          "n": 390,
+          "not_charged": 165,
+          "pins": 0,
+          "treatments": 378
+        }
+      },
+      "floor_status": {"absent": 76, "conflict": 1, "structured": 303},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.75641, "exact": 236, "labelled": 236, "missed": 0, "n": 312, "predictions": 236, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.968326, "exact": 214, "labelled": 219, "missed": 5, "n": 221, "predictions": 214, "recall_on_labels": 0.977169, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 380, "unavailable": 8, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 120,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.310526, "exact": 118, "labelled": 130, "missed": 12, "n": 380, "predictions": 118, "recall_on_labels": 0.907692, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 105,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.276316, "exact": 105, "labelled": 130, "missed": 25, "n": 380, "predictions": 105, "recall_on_labels": 0.807692, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 112,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.289474, "exact": 110, "labelled": 130, "missed": 20, "n": 380, "predictions": 110, "recall_on_labels": 0.846154, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 59,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.155263, "exact": 59, "labelled": 130, "missed": 71, "n": 380, "predictions": 59, "recall_on_labels": 0.453846, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978947, "exact": 372, "labelled": 378, "missed": 6, "n": 380, "predictions": 372, "recall_on_labels": 0.984127, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 6, "structured": 372, "text": 2}
+    },
+    "inventory": {
+      "current_location": {"building": 3, "conflict": 1, "generic": 134, "street": 242},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 236,
+          "added_treatments": 214,
+          "all_three": 6,
+          "binary_vat": 3496,
+          "floors": 3714,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.981579, "exact": 373, "labelled": 378, "missed": 5, "n": 380, "predictions": 373, "recall_on_labels": 0.986772, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 165,
+          "pins": 46,
+          "treatments": 3661
+        },
+        "panel_binary": {
+          "added_floors": 236,
+          "added_treatments": 51,
+          "all_three": 6,
+          "binary_vat": 3498,
+          "floors": 3714,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.552632, "exact": 210, "labelled": 378, "missed": 168, "n": 380, "predictions": 210, "recall_on_labels": 0.555556, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 3498
+        },
+        "panel_floor": {
+          "added_floors": 236,
+          "added_treatments": 0,
+          "all_three": 6,
+          "binary_vat": 3447,
+          "floors": 3714,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.418421, "exact": 159, "labelled": 378, "missed": 219, "n": 380, "predictions": 159, "recall_on_labels": 0.420635, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 3447
+        },
+        "panel_treatment": {
+          "added_floors": 236,
+          "added_treatments": 219,
+          "all_three": 6,
+          "binary_vat": 3498,
+          "floors": 3714,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.994737, "exact": 378, "labelled": 378, "missed": 0, "n": 380, "predictions": 378, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 168,
+          "pins": 46,
+          "treatments": 3666
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 6,
+          "binary_vat": 3447,
+          "floors": 3478,
+          "ground": 26,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.178947, "exact": 68, "labelled": 304, "missed": 236, "n": 380, "predictions": 68, "recall_on_labels": 0.223684, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.418421, "exact": 159, "labelled": 378, "missed": 219, "n": 380, "predictions": 159, "recall_on_labels": 0.420635, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 0,
+          "pins": 46,
+          "treatments": 3447
+        },
+        "screened": {
+          "added_floors": 236,
+          "added_treatments": 216,
+          "all_three": 6,
+          "binary_vat": 3497,
+          "floors": 3713,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.984211, "exact": 372, "labelled": 378, "missed": 6, "n": 380, "predictions": 374, "recall_on_labels": 0.984127, "unsupported": 2, "wrong": 0},
+          "n": 7283,
+          "not_charged": 165,
+          "pins": 46,
+          "treatments": 3662
+        },
+        "undisputed_structured": {
+          "added_floors": 236,
+          "added_treatments": 214,
+          "all_three": 6,
+          "binary_vat": 3495,
+          "floors": 3713,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978947, "exact": 372, "labelled": 378, "missed": 6, "n": 380, "predictions": 372, "recall_on_labels": 0.984127, "unsupported": 0, "wrong": 0},
+          "n": 7283,
+          "not_charged": 165,
+          "pins": 46,
+          "treatments": 3660
+        },
+        "with_text": {
+          "added_floors": 236,
+          "added_treatments": 216,
+          "all_three": 6,
+          "binary_vat": 3498,
+          "floors": 3714,
+          "ground": 262,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 304, "labelled": 304, "missed": 0, "n": 380, "predictions": 304, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.986842, "exact": 373, "labelled": 378, "missed": 5, "n": 380, "predictions": 375, "recall_on_labels": 0.986772, "unsupported": 2, "wrong": 0},
+          "n": 7283,
+          "not_charged": 165,
+          "pins": 46,
+          "treatments": 3663
+        }
+      },
+      "floor_status": {"absent": 76, "conflict": 1, "structured": 303},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.75641, "exact": 236, "labelled": 236, "missed": 0, "n": 312, "predictions": 236, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.968326, "exact": 214, "labelled": 219, "missed": 5, "n": 221, "predictions": 214, "recall_on_labels": 0.977169, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 380, "not_checked": 6893, "unavailable": 8, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 2429,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.310526, "exact": 118, "labelled": 130, "missed": 12, "n": 380, "predictions": 118, "recall_on_labels": 0.907692, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 2414,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.276316, "exact": 105, "labelled": 130, "missed": 25, "n": 380, "predictions": 105, "recall_on_labels": 0.807692, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 2243,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.289474, "exact": 110, "labelled": 130, "missed": 20, "n": 380, "predictions": 110, "recall_on_labels": 0.846154, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 224,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.155263, "exact": 59, "labelled": 130, "missed": 71, "n": 380, "predictions": 59, "recall_on_labels": 0.453846, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.797368, "exact": 303, "labelled": 304, "missed": 1, "n": 380, "predictions": 303, "recall_on_labels": 0.996711, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978947, "exact": 372, "labelled": 378, "missed": 6, "n": 380, "predictions": 372, "recall_on_labels": 0.984127, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 6, "structured": 372, "text": 2}
+    },
+    "pilot": {
+      "current_location": {"generic": 63, "street": 122},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "panel_binary": {
+          "added_floors": 142,
+          "added_treatments": 25,
+          "all_three": 1,
+          "binary_vat": 88,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.459459, "exact": 85, "labelled": 185, "missed": 100, "n": 185, "predictions": 85, "recall_on_labels": 0.459459, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 88
+        },
+        "panel_floor": {
+          "added_floors": 142,
+          "added_treatments": 0,
+          "all_three": 1,
+          "binary_vat": 63,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.324324, "exact": 60, "labelled": 185, "missed": 125, "n": 185, "predictions": 60, "recall_on_labels": 0.324324, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 63
+        },
+        "panel_treatment": {
+          "added_floors": 142,
+          "added_treatments": 125,
+          "all_three": 1,
+          "binary_vat": 88,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 185, "labelled": 185, "missed": 0, "n": 185, "predictions": 185, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 100,
+          "pins": 6,
+          "treatments": 188
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 1,
+          "binary_vat": 63,
+          "floors": 20,
+          "ground": 6,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.07027, "exact": 13, "labelled": 155, "missed": 142, "n": 185, "predictions": 13, "recall_on_labels": 0.083871, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.324324, "exact": 60, "labelled": 185, "missed": 125, "n": 185, "predictions": 60, "recall_on_labels": 0.324324, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 0,
+          "pins": 6,
+          "treatments": 63
+        },
+        "screened": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 161,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "undisputed_structured": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 161,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        },
+        "with_text": {
+          "added_floors": 142,
+          "added_treatments": 121,
+          "all_three": 1,
+          "binary_vat": 86,
+          "floors": 162,
+          "ground": 148,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.837838, "exact": 155, "labelled": 155, "missed": 0, "n": 185, "predictions": 155, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+          "n": 204,
+          "not_charged": 98,
+          "pins": 6,
+          "treatments": 184
+        }
+      },
+      "floor_status": {"absent": 30, "conflict": 1, "structured": 154},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825581, "exact": 142, "labelled": 142, "missed": 0, "n": 172, "predictions": 142, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.968, "exact": 121, "labelled": 125, "missed": 4, "n": 125, "predictions": 121, "recall_on_labels": 0.968, "unsupported": 0, "wrong": 0},
+      "outcomes": {"different_terms": 1, "matched": 185, "not_checked": 13, "unavailable": 4, "unbound": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 58, "missed": 3, "n": 185, "predictions": 55, "recall_on_labels": 0.948276, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 58, "missed": 3, "n": 185, "predictions": 55, "recall_on_labels": 0.948276, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 51,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.275676, "exact": 51, "labelled": 58, "missed": 7, "n": 185, "predictions": 51, "recall_on_labels": 0.87931, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 55,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.297297, "exact": 55, "labelled": 58, "missed": 3, "n": 185, "predictions": 55, "recall_on_labels": 0.948276, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.832432, "exact": 154, "labelled": 155, "missed": 1, "n": 185, "predictions": 154, "recall_on_labels": 0.993548, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.978378, "exact": 181, "labelled": 185, "missed": 4, "n": 185, "predictions": 181, "recall_on_labels": 0.978378, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 4, "structured": 181}
+    }
+  },
+  "main_matched": {
+    "current_location": {"building": 3, "conflict": 1, "generic": 100, "street": 174},
+    "field_stages": {
+      "conflict_guard": {
+        "added_floors": 179,
+        "added_treatments": 163,
+        "all_three": 0,
+        "binary_vat": 144,
+        "floors": 217,
+        "ground": 179,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.780576, "exact": 217, "labelled": 217, "missed": 0, "n": 278, "predictions": 217, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.985612, "exact": 274, "labelled": 278, "missed": 4, "n": 278, "predictions": 274, "recall_on_labels": 0.985612, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 130,
+        "pins": 0,
+        "treatments": 274
+      },
+      "panel_binary": {
+        "added_floors": 179,
+        "added_treatments": 35,
+        "all_three": 0,
+        "binary_vat": 146,
+        "floors": 217,
+        "ground": 179,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.780576, "exact": 217, "labelled": 217, "missed": 0, "n": 278, "predictions": 217, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.52518, "exact": 146, "labelled": 278, "missed": 132, "n": 278, "predictions": 146, "recall_on_labels": 0.52518, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 0,
+        "pins": 0,
+        "treatments": 146
+      },
+      "panel_floor": {
+        "added_floors": 179,
+        "added_treatments": 0,
+        "all_three": 0,
+        "binary_vat": 111,
+        "floors": 217,
+        "ground": 179,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.780576, "exact": 217, "labelled": 217, "missed": 0, "n": 278, "predictions": 217, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.399281, "exact": 111, "labelled": 278, "missed": 167, "n": 278, "predictions": 111, "recall_on_labels": 0.399281, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 0,
+        "pins": 0,
+        "treatments": 111
+      },
+      "panel_treatment": {
+        "added_floors": 179,
+        "added_treatments": 167,
+        "all_three": 0,
+        "binary_vat": 146,
+        "floors": 217,
+        "ground": 179,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.780576, "exact": 217, "labelled": 217, "missed": 0, "n": 278, "predictions": 217, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 278, "labelled": 278, "missed": 0, "n": 278, "predictions": 278, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 132,
+        "pins": 0,
+        "treatments": 278
+      },
+      "saved": {
+        "added_floors": 0,
+        "added_treatments": 0,
+        "all_three": 0,
+        "binary_vat": 111,
+        "floors": 38,
+        "ground": 0,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.136691, "exact": 38, "labelled": 217, "missed": 179, "n": 278, "predictions": 38, "recall_on_labels": 0.175115, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.399281, "exact": 111, "labelled": 278, "missed": 167, "n": 278, "predictions": 111, "recall_on_labels": 0.399281, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 0,
+        "pins": 0,
+        "treatments": 111
+      },
+      "screened": {
+        "added_floors": 181,
+        "added_treatments": 163,
+        "all_three": 0,
+        "binary_vat": 144,
+        "floors": 218,
+        "ground": 181,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.784173, "exact": 216, "labelled": 217, "missed": 1, "n": 278, "predictions": 218, "recall_on_labels": 0.995392, "unsupported": 2, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.985612, "exact": 274, "labelled": 278, "missed": 4, "n": 278, "predictions": 274, "recall_on_labels": 0.985612, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 130,
+        "pins": 0,
+        "treatments": 274
+      },
+      "undisputed_structured": {
+        "added_floors": 179,
+        "added_treatments": 163,
+        "all_three": 0,
+        "binary_vat": 144,
+        "floors": 216,
+        "ground": 179,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.776978, "exact": 216, "labelled": 217, "missed": 1, "n": 278, "predictions": 216, "recall_on_labels": 0.995392, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.985612, "exact": 274, "labelled": 278, "missed": 4, "n": 278, "predictions": 274, "recall_on_labels": 0.985612, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 130,
+        "pins": 0,
+        "treatments": 274
+      },
+      "with_text": {
+        "added_floors": 181,
+        "added_treatments": 163,
+        "all_three": 0,
+        "binary_vat": 144,
+        "floors": 219,
+        "ground": 181,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.78777, "exact": 217, "labelled": 217, "missed": 0, "n": 278, "predictions": 219, "recall_on_labels": 1.0, "unsupported": 2, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.985612, "exact": 274, "labelled": 278, "missed": 4, "n": 278, "predictions": 274, "recall_on_labels": 0.985612, "unsupported": 0, "wrong": 0},
+        "n": 278,
+        "not_charged": 130,
+        "pins": 0,
+        "treatments": 274
+      }
+    },
+    "floor_status": {"absent": 59, "conflict": 1, "structured": 216, "text": 2},
+    "initial_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.776978, "exact": 216, "labelled": 217, "missed": 1, "n": 278, "predictions": 216, "recall_on_labels": 0.995392, "unsupported": 0, "wrong": 0},
+    "initial_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.866906, "exact": 241, "labelled": 278, "missed": 37, "n": 278, "predictions": 241, "recall_on_labels": 0.866906, "unsupported": 0, "wrong": 0},
+    "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.745833, "exact": 179, "labelled": 179, "missed": 0, "n": 240, "predictions": 179, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+    "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.976048, "exact": 163, "labelled": 167, "missed": 4, "n": 167, "predictions": 163, "recall_on_labels": 0.976048, "unsupported": 0, "wrong": 0},
+    "outcomes": {"matched": 278},
+    "street_stages": {
+      "commercial_dates": {
+        "coverage_n": 75,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.269784, "exact": 75, "labelled": 75, "missed": 0, "n": 278, "predictions": 75, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "commercial_letters": {
+        "coverage_n": 75,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.269784, "exact": 75, "labelled": 75, "missed": 0, "n": 278, "predictions": 75, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "dictionary_only": {
+        "coverage_n": 69,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.248201, "exact": 69, "labelled": 75, "missed": 6, "n": 278, "predictions": 69, "recall_on_labels": 0.92, "unsupported": 0, "wrong": 0}
+      },
+      "shop_url": {
+        "coverage_n": 55,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.197842, "exact": 55, "labelled": 75, "missed": 20, "n": 278, "predictions": 55, "recall_on_labels": 0.733333, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.776978, "exact": 216, "labelled": 217, "missed": 1, "n": 278, "predictions": 216, "recall_on_labels": 0.995392, "unsupported": 0, "wrong": 0},
+    "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.985612, "exact": 274, "labelled": 278, "missed": 4, "n": 278, "predictions": 274, "recall_on_labels": 0.985612, "unsupported": 0, "wrong": 0},
+    "vat_status": {"conflict": 4, "structured": 274}
+  },
+  "paired": {
+    "3d2d754": {
+      "current_location": {"generic": 14, "street": 24},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "panel_binary": {
+          "added_floors": 23,
+          "added_treatments": 6,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.578947, "exact": 22, "labelled": 38, "missed": 16, "n": 38, "predictions": 22, "recall_on_labels": 0.578947, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 23
+        },
+        "panel_floor": {
+          "added_floors": 23,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.421053, "exact": 16, "labelled": 38, "missed": 22, "n": 38, "predictions": 16, "recall_on_labels": 0.421053, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "panel_treatment": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 10,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.236842, "exact": 9, "labelled": 32, "missed": 23, "n": 38, "predictions": 9, "recall_on_labels": 0.28125, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.421053, "exact": 16, "labelled": 38, "missed": 22, "n": 38, "predictions": 16, "recall_on_labels": 0.421053, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "screened": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "undisputed_structured": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "with_text": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        }
+      },
+      "floor_status": {"absent": 6, "structured": 32},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.793103, "exact": 23, "labelled": 23, "missed": 0, "n": 29, "predictions": 23, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 22, "labelled": 22, "missed": 0, "n": 22, "predictions": 22, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 38, "unavailable": 2},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 14,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 14,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 12,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.289474, "exact": 11, "labelled": 13, "missed": 2, "n": 38, "predictions": 11, "recall_on_labels": 0.846154, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 2,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.052632, "exact": 2, "labelled": 13, "missed": 11, "n": 38, "predictions": 2, "recall_on_labels": 0.153846, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 38}
+    },
+    "499aa4b": {
+      "current_location": {"generic": 14, "street": 24},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "panel_binary": {
+          "added_floors": 23,
+          "added_treatments": 6,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.578947, "exact": 22, "labelled": 38, "missed": 16, "n": 38, "predictions": 22, "recall_on_labels": 0.578947, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 23
+        },
+        "panel_floor": {
+          "added_floors": 23,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.421053, "exact": 16, "labelled": 38, "missed": 22, "n": 38, "predictions": 16, "recall_on_labels": 0.421053, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "panel_treatment": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 10,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.236842, "exact": 9, "labelled": 32, "missed": 23, "n": 38, "predictions": 9, "recall_on_labels": 0.28125, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.421053, "exact": 16, "labelled": 38, "missed": 22, "n": 38, "predictions": 16, "recall_on_labels": 0.421053, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "screened": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "undisputed_structured": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "with_text": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        }
+      },
+      "floor_status": {"absent": 6, "structured": 32},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.793103, "exact": 23, "labelled": 23, "missed": 0, "n": 29, "predictions": 23, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 22, "labelled": 22, "missed": 0, "n": 22, "predictions": 22, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 38, "unavailable": 2},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 14,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 14,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 12,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.289474, "exact": 11, "labelled": 13, "missed": 2, "n": 38, "predictions": 11, "recall_on_labels": 0.846154, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 2,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.052632, "exact": 2, "labelled": 13, "missed": 11, "n": 38, "predictions": 2, "recall_on_labels": 0.153846, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 38}
+    },
+    "886fbd3": {
+      "current_location": {"generic": 14, "street": 24},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "panel_binary": {
+          "added_floors": 23,
+          "added_treatments": 6,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.578947, "exact": 22, "labelled": 38, "missed": 16, "n": 38, "predictions": 22, "recall_on_labels": 0.578947, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 23
+        },
+        "panel_floor": {
+          "added_floors": 23,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.421053, "exact": 16, "labelled": 38, "missed": 22, "n": 38, "predictions": 16, "recall_on_labels": 0.421053, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "panel_treatment": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 17,
+          "floors": 10,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.236842, "exact": 9, "labelled": 32, "missed": 23, "n": 38, "predictions": 9, "recall_on_labels": 0.28125, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.421053, "exact": 16, "labelled": 38, "missed": 22, "n": 38, "predictions": 16, "recall_on_labels": 0.421053, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 17
+        },
+        "screened": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "undisputed_structured": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        },
+        "with_text": {
+          "added_floors": 23,
+          "added_treatments": 22,
+          "all_three": 0,
+          "binary_vat": 23,
+          "floors": 33,
+          "ground": 23,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 16,
+          "pins": 0,
+          "treatments": 39
+        }
+      },
+      "floor_status": {"absent": 6, "structured": 32},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.793103, "exact": 23, "labelled": 23, "missed": 0, "n": 29, "predictions": 23, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 22, "labelled": 22, "missed": 0, "n": 22, "predictions": 22, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 38, "unavailable": 2},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 14,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 14,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.342105, "exact": 13, "labelled": 13, "missed": 0, "n": 38, "predictions": 13, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 12,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.289474, "exact": 11, "labelled": 13, "missed": 2, "n": 38, "predictions": 11, "recall_on_labels": 0.846154, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 2,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.052632, "exact": 2, "labelled": 13, "missed": 11, "n": 38, "predictions": 2, "recall_on_labels": 0.153846, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.842105, "exact": 32, "labelled": 32, "missed": 0, "n": 38, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 38, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 38}
+    }
+  },
+  "separate_cards": {
+    "saved": {
+      "added_floors": 0,
+      "added_treatments": 0,
+      "all_three": 0,
+      "binary_vat": 19,
+      "floors": 15,
+      "ground": 0,
+      "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.441176, "exact": 15, "labelled": 25, "missed": 10, "n": 34, "predictions": 15, "recall_on_labels": 0.6, "unsupported": 0, "wrong": 0},
+      "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.558824, "exact": 19, "labelled": 34, "missed": 15, "n": 34, "predictions": 19, "recall_on_labels": 0.558824, "unsupported": 0, "wrong": 0},
+      "n": 34,
+      "not_charged": 0,
+      "pins": 0,
+      "treatments": 19
+    },
+    "undisputed_structured": {
+      "added_floors": 10,
+      "added_treatments": 15,
+      "all_three": 0,
+      "binary_vat": 20,
+      "floors": 25,
+      "ground": 10,
+      "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.735294, "exact": 25, "labelled": 25, "missed": 0, "n": 34, "predictions": 25, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 34, "labelled": 34, "missed": 0, "n": 34, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "n": 34,
+      "not_charged": 14,
+      "pins": 0,
+      "treatments": 34
+    }
+  },
+  "unseen_matched": {
+    "current_location": {"generic": 34, "street": 46},
+    "field_stages": {
+      "conflict_guard": {
+        "added_floors": 47,
+        "added_treatments": 39,
+        "all_three": 0,
+        "binary_vat": 51,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.975, "exact": 78, "labelled": 78, "missed": 0, "n": 80, "predictions": 78, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "n": 80,
+        "not_charged": 27,
+        "pins": 0,
+        "treatments": 78
+      },
+      "panel_binary": {
+        "added_floors": 47,
+        "added_treatments": 12,
+        "all_three": 0,
+        "binary_vat": 51,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.6375, "exact": 51, "labelled": 78, "missed": 27, "n": 80, "predictions": 51, "recall_on_labels": 0.653846, "unsupported": 0, "wrong": 0},
+        "n": 80,
+        "not_charged": 0,
+        "pins": 0,
+        "treatments": 51
+      },
+      "panel_floor": {
+        "added_floors": 47,
+        "added_treatments": 0,
+        "all_three": 0,
+        "binary_vat": 39,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.4875, "exact": 39, "labelled": 78, "missed": 39, "n": 80, "predictions": 39, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+        "n": 80,
+        "not_charged": 0,
+        "pins": 0,
+        "treatments": 39
+      },
+      "panel_treatment": {
+        "added_floors": 47,
+        "added_treatments": 39,
+        "all_three": 0,
+        "binary_vat": 51,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.975, "exact": 78, "labelled": 78, "missed": 0, "n": 80, "predictions": 78, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "n": 80,
+        "not_charged": 27,
+        "pins": 0,
+        "treatments": 78
+      },
+      "saved": {
+        "added_floors": 0,
+        "added_treatments": 0,
+        "all_three": 0,
+        "binary_vat": 39,
+        "floors": 19,
+        "ground": 0,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.2375, "exact": 19, "labelled": 66, "missed": 47, "n": 80, "predictions": 19, "recall_on_labels": 0.287879, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.4875, "exact": 39, "labelled": 78, "missed": 39, "n": 80, "predictions": 39, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+        "n": 80,
+        "not_charged": 0,
+        "pins": 0,
+        "treatments": 39
+      },
+      "screened": {
+        "added_floors": 47,
+        "added_treatments": 41,
+        "all_three": 0,
+        "binary_vat": 52,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.9875, "exact": 77, "labelled": 78, "missed": 1, "n": 80, "predictions": 79, "recall_on_labels": 0.987179, "unsupported": 2, "wrong": 0},
+        "n": 80,
+        "not_charged": 27,
+        "pins": 0,
+        "treatments": 79
+      },
+      "undisputed_structured": {
+        "added_floors": 47,
+        "added_treatments": 39,
+        "all_three": 0,
+        "binary_vat": 50,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.9625, "exact": 77, "labelled": 78, "missed": 1, "n": 80, "predictions": 77, "recall_on_labels": 0.987179, "unsupported": 0, "wrong": 0},
+        "n": 80,
+        "not_charged": 27,
+        "pins": 0,
+        "treatments": 77
+      },
+      "with_text": {
+        "added_floors": 47,
+        "added_treatments": 41,
+        "all_three": 0,
+        "binary_vat": 53,
+        "floors": 66,
+        "ground": 47,
+        "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+        "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 78, "labelled": 78, "missed": 0, "n": 80, "predictions": 80, "recall_on_labels": 1.0, "unsupported": 2, "wrong": 0},
+        "n": 80,
+        "not_charged": 27,
+        "pins": 0,
+        "treatments": 80
+      }
+    },
+    "floor_status": {"absent": 14, "structured": 66},
+    "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+    "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+    "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.770492, "exact": 47, "labelled": 47, "missed": 0, "n": 61, "predictions": 47, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+    "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.95122, "exact": 39, "labelled": 39, "missed": 0, "n": 41, "predictions": 39, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+    "outcomes": {"matched": 80},
+    "street_stages": {
+      "commercial_dates": {
+        "coverage_n": 30,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.375, "exact": 30, "labelled": 30, "missed": 0, "n": 80, "predictions": 30, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "commercial_letters": {
+        "coverage_n": 30,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.375, "exact": 30, "labelled": 30, "missed": 0, "n": 80, "predictions": 30, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+      },
+      "dictionary_only": {
+        "coverage_n": 28,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.35, "exact": 28, "labelled": 30, "missed": 2, "n": 80, "predictions": 28, "recall_on_labels": 0.933333, "unsupported": 0, "wrong": 0}
+      },
+      "shop_url": {
+        "coverage_n": 4,
+        "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.05, "exact": 4, "labelled": 30, "missed": 26, "n": 80, "predictions": 4, "recall_on_labels": 0.133333, "unsupported": 0, "wrong": 0}
+      }
+    },
+    "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.825, "exact": 66, "labelled": 66, "missed": 0, "n": 80, "predictions": 66, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+    "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.9625, "exact": 77, "labelled": 78, "missed": 1, "n": 80, "predictions": 77, "recall_on_labels": 0.987179, "unsupported": 0, "wrong": 0},
+    "vat_status": {"conflict": 1, "structured": 77, "text": 2}
+  },
+  "validation": {
+    "numbered_streets": {
+      "current_location": {"street": 12},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 10,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 6,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 12, "labelled": 12, "missed": 0, "n": 12, "predictions": 12, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 6,
+          "pins": 0,
+          "treatments": 12
+        },
+        "panel_binary": {
+          "added_floors": 10,
+          "added_treatments": 3,
+          "all_three": 0,
+          "binary_vat": 6,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 6, "labelled": 12, "missed": 6, "n": 12, "predictions": 6, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 6
+        },
+        "panel_floor": {
+          "added_floors": 10,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 3,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.25, "exact": 3, "labelled": 12, "missed": 9, "n": 12, "predictions": 3, "recall_on_labels": 0.25, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 3
+        },
+        "panel_treatment": {
+          "added_floors": 10,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 6,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 12, "labelled": 12, "missed": 0, "n": 12, "predictions": 12, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 6,
+          "pins": 0,
+          "treatments": 12
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 3,
+          "floors": 2,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.083333, "exact": 1, "labelled": 11, "missed": 10, "n": 12, "predictions": 1, "recall_on_labels": 0.090909, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.25, "exact": 3, "labelled": 12, "missed": 9, "n": 12, "predictions": 3, "recall_on_labels": 0.25, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 3
+        },
+        "screened": {
+          "added_floors": 10,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 6,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 12, "labelled": 12, "missed": 0, "n": 12, "predictions": 12, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 6,
+          "pins": 0,
+          "treatments": 12
+        },
+        "undisputed_structured": {
+          "added_floors": 10,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 6,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 12, "labelled": 12, "missed": 0, "n": 12, "predictions": 12, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 6,
+          "pins": 0,
+          "treatments": 12
+        },
+        "with_text": {
+          "added_floors": 10,
+          "added_treatments": 9,
+          "all_three": 0,
+          "binary_vat": 6,
+          "floors": 12,
+          "ground": 10,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 12, "labelled": 12, "missed": 0, "n": 12, "predictions": 12, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 13,
+          "not_charged": 6,
+          "pins": 0,
+          "treatments": 12
+        }
+      },
+      "floor_status": {"absent": 1, "structured": 11},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.909091, "exact": 10, "labelled": 10, "missed": 0, "n": 11, "predictions": 10, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 9, "labelled": 9, "missed": 0, "n": 9, "predictions": 9, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 12, "unavailable": 1},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 12, "missed": 12, "n": 12, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 12, "missed": 12, "n": 12, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 12, "missed": 12, "n": 12, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 12, "missed": 12, "n": 12, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.916667, "exact": 11, "labelled": 11, "missed": 0, "n": 12, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 12, "labelled": 12, "missed": 0, "n": 12, "predictions": 12, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 12}
+    },
+    "validation_rent": {
+      "current_location": {"generic": 14, "street": 26},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 20,
+          "added_treatments": 19,
+          "all_three": 0,
+          "binary_vat": 24,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.95, "exact": 38, "labelled": 38, "missed": 0, "n": 40, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 14,
+          "pins": 0,
+          "treatments": 38
+        },
+        "panel_binary": {
+          "added_floors": 20,
+          "added_treatments": 5,
+          "all_three": 0,
+          "binary_vat": 24,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.6, "exact": 24, "labelled": 38, "missed": 14, "n": 40, "predictions": 24, "recall_on_labels": 0.631579, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 24
+        },
+        "panel_floor": {
+          "added_floors": 20,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 19,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.475, "exact": 19, "labelled": 38, "missed": 19, "n": 40, "predictions": 19, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 19
+        },
+        "panel_treatment": {
+          "added_floors": 20,
+          "added_treatments": 19,
+          "all_three": 0,
+          "binary_vat": 24,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.95, "exact": 38, "labelled": 38, "missed": 0, "n": 40, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 14,
+          "pins": 0,
+          "treatments": 38
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 19,
+          "floors": 12,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.3, "exact": 12, "labelled": 32, "missed": 20, "n": 40, "predictions": 12, "recall_on_labels": 0.375, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.475, "exact": 19, "labelled": 38, "missed": 19, "n": 40, "predictions": 19, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 19
+        },
+        "screened": {
+          "added_floors": 20,
+          "added_treatments": 21,
+          "all_three": 0,
+          "binary_vat": 26,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 2, "wrong": 0},
+          "n": 40,
+          "not_charged": 14,
+          "pins": 0,
+          "treatments": 40
+        },
+        "undisputed_structured": {
+          "added_floors": 20,
+          "added_treatments": 19,
+          "all_three": 0,
+          "binary_vat": 24,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.95, "exact": 38, "labelled": 38, "missed": 0, "n": 40, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 14,
+          "pins": 0,
+          "treatments": 38
+        },
+        "with_text": {
+          "added_floors": 20,
+          "added_treatments": 21,
+          "all_three": 0,
+          "binary_vat": 26,
+          "floors": 32,
+          "ground": 20,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 38, "labelled": 38, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 2, "wrong": 0},
+          "n": 40,
+          "not_charged": 14,
+          "pins": 0,
+          "treatments": 40
+        }
+      },
+      "floor_status": {"absent": 8, "structured": 32},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.714286, "exact": 20, "labelled": 20, "missed": 0, "n": 28, "predictions": 20, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.904762, "exact": 19, "labelled": 19, "missed": 0, "n": 21, "predictions": 19, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 40},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 19,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.475, "exact": 19, "labelled": 19, "missed": 0, "n": 40, "predictions": 19, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 19,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.475, "exact": 19, "labelled": 19, "missed": 0, "n": 40, "predictions": 19, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 19,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.475, "exact": 19, "labelled": 19, "missed": 0, "n": 40, "predictions": 19, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 4,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.1, "exact": 4, "labelled": 19, "missed": 15, "n": 40, "predictions": 4, "recall_on_labels": 0.210526, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.8, "exact": 32, "labelled": 32, "missed": 0, "n": 40, "predictions": 32, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.95, "exact": 38, "labelled": 38, "missed": 0, "n": 40, "predictions": 38, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "vat_status": {"structured": 38, "text": 2}
+    },
+    "validation_sale": {
+      "current_location": {"generic": 20, "street": 20},
+      "field_stages": {
+        "conflict_guard": {
+          "added_floors": 27,
+          "added_treatments": 20,
+          "all_three": 0,
+          "binary_vat": 27,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 13,
+          "pins": 0,
+          "treatments": 40
+        },
+        "panel_binary": {
+          "added_floors": 27,
+          "added_treatments": 7,
+          "all_three": 0,
+          "binary_vat": 27,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.675, "exact": 27, "labelled": 40, "missed": 13, "n": 40, "predictions": 27, "recall_on_labels": 0.675, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 27
+        },
+        "panel_floor": {
+          "added_floors": 27,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 20,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 20, "labelled": 40, "missed": 20, "n": 40, "predictions": 20, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 20
+        },
+        "panel_treatment": {
+          "added_floors": 27,
+          "added_treatments": 20,
+          "all_three": 0,
+          "binary_vat": 27,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 13,
+          "pins": 0,
+          "treatments": 40
+        },
+        "saved": {
+          "added_floors": 0,
+          "added_treatments": 0,
+          "all_three": 0,
+          "binary_vat": 20,
+          "floors": 7,
+          "ground": 0,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.175, "exact": 7, "labelled": 34, "missed": 27, "n": 40, "predictions": 7, "recall_on_labels": 0.205882, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.5, "exact": 20, "labelled": 40, "missed": 20, "n": 40, "predictions": 20, "recall_on_labels": 0.5, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 0,
+          "pins": 0,
+          "treatments": 20
+        },
+        "screened": {
+          "added_floors": 27,
+          "added_treatments": 20,
+          "all_three": 0,
+          "binary_vat": 26,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.975, "exact": 39, "labelled": 40, "missed": 1, "n": 40, "predictions": 39, "recall_on_labels": 0.975, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 13,
+          "pins": 0,
+          "treatments": 39
+        },
+        "undisputed_structured": {
+          "added_floors": 27,
+          "added_treatments": 20,
+          "all_three": 0,
+          "binary_vat": 26,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.975, "exact": 39, "labelled": 40, "missed": 1, "n": 40, "predictions": 39, "recall_on_labels": 0.975, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 13,
+          "pins": 0,
+          "treatments": 39
+        },
+        "with_text": {
+          "added_floors": 27,
+          "added_treatments": 20,
+          "all_three": 0,
+          "binary_vat": 27,
+          "floors": 34,
+          "ground": 27,
+          "matched_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "matched_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 40, "labelled": 40, "missed": 0, "n": 40, "predictions": 40, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "n": 40,
+          "not_charged": 13,
+          "pins": 0,
+          "treatments": 40
+        }
+      },
+      "floor_status": {"absent": 6, "structured": 34},
+      "initial_floor": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "initial_vat": {"agreement_on_labelled_predictions": null, "coverage": null, "exact": 0, "labelled": 0, "missed": 0, "n": 0, "predictions": 0, "recall_on_labels": null, "unsupported": 0, "wrong": 0},
+      "new_structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.818182, "exact": 27, "labelled": 27, "missed": 0, "n": 33, "predictions": 27, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "new_structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 1.0, "exact": 20, "labelled": 20, "missed": 0, "n": 20, "predictions": 20, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "outcomes": {"matched": 40},
+      "street_stages": {
+        "commercial_dates": {
+          "coverage_n": 11,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.275, "exact": 11, "labelled": 11, "missed": 0, "n": 40, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "commercial_letters": {
+          "coverage_n": 11,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.275, "exact": 11, "labelled": 11, "missed": 0, "n": 40, "predictions": 11, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "dictionary_only": {
+          "coverage_n": 9,
+          "matched": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.225, "exact": 9, "labelled": 11, "missed": 2, "n": 40, "predictions": 9, "recall_on_labels": 0.818182, "unsupported": 0, "wrong": 0}
+        },
+        "shop_url": {
+          "coverage_n": 0,
+          "matched": {"agreement_on_labelled_predictions": null, "coverage": 0.0, "exact": 0, "labelled": 11, "missed": 11, "n": 40, "predictions": 0, "recall_on_labels": 0.0, "unsupported": 0, "wrong": 0}
+        }
+      },
+      "structured_floor": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.85, "exact": 34, "labelled": 34, "missed": 0, "n": 40, "predictions": 34, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+      "structured_vat": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.975, "exact": 39, "labelled": 40, "missed": 1, "n": 40, "predictions": 39, "recall_on_labels": 0.975, "unsupported": 0, "wrong": 0},
+      "vat_status": {"conflict": 1, "structured": 39}
+    }
+  }
+}

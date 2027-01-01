@@ -208,7 +208,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		s, err := p.parse(bytes.NewReader(output.Bytes()))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%w: %w", errScanValidation, err)
 		}
 		if dir := os.Getenv("INGEST_ARCHIVE_DIR"); *local && *apply && dir != "" {
 			s.ArtifactRef, err = archiveScan(dir, p.key, output.Bytes())

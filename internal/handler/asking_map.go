@@ -132,7 +132,7 @@ func askingQuery() string {
 
 // A client may remain open across a deployment. Include the query and
 // reviewed aliases so a changed classification refreshes its previous map.
-var askingCodeRevision = sha256.Sum256(fmt.Appendf(nil, "sofiaplan-297-2019/%s/%v", askingQuery(), cityAliases))
+var askingCodeRevision = sha256.Sum256(fmt.Appendf(nil, "sofiaplan-297-2019/%s/%v/%x", askingQuery(), cityAliases, sha256.Sum256(pinPolicyJSON)))
 
 // Keep one immutable result per cohort, bounded by the type and VAT allow lists.
 // Sales and rentals have separate handler instances and therefore separate caches.
@@ -181,6 +181,13 @@ func (c *askingMapCache) load(ctx context.Context, pool *pgxpool.Pool, params ur
 			return nil
 		}
 		args["ready"] = ready
+		if kind := params.Get("type"); kind == "" || slices.Contains(commercialPins.Categories, kind) {
+			rejected, err := commercialPinIssues(ctx, tx, args)
+			if err != nil {
+				return err
+			}
+			args["pinIssues"] = rejected
+		}
 		return tx.QueryRow(ctx, askingQuery(), args).Scan(&result.Districts)
 	})
 	if err == nil {

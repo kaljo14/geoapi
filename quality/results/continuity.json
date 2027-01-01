@@ -1,0 +1,272 @@
+{
+  "early": {
+    "address": {
+      "changes": [
+        {"added_all_earlier_blank": 0, "added_all_later_equal": 0, "added_ground": 0, "added_on_pinned": 0, "after_floors": 12, "before_floors": 13, "changed": 0, "earlier": "2026-12-21T10:00:12.632382+00:00", "later": "2026-12-21T13:00:14.615886+00:00", "lost": 1, "same_except_floor": 47, "same_ids": 48, "same_terms": 48, "unchanged_pins": 29}
+      ],
+      "direct_times": 14,
+      "without_joint_fields": 14
+    },
+    "address_vs_latest": {"stable": 49},
+    "all": {
+      "floor": {
+        "both_blank_and_known": 6,
+        "known_then_blank": 1,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005881, "exact": 43, "labelled": 3540, "missed": 3497, "n": 7482, "predictions": 44, "recall_on_labels": 0.012147, "unsupported": 1, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.007351, "exact": 54, "labelled": 3540, "missed": 3486, "n": 7482, "predictions": 55, "recall_on_labels": 0.015254, "unsupported": 1, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005881, "exact": 43, "labelled": 3540, "missed": 3497, "n": 7482, "predictions": 44, "recall_on_labels": 0.012147, "unsupported": 1, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004812, "exact": 35, "labelled": 3540, "missed": 3505, "n": 7482, "predictions": 36, "recall_on_labels": 0.009887, "unsupported": 1, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005881, "exact": 43, "labelled": 3540, "missed": 3497, "n": 7482, "predictions": 44, "recall_on_labels": 0.012147, "unsupported": 1, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "observations": 8377,
+      "offers": 7482,
+      "position": {
+        "both_blank_and_known": 1,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006148, "exact": 46, "labelled": 48, "missed": 2, "n": 7482, "predictions": 46, "recall_on_labels": 0.958333, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006282, "exact": 47, "labelled": 48, "missed": 1, "n": 7482, "predictions": 47, "recall_on_labels": 0.979167, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006148, "exact": 46, "labelled": 48, "missed": 2, "n": 7482, "predictions": 46, "recall_on_labels": 0.958333, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006014, "exact": 45, "labelled": 48, "missed": 3, "n": 7482, "predictions": 45, "recall_on_labels": 0.9375, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006148, "exact": 46, "labelled": 48, "missed": 2, "n": 7482, "predictions": 46, "recall_on_labels": 0.958333, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "vat": {
+        "both_blank_and_known": 6,
+        "known_then_blank": 2,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.001871, "exact": 14, "labelled": 3532, "missed": 3518, "n": 7482, "predictions": 14, "recall_on_labels": 0.003964, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004277, "exact": 30, "labelled": 3532, "missed": 3502, "n": 7482, "predictions": 32, "recall_on_labels": 0.008494, "unsupported": 2, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.001871, "exact": 14, "labelled": 3532, "missed": 3518, "n": 7482, "predictions": 14, "recall_on_labels": 0.003964, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.000668, "exact": 5, "labelled": 3532, "missed": 3527, "n": 7482, "predictions": 5, "recall_on_labels": 0.001416, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.001871, "exact": 14, "labelled": 3532, "missed": 3518, "n": 7482, "predictions": 14, "recall_on_labels": 0.003964, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      }
+    },
+    "pilot": {
+      "floor": {
+        "both_blank_and_known": 1,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.033019, "exact": 7, "labelled": 21, "missed": 14, "n": 212, "predictions": 7, "recall_on_labels": 0.333333, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.033019, "exact": 7, "labelled": 21, "missed": 14, "n": 212, "predictions": 7, "recall_on_labels": 0.333333, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.033019, "exact": 7, "labelled": 21, "missed": 14, "n": 212, "predictions": 7, "recall_on_labels": 0.333333, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.028302, "exact": 6, "labelled": 21, "missed": 15, "n": 212, "predictions": 6, "recall_on_labels": 0.285714, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.033019, "exact": 7, "labelled": 21, "missed": 14, "n": 212, "predictions": 7, "recall_on_labels": 0.333333, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "observations": 331,
+      "offers": 212,
+      "position": {
+        "both_blank_and_known": 0,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.028302, "exact": 6, "labelled": 6, "missed": 0, "n": 212, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.028302, "exact": 6, "labelled": 6, "missed": 0, "n": 212, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.028302, "exact": 6, "labelled": 6, "missed": 0, "n": 212, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.028302, "exact": 6, "labelled": 6, "missed": 0, "n": 212, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.028302, "exact": 6, "labelled": 6, "missed": 0, "n": 212, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "vat": {
+        "both_blank_and_known": 1,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004717, "exact": 1, "labelled": 69, "missed": 68, "n": 212, "predictions": 1, "recall_on_labels": 0.014493, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004717, "exact": 1, "labelled": 69, "missed": 68, "n": 212, "predictions": 1, "recall_on_labels": 0.014493, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004717, "exact": 1, "labelled": 69, "missed": 68, "n": 212, "predictions": 1, "recall_on_labels": 0.014493, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004717, "exact": 1, "labelled": 69, "missed": 68, "n": 212, "predictions": 1, "recall_on_labels": 0.014493, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004717, "exact": 1, "labelled": 69, "missed": 68, "n": 212, "predictions": 1, "recall_on_labels": 0.014493, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      }
+    }
+  },
+  "prior": {
+    "address": {
+      "changes": [
+        {"added_all_earlier_blank": 18, "added_all_later_equal": 18, "added_ground": 12, "added_on_pinned": 18, "after_floors": 31, "before_floors": 13, "changed": 0, "earlier": "2026-12-17T13:49:22.103155+00:00", "later": "2026-12-17T13:58:50.311691+00:00", "lost": 0, "same_except_floor": 48, "same_ids": 48, "same_terms": 48, "unchanged_pins": 29}
+      ],
+      "direct_times": 30,
+      "with_pin_and_floor": 10,
+      "without_joint_fields": 20
+    },
+    "address_vs_latest": {"ground": 11, "lost": 17, "new_pin": 1, "pilot": 2, "pilot_ground": 2, "same_pin": 16, "stable": 46},
+    "all": {
+      "floor": {
+        "both_blank_and_known": 23,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.105534, "exact": 780, "labelled": 3507, "missed": 2727, "n": 7391, "predictions": 780, "recall_on_labels": 0.222412, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.105534, "exact": 780, "labelled": 3507, "missed": 2727, "n": 7391, "predictions": 780, "recall_on_labels": 0.222412, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.105534, "exact": 780, "labelled": 3507, "missed": 2727, "n": 7391, "predictions": 780, "recall_on_labels": 0.222412, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005818, "exact": 43, "labelled": 3507, "missed": 3464, "n": 7391, "predictions": 43, "recall_on_labels": 0.012261, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.105534, "exact": 780, "labelled": 3507, "missed": 2727, "n": 7391, "predictions": 780, "recall_on_labels": 0.222412, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "observations": 11763,
+      "offers": 7391,
+      "position": {
+        "both_blank_and_known": 0,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005818, "exact": 43, "labelled": 43, "missed": 0, "n": 7391, "predictions": 43, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005818, "exact": 43, "labelled": 43, "missed": 0, "n": 7391, "predictions": 43, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005818, "exact": 43, "labelled": 43, "missed": 0, "n": 7391, "predictions": 43, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005818, "exact": 43, "labelled": 43, "missed": 0, "n": 7391, "predictions": 43, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.005818, "exact": 43, "labelled": 43, "missed": 0, "n": 7391, "predictions": 43, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "vat": {
+        "both_blank_and_known": 0,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.090651, "exact": 670, "labelled": 3465, "missed": 2795, "n": 7391, "predictions": 670, "recall_on_labels": 0.193362, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.090651, "exact": 670, "labelled": 3465, "missed": 2795, "n": 7391, "predictions": 670, "recall_on_labels": 0.193362, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.090651, "exact": 670, "labelled": 3465, "missed": 2795, "n": 7391, "predictions": 670, "recall_on_labels": 0.193362, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.000541, "exact": 4, "labelled": 3465, "missed": 3461, "n": 7391, "predictions": 4, "recall_on_labels": 0.001154, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.090651, "exact": 670, "labelled": 3465, "missed": 2795, "n": 7391, "predictions": 670, "recall_on_labels": 0.193362, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      }
+    },
+    "pilot": {
+      "floor": {
+        "both_blank_and_known": 3,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.039024, "exact": 8, "labelled": 22, "missed": 14, "n": 205, "predictions": 8, "recall_on_labels": 0.363636, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.039024, "exact": 8, "labelled": 22, "missed": 14, "n": 205, "predictions": 8, "recall_on_labels": 0.363636, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.039024, "exact": 8, "labelled": 22, "missed": 14, "n": 205, "predictions": 8, "recall_on_labels": 0.363636, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029268, "exact": 6, "labelled": 22, "missed": 16, "n": 205, "predictions": 6, "recall_on_labels": 0.272727, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.039024, "exact": 8, "labelled": 22, "missed": 14, "n": 205, "predictions": 8, "recall_on_labels": 0.363636, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "observations": 437,
+      "offers": 205,
+      "position": {
+        "both_blank_and_known": 0,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.02439, "exact": 5, "labelled": 5, "missed": 0, "n": 205, "predictions": 5, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.02439, "exact": 5, "labelled": 5, "missed": 0, "n": 205, "predictions": 5, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.02439, "exact": 5, "labelled": 5, "missed": 0, "n": 205, "predictions": 5, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.02439, "exact": 5, "labelled": 5, "missed": 0, "n": 205, "predictions": 5, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.02439, "exact": 5, "labelled": 5, "missed": 0, "n": 205, "predictions": 5, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "vat": {
+        "both_blank_and_known": 0,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004878, "exact": 1, "labelled": 67, "missed": 66, "n": 205, "predictions": 1, "recall_on_labels": 0.014925, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004878, "exact": 1, "labelled": 67, "missed": 66, "n": 205, "predictions": 1, "recall_on_labels": 0.014925, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004878, "exact": 1, "labelled": 67, "missed": 66, "n": 205, "predictions": 1, "recall_on_labels": 0.014925, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004878, "exact": 1, "labelled": 67, "missed": 66, "n": 205, "predictions": 1, "recall_on_labels": 0.014925, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004878, "exact": 1, "labelled": 67, "missed": 66, "n": 205, "predictions": 1, "recall_on_labels": 0.014925, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      }
+    }
+  },
+  "quality": {
+    "address": {
+      "changes": [
+        {"added_all_earlier_blank": 0, "added_all_later_equal": 0, "added_ground": 0, "added_on_pinned": 0, "after_floors": 12, "before_floors": 13, "changed": 0, "earlier": "2026-12-21T10:00:12.632382+00:00", "later": "2026-12-21T13:00:14.615886+00:00", "lost": 1, "same_except_floor": 45, "same_ids": 46, "same_terms": 46, "unchanged_pins": 27}
+      ],
+      "direct_times": 31,
+      "without_joint_fields": 31
+    },
+    "all": {
+      "floor": {
+        "both_blank_and_known": 8,
+        "known_then_blank": 1,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.448716, "exact": 3268, "labelled": 3478, "missed": 210, "n": 7283, "predictions": 3268, "recall_on_labels": 0.93962, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 0.9997, "coverage": 0.458328, "exact": 3336, "labelled": 3478, "missed": 141, "n": 7283, "predictions": 3338, "recall_on_labels": 0.959172, "unsupported": 1, "wrong": 1},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.035837, "exact": 261, "labelled": 3478, "missed": 3217, "n": 7283, "predictions": 261, "recall_on_labels": 0.075043, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.008238, "exact": 60, "labelled": 3478, "missed": 3418, "n": 7283, "predictions": 60, "recall_on_labels": 0.017251, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.448991, "exact": 3269, "labelled": 3478, "missed": 209, "n": 7283, "predictions": 3270, "recall_on_labels": 0.939908, "unsupported": 1, "wrong": 0}
+        },
+        "multiple_values": 1
+      },
+      "observations": 16895,
+      "offers": 7283,
+      "position": {
+        "both_blank_and_known": 1,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006316, "exact": 46, "labelled": 46, "missed": 0, "n": 7283, "predictions": 46, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006316, "exact": 46, "labelled": 46, "missed": 0, "n": 7283, "predictions": 46, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006316, "exact": 46, "labelled": 46, "missed": 0, "n": 7283, "predictions": 46, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006316, "exact": 46, "labelled": 46, "missed": 0, "n": 7283, "predictions": 46, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.006316, "exact": 46, "labelled": 46, "missed": 0, "n": 7283, "predictions": 46, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "vat": {
+        "both_blank_and_known": 8,
+        "known_then_blank": 1,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.449128, "exact": 3271, "labelled": 3447, "missed": 176, "n": 7283, "predictions": 3271, "recall_on_labels": 0.948941, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.457916, "exact": 3334, "labelled": 3447, "missed": 113, "n": 7283, "predictions": 3335, "recall_on_labels": 0.967218, "unsupported": 1, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.030207, "exact": 220, "labelled": 3447, "missed": 3227, "n": 7283, "predictions": 220, "recall_on_labels": 0.063824, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004531, "exact": 33, "labelled": 3447, "missed": 3414, "n": 7283, "predictions": 33, "recall_on_labels": 0.009574, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.449265, "exact": 3272, "labelled": 3447, "missed": 175, "n": 7283, "predictions": 3272, "recall_on_labels": 0.949231, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      }
+    },
+    "pilot": {
+      "floor": {
+        "both_blank_and_known": 1,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.093137, "exact": 19, "labelled": 20, "missed": 1, "n": 204, "predictions": 19, "recall_on_labels": 0.95, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.093137, "exact": 19, "labelled": 20, "missed": 1, "n": 204, "predictions": 19, "recall_on_labels": 0.95, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.039216, "exact": 8, "labelled": 20, "missed": 12, "n": 204, "predictions": 8, "recall_on_labels": 0.4, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.039216, "exact": 8, "labelled": 20, "missed": 12, "n": 204, "predictions": 8, "recall_on_labels": 0.4, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.093137, "exact": 19, "labelled": 20, "missed": 1, "n": 204, "predictions": 19, "recall_on_labels": 0.95, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "observations": 726,
+      "offers": 204,
+      "position": {
+        "both_blank_and_known": 0,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029412, "exact": 6, "labelled": 6, "missed": 0, "n": 204, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029412, "exact": 6, "labelled": 6, "missed": 0, "n": 204, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029412, "exact": 6, "labelled": 6, "missed": 0, "n": 204, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029412, "exact": 6, "labelled": 6, "missed": 0, "n": 204, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029412, "exact": 6, "labelled": 6, "missed": 0, "n": 204, "predictions": 6, "recall_on_labels": 1.0, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      },
+      "vat": {
+        "both_blank_and_known": 1,
+        "known_then_blank": 0,
+        "masked_latest": {
+          "at_observation": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.29902, "exact": 61, "labelled": 63, "missed": 2, "n": 204, "predictions": 61, "recall_on_labels": 0.968254, "unsupported": 0, "wrong": 0},
+          "prior_known": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.303922, "exact": 62, "labelled": 63, "missed": 1, "n": 204, "predictions": 62, "recall_on_labels": 0.984127, "unsupported": 0, "wrong": 0},
+          "recent": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.029412, "exact": 6, "labelled": 63, "missed": 57, "n": 204, "predictions": 6, "recall_on_labels": 0.095238, "unsupported": 0, "wrong": 0},
+          "repeated": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.004902, "exact": 1, "labelled": 63, "missed": 62, "n": 204, "predictions": 1, "recall_on_labels": 0.015873, "unsupported": 0, "wrong": 0},
+          "stable": {"agreement_on_labelled_predictions": 1.0, "coverage": 0.29902, "exact": 61, "labelled": 63, "missed": 2, "n": 204, "predictions": 61, "recall_on_labels": 0.968254, "unsupported": 0, "wrong": 0}
+        },
+        "multiple_values": 0
+      }
+    }
+  }
+}

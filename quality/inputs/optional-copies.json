@@ -1,0 +1,69 @@
+{
+  "copies_in_argument_order": [
+    {
+      "outcome": "excluded_unexpected_eof",
+      "sha256": "6caa13a373038ed47ec8310a0eb47925c0367ab10ce6c9e0f4814e93b874780e"
+    },
+    {
+      "different": [],
+      "identical": [
+        "adres_locations",
+        "retail_listings"
+      ],
+      "outcome": "read",
+      "sha256": "209b67c99b9b6116cb8b5fa99b0998baa8efde9b0775712d2d02c7cab7998c89"
+    },
+    {
+      "different": [],
+      "identical": [
+        "adres_locations",
+        "bgproperties_locations",
+        "retail_listings"
+      ],
+      "outcome": "read",
+      "sha256": "6adf97bfdede7defb1f0bd3fe9eae67da3f716b194d74c90bb70c61459b334b0"
+    },
+    {
+      "different": [],
+      "identical": [
+        "adres_locations",
+        "retail_listings"
+      ],
+      "outcome": "read",
+      "sha256": "9c3288f9acc561ffefcf51ad081c16c74c94f9ea7939de5b4c50c082863b5576"
+    },
+    {
+      "different": [],
+      "identical": [
+        "adres_locations",
+        "bgproperties_locations",
+        "ingestion_runs",
+        "offer_events",
+        "offer_observations",
+        "offers",
+        "retail_listings"
+      ],
+      "outcome": "read",
+      "sha256": "1448ce742675d660e49aa290a15abaf286cc8fa8586fdcfbbd09eb150f3272e8"
+    }
+  ],
+  "latest": {
+    "outcome": "read",
+    "rows": {
+      "adres_locations": 51,
+      "bgproperties_locations": 19,
+      "retail_listings": 7
+    },
+    "sha256": "6cdad084b4a150db46ae7ed45b2a7ea3070d213a5950485b9449a82aca6c15e3"
+  },
+  "mirror": {
+    "outcome": "read",
+    "rows": {
+      "ingestion_runs": 11,
+      "offer_events": 64,
+      "offer_observations": 406,
+      "offers": 64
+    },
+    "sha256": "3730b3d686c3961115e46d94245cee01b578d827d36557a38434e4e0e59bbfd9"
+  }
+}

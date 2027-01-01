@@ -1,0 +1,85 @@
+{
+  "attempted_sha256": "7bb7ed462c0d46c99540abe601210709b2e49cec8a5b317948a9cff7c2e28750",
+  "cards_overlap_main": 2,
+  "cards_sha256": "b3b1147edd5cba0ab187e24d8fa870f0deb457c4e0a91b67849d0f96f19cca17",
+  "census_main_overlay": {
+    "conflict_guard": {"binary_vat": 3480, "floor": 3657, "n": 7283, "pins": 46, "treatments": 3610},
+    "panel_binary": {"binary_vat": 3482, "floor": 3657, "n": 7283, "pins": 46, "treatments": 3482},
+    "panel_floor": {"binary_vat": 3447, "floor": 3657, "n": 7283, "pins": 46, "treatments": 3447},
+    "panel_treatment": {"binary_vat": 3482, "floor": 3657, "n": 7283, "pins": 46, "treatments": 3614},
+    "saved": {"binary_vat": 3447, "floor": 3478, "n": 7283, "pins": 46, "treatments": 3447},
+    "screened": {"binary_vat": 3480, "floor": 3658, "n": 7283, "pins": 46, "treatments": 3610},
+    "with_text": {"binary_vat": 3480, "floor": 3659, "n": 7283, "pins": 46, "treatments": 3610}
+  },
+  "combined_opportunities": {
+    "ambiguous": {},
+    "body_id": 4,
+    "body_mentions_no_floor_label": 40,
+    "body_number_marker": 0,
+    "broad_mentions": {"deposit_rents": 13, "frontage_m": 99, "height_m": 94, "lease_months": 6, "maintenance_eur_sqm_month": 36, "parking": 170, "power_kw": 10, "status": 99, "street": 275, "usable_sqm": 33, "window_m": 113},
+    "matched": 491,
+    "other_location": 0,
+    "specific_review": {"frontage_m": 1, "height_m": 5, "usable_sqm": 4, "window_m": 1}
+  },
+  "combined_sha256": "2200248f6b6ae5e86d6cbca18ac14cd7f320381b6cc4ffe12257837bcc9ca6d0",
+  "dates_sha256": "a63838217ffe3f233dbfbdce8f041f902f23a0a6323df9a59fdc399e12fbb8e9",
+  "first_vs_final": {"different_terms -> different_terms": 1, "matched -> matched": 278, "unavailable -> unavailable": 5, "unbound -> unbound": 1},
+  "latest_opportunities": {
+    "ambiguous": {},
+    "body_id": 4,
+    "body_mentions_no_floor_label": 25,
+    "body_number_marker": 0,
+    "broad_mentions": {"deposit_rents": 9, "frontage_m": 79, "height_m": 76, "lease_months": 5, "maintenance_eur_sqm_month": 29, "parking": 126, "power_kw": 9, "status": 72, "street": 211, "usable_sqm": 27, "window_m": 94},
+    "matched": 380,
+    "other_location": 0,
+    "specific_review": {"height_m": 4, "usable_sqm": 3, "window_m": 1}
+  },
+  "main_sha256": "7100f34645bdc12531b176b4a2c2cc5d7a5a579989fb23443caf7550055b72d8",
+  "matched_sha256": "bbaffe408086e4993bd12a76c677c958a640e8a4ec76f2feec808a8f11f35290",
+  "measured_attributes": {"commissioning": 16, "construction": 31, "gas": 18, "storeys": 50, "tec": 26, "year": 2},
+  "numbered_overlap_main": 3,
+  "numbered_sha256": "481ac5d8ef04d718f1e3257b2001a02bf80156642eb0a48969fd5fac7a1123df",
+  "opportunities": {
+    "ambiguous": {},
+    "body_id": 4,
+    "body_mentions_no_floor_label": 22,
+    "body_number_marker": 0,
+    "broad_mentions": {"deposit_rents": 7, "frontage_m": 66, "height_m": 53, "lease_months": 4, "maintenance_eur_sqm_month": 18, "parking": 78, "power_kw": 3, "status": 59, "street": 158, "usable_sqm": 18, "window_m": 81},
+    "matched": 278,
+    "other_location": 3,
+    "specific_review": {"deposit_rents": 1, "height_m": 3, "usable_sqm": 1, "window_m": 1}
+  },
+  "paired": {
+    "changes_from_last": {
+      "3d2d754": {"floor": 0, "header": 0, "page_location": 0, "panel": 0, "result": 0, "vat": 0},
+      "499aa4b": {"floor": 0, "header": 0, "page_location": 0, "panel": 0, "result": 0, "vat": 0},
+      "886fbd3": {"floor": 0, "header": 0, "page_location": 0, "panel": 0, "result": 0, "vat": 0}
+    },
+    "outcomes": {
+      "final_rent": {"matched": 18, "unavailable": 2},
+      "final_sale": {"matched": 20}
+    },
+    "sample_sha256": "5f5eab948c01fde4f80697bb581ef910abf48a2404d75c54f6ef0eee5ac89a0b"
+  },
+  "pilot_opportunities": {
+    "ambiguous": {},
+    "body_id": 0,
+    "body_mentions_no_floor_label": 11,
+    "body_number_marker": 0,
+    "broad_mentions": {"deposit_rents": 5, "frontage_m": 52, "height_m": 19, "lease_months": 2, "maintenance_eur_sqm_month": 7, "parking": 43, "status": 40, "street": 111, "usable_sqm": 14, "window_m": 68},
+    "matched": 185,
+    "other_location": 3,
+    "specific_review": {"deposit_rents": 1, "height_m": 1, "usable_sqm": 1, "window_m": 1}
+  },
+  "validation_opportunities": {
+    "ambiguous": {"height_m": 1},
+    "body_id": 0,
+    "body_mentions_no_floor_label": 3,
+    "body_number_marker": 0,
+    "broad_mentions": {"deposit_rents": 2, "frontage_m": 10, "height_m": 19, "lease_months": 1, "maintenance_eur_sqm_month": 6, "parking": 35, "power_kw": 5, "status": 13, "street": 38, "usable_sqm": 9, "window_m": 11},
+    "matched": 80,
+    "other_location": 0,
+    "specific_review": {"height_m": 2, "usable_sqm": 2}
+  },
+  "validation_sha256": "fcbe7bdbf3f20b489103880789d04e2494bc2992a977e1dd207d18621ff2248c"
+}

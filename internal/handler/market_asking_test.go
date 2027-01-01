@@ -40,6 +40,8 @@ func TestDetailAsking(t *testing.T) {
  CREATE TEMP VIEW located_offers AS SELECT * FROM offers;
  CREATE TEMP TABLE offer_observations(id int PRIMARY KEY,run_id int,source text,external_id text,
    observed_at timestamptz,geo_source text,canonical_url text,fields jsonb);
+ CREATE TEMP TABLE current_commercial_evidence(source text,external_id text,detail jsonb);
+ CREATE TEMP TABLE listing_location_evidence(source text,external_id text,observation_id int,evidence jsonb);
  CREATE TEMP TABLE offer_galleries(source text,external_id text,canonical_url text,image_urls jsonb,image_prefix text);
  CREATE TEMP TABLE offer_events(id int,run_id int,observation_id int,transition text,old_values jsonb,new_values jsonb);
  CREATE TEMP TABLE rental_baselines(source text,offer_id bigint,scraped_at timestamptz,price_eur numeric,

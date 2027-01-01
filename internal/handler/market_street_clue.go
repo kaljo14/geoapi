@@ -1,17 +1,19 @@
 package handler
 
-// The city shop link sometimes names a street even when the ad has no pin.
-// Only parse a canonical link bound to this ad. Keep the portal spelling,
-// reject block and numbered labels, and never infer a house or a map point.
-// This small, detail-only projection can serve already collected listings.
-const marketStreetClue = `CASE WHEN p.source='imot' AND p.category='Shop'
-    AND p.lifecycle='active' AND p.missing_count=0 AND p.location IS NULL
-  THEN (
-    SELECT jsonb_build_object('kind',parts[3],'name',replace(parts[4],'-',' '),'source','imot_url')
-    FROM regexp_match(p.url,
-      '^https://www[.]imot[.]bg/obiava-2[a-z]([0-9]{15})-dava-pod-naem-magazin-grad-sofiya-([a-z0-9]+(?:-[a-z0-9]+)*)-(ul|bul|pl)-([a-z]+(?:-[a-z]+)*)$'
-    ) AS clue(parts)
-    WHERE parts[1]=p.external_id AND length(parts[4]) BETWEEN 2 AND 65
-      AND parts[2] !~ '(^|-)(ul|bul|pl|bl)(-|$)'
-      AND parts[4] !~ '(^|-)(ul|bul|pl|bl|nomer|do|sreshtu)(-|$)'
-  ) END`
+import _ "embed"
+
+// Only projected on a single ad's detail request. The offline audit runs
+// this same expression against the frozen inventory.
+//
+//go:embed market_street_clue.sql
+var marketStreetClue string
+
+// A conflict or failed identity check for this exact observation vetoes
+// the URL too. Expiry of positive evidence must not revive a disputed road.
+var marketStreetDetail = `CASE WHEN EXISTS(
+ SELECT FROM listing_location_evidence e JOIN offers o
+   ON (o.source,o.external_id,o.current_observation)=(e.source,e.external_id,e.observation_id)
+ WHERE (e.source,e.external_id)=(p.source,p.external_id)
+   AND (e.evidence->>'rule'='imot-property-v3' OR e.evidence ? 'road_check')
+   AND e.evidence->>'category' IN ('conflict','unavailable')
+) THEN NULL ELSE ` + marketStreetClue + ` END`

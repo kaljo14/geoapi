@@ -1,0 +1,12 @@
+{
+  "cases": 40,
+  "comparison": {
+    "keyword": {"agreed": 14, "attempts": 29, "overreached": 12, "unresolved": 3},
+    "located": {"agreed": 9, "attempts": 9, "missed_likely": 5, "overreached": 0, "unresolved": 0},
+    "single": {"agreed": 11, "attempts": 14, "missed_likely": 3, "overreached": 1, "unresolved": 2},
+    "subject": {"agreed": 5, "attempts": 5, "missed_likely": 9, "overreached": 0, "unresolved": 0}
+  },
+  "distinct_patterns": 39,
+  "mentions": {"BASE": 16, "FLOOR": 18, "G": 5, "G_ADJ": 15, "HALF": 1, "STOREYS": 12},
+  "readings": {"basement": 3, "ground": 11, "nonunit_multiple": 19, "uncertain": 7}
+}

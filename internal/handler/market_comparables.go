@@ -103,4 +103,5 @@ const saleResolution = `(SELECT jsonb_build_object(
        AND ST_DWithin(b.geom::geography,o.location::geography,25)
      ORDER BY covers_pin DESC,metres,b.building_id LIMIT 25) candidates
  ) nearby ON true
- WHERE o.source=p.source AND o.external_id=p.external_id AND o.lifecycle='active')`
+ WHERE o.source=p.source AND o.external_id=p.external_id AND o.lifecycle='active'
+   AND NOT (@pinIssues::jsonb ? (p.source||':'||p.external_id)))`
